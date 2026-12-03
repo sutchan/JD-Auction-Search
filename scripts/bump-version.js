@@ -43,6 +43,11 @@ if (!target) {
   let bad = 0;
   if (manifest.version !== current) { console.error(`❌ manifest ${manifest.version} != ${current}`); bad++; }
   if (metadata.version !== current) { console.error(`❌ metadata ${metadata.version} != ${current}`); bad++; }
+  const lockPath = path.join(ROOT, 'package-lock.json');
+  if (fs.existsSync(lockPath)) {
+    const lock = readJson(lockPath);
+    if (lock.version !== current) { console.error(`❌ package-lock ${lock.version} != ${current}`); bad++; }
+  }
   for (const f of files) {
     const first = fs.readFileSync(f, 'utf8').split('\n')[0];
     if (!first.includes(`v${current}`)) { console.error(`❌ 文件头未同步: ${path.relative(ROOT, f)}`); bad++; }
@@ -64,6 +69,15 @@ metadata.version = target;
 writeJson(path.join(ROOT, 'package.json'), pkg);
 writeJson(path.join(ROOT, 'manifest.json'), manifest);
 writeJson(path.join(ROOT, 'metadata.json'), metadata);
+
+// 锁文件根版本同步，避免 npm ci 在校验根包版本时报不一致
+const lockPath = path.join(ROOT, 'package-lock.json');
+if (fs.existsSync(lockPath)) {
+  const lock = readJson(lockPath);
+  lock.version = target;
+  if (lock.packages && lock.packages['']) lock.packages[''].version = target;
+  writeJson(lockPath, lock);
+}
 
 const files = headerFiles();
 for (const f of files) {
