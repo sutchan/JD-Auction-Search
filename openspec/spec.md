@@ -190,9 +190,10 @@ JD-Auction-Search/
 - **油猴元数据**：`@match *://1paipai.jd.com/*`、`@run-at document-start`、`@noframes`、`@grant none`、`@updateURL`/`@downloadURL` 指向本仓库 `main` 的 `releases/jd-auction-search.user.js`
 - **请求纪律**：重放串行，固定 `REQUEST_INTERVAL_MS = 220`；`MAX_REQUESTS_PER_RUN = 300`；全局页数 `GLOBAL_MAX = 120`；排序轴 `MAX_SORT_AXES = 3`（含默认维度）；后台续搜轮间隔 `RESUME_INTERVAL_MS = 1500`，跨轮硬刹车 `GLOBAL_HARD_MAX = 200` 页
 - **选择器集中**：所有京东 DOM 依赖集中在 `dom/selectors.js`，改版只改一处
-- **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」
+- **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」「无重复登记」「MAIN world 桥接不得混入页面序列」
+- **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
-- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 42 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步
+- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 43 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步（仅接受 `x.y.z` 且禁止降级/同版本空跑）
 - **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（153 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 

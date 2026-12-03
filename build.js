@@ -12,6 +12,7 @@ const { buildExtension } = require('./scripts/build/extension');
 
 async function run() {
   const { target, preview } = C.parseArgs(process.argv.slice(2));
+  C.assertVersions();
   console.log(`🔨 正在构建（target=${target}，版本 ${C.VERSION}）...`);
   verifyManifestScripts();
 

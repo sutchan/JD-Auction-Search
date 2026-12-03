@@ -62,6 +62,28 @@ if (!target) {
   process.exit(1);
 }
 
+// 传入版本时先做格式与单调递增校验（避免把非法/回退版本写进 manifest 与更新通道）
+if (target) {
+  if (!/^\d+\.\d+\.\d+$/.test(target)) {
+    console.error(`❌ 非法版本号 "${target}"：要求形如 1.2.3（仅数字与点）`);
+    process.exit(1);
+  }
+  const cmp = (a, b) => {
+    const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+    for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+    return 0;
+  };
+  const delta = cmp(target, current);
+  if (delta === 0) {
+    console.log(`ℹ️ 版本已是 ${target}，无需 bump`);
+    process.exit(0);
+  }
+  if (delta < 0) {
+    console.error(`❌ 禁止降级：${current} → ${target}`);
+    process.exit(1);
+  }
+}
+
 // 写入新版本
 pkg.version = target;
 manifest.version = target;
