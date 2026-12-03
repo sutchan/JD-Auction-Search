@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/deep-search.js v1.6.18
+// JD-Auction-Search/src/content/deep-search.js v1.6.19
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -23,11 +23,11 @@
   };
 
   /**
-   * 自动加载商品（后台深度搜索，分片续搜）
+   * 自动加载商品（后台深度搜索，分片续搜 + 持续后台翻页）
    * 优先用页面真实请求做分页重放，并开启「排序维度深搜」聚合更多不同商品；
    * 每翻完一页即通过 onPage 回调把新命中增量合并并刷新结果面板（边搜边显）；
-   * 若一片翻满仍未到末页，则后台继续下一片续搜，直到真正到达末页或达全局上限
-   * （实现「显示当前结果的同时，后台持续搜索更多页面的商品」）。
+   * 若一片翻满仍未到末页，则后台继续下一片续搜；一轮结束后若仍未到真正末页，
+   * 由 `_scheduleBackgroundResume` 在后台持续翻后续页面商品（显示当前结果的同时继续搜索）。
    * @private
    */
   enhancer._autoLoadProducts = async function () {
@@ -60,7 +60,9 @@
         items = res.items;
         finished = res.finished;
         fromPage = res.page + 1;
-        // 请求预算已打满：继续续片只会空跑（每片都会立即触顶），直接收尾已聚合的结果
+        // 记录下次后台续搜起点（下一轮从本片尾页之后继续翻）
+        this._resumeFromPage = fromPage;
+        // 请求预算已打满：继续续片只会空跑（每片都会立即触顶），先收尾已聚合结果
         if (global.JDSApi._budgetHit) break;
         // 无模板/无法分页（items 为 null）：立即结束，交由下方降级
         if (items === null) break;
@@ -75,11 +77,16 @@
         // 之前的页面已由 onPage(pageProgress) 增量合并进 state.products；
         // 这里必须做并集合并，直接覆盖会把前序分片/拦截器增量全部丢弃（结果不全）
         this._mergeProducts(items);
-        // 真正到达末页才标记全量就绪（finished）；否则保留「加载中」提示由外层刷新
         if (finished) {
+          // 真正到达末页：标记全量就绪，停止后台搜索
           this.state._allLoaded = true;
           this.state.isLoading = false;
           global.JDSUI.setLoadingHint(false);
+        } else {
+          // 未到真正末页（全局上限/预算耗尽或接口尚未返回末页）：复位重试计数，
+          // 由后台续搜循环在停顿后继续翻后续页面商品（显示当前结果的同时持续搜索）
+          this._loadRetries = 0;
+          this._scheduleBackgroundResume();
         }
         this._applyFilterAndUpdate();
         return;

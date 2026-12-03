@@ -8,6 +8,12 @@ _（当前无进行中任务）_
 
 ## 已完成任务
 
+### v1.6.19
+- [x] 后台持续续搜：一轮分片聚合未达真正末页时，按 1.5s 间隔在后台持续续翻后续页面商品，边搜边显；每轮重置请求预算，末页/无模板/跨轮 200 页刹车/销毁时停止
+- [x] 续搜编排拆到 `src/content/resume-search.js`（`_scheduleBackgroundResume`/`_resumeRound`/`_resumePageProgress`），manifest 登记；`api/index.js` 新增 `beginRun()` 与 `RESUME_INTERVAL_MS`
+- [x] 测试：断言 144→153（续搜起点翻页、增量合并、末页停止置位、无模板守卫）；lint 0/0；`npm run verify` 全绿
+- [x] 版本 1.6.19 全链同步；CHANGELOG / spec / check_list / README / README_EN / 原型更新
+
 ### v1.6.18
 - [x] 结果面板卡片对齐京东原生商品卡（用户截图基准）：白底无框/轻悬停阴影、1:1 浅灰底 `contain` 主图、红价+划线原价、出价人数右对齐、标签行、13px 两行标题、灰色时间、红底通栏「立即出价」
 - [x] 卡片结构顺序改为 价格→标签→标题→时间→按钮；整卡仍为详情链接

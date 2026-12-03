@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.18
+// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.19
 // 4.8–4.10：UI 渲染与搜索编排、倒计时、搜索历史持久化、生命周期清理
 const H = require('../harness');
 
@@ -64,6 +64,7 @@ module.exports = function runUiSuite(env) {
   JDSUI.setLoadingHint(true, 120);
   const hintEl = JDSUI.shadowRoot.querySelector('#jds-loading-hint');
   ok('加载提示可见且文案正确: ' + (hintEl && !hintEl.hidden && hintEl.textContent.indexOf('120') >= 0));
+  ok('加载提示为悬浮结构(三点动画 + 文本节点): ' + (!!hintEl.querySelector('.jds-loading-dots i') && !!hintEl.querySelector('.jds-loading-text')));
   JDSUI.setLoadingHint(false);
   ok('加载提示可隐藏: ' + (hintEl.hidden === true));
   JDSUI.renderSkeletons(4);

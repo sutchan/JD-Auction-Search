@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/components.js v1.6.18
+// JD-Auction-Search/src/ui/components.js v1.6.19
 // 组件样式：仅包含 Shadow DOM 工具栏所需的 SearchBar 与响应式
 // 商品卡片 / 骨架屏 / 空状态 / 网格等组件样式已迁至 results/host.js 的 RESULTS_COMPONENT_CSS（注入浅 DOM 结果面板）
 // 由 ui/styles.js 的 _getInlineStyles 组合注入 Shadow DOM（工具栏样式由 _getInlineStyles 动态拼入）
@@ -103,6 +103,35 @@
       .jds-history-del:hover { color: var(--destructive); }
       .jds-history-empty { padding: var(--space-3) var(--space-3); color: var(--muted-foreground); font-size: 13px; text-align: center; }
       .jds-history-empty[hidden] { display: none; }
+
+      /* ===== 加载中悬浮提示（脱离计数同行，不占工具栏布局空间） ===== */
+      .jds-loading-hint {
+        position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
+        display: flex; align-items: center; gap: var(--space-2);
+        padding: var(--space-1) var(--space-3);
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+        font-family: var(--font-sans); font-size: 12px; color: var(--muted-foreground);
+        white-space: nowrap;
+        opacity: 0; transform: translateY(-6px);
+        transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+        pointer-events: none;
+      }
+      .jds-loading-hint:not([hidden]) {
+        opacity: 1; transform: translateY(0);
+      }
+      .jds-loading-hint[hidden] { display: none; }
+      .jds-loading-dots { display: inline-flex; gap: 3px; align-items: center; }
+      .jds-loading-dots i {
+        width: 5px; height: 5px; border-radius: 50%; background: var(--primary);
+        animation: jds-loading-breathe 1.2s ease-in-out infinite;
+      }
+      .jds-loading-dots i:nth-child(2) { animation-delay: 0.18s; }
+      .jds-loading-dots i:nth-child(3) { animation-delay: 0.36s; }
+      @keyframes jds-loading-breathe {
+        0%, 100% { opacity: 0.3; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1); }
+      }
 
       /* ===== RESPONSIVE (仅工具栏，Shadow 内) ===== */
       @media (max-width: 768px) {

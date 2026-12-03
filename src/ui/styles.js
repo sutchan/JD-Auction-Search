@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/styles.js v1.6.18
+// JD-Auction-Search/src/ui/styles.js v1.6.19
 // 内联样式聚合：组合 设计令牌(_getTokensCss) + 工具栏(动态) + 组件样式(_getComponentsCss)
 // 全部注入 Shadow DOM（:host）确保样式隔离
 
@@ -26,6 +26,7 @@
         align-items: center;
         gap: var(--space-3);
         flex-wrap: wrap;
+        position: relative;
         padding: var(--space-3) var(--space-4);
         background: var(--card);
         border-radius: var(--radius-lg);
@@ -41,6 +42,7 @@
         align-items: center;
         gap: var(--space-3);
         flex-wrap: wrap;
+        position: relative;
         padding: var(--space-3) var(--space-6);
         background: var(--card);
         box-shadow: var(--shadow-sm);

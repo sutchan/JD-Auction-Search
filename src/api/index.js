@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/index.js v1.6.18
+// JD-Auction-Search/src/api/index.js v1.6.19
 // API 模块命名空间引导：聚合 interceptor（拦截器）与 paginator（分页重放）
 
 (function(global) {
@@ -15,4 +15,18 @@
   // 表现为「搜一半不动」，因此必须有节奏与总量双保险。
   global.JDSApi.REQUEST_INTERVAL_MS = 220;
   global.JDSApi.MAX_REQUESTS_PER_RUN = 300;
+  // 后台持续续搜：一轮聚合未达真正末页时，下一轮之间的停顿间隔（避免连翻不空跑）；
+  // 由 content/deep-search.js 的续搜循环读取。
+  global.JDSApi.RESUME_INTERVAL_MS = 1500;
+
+  /**
+   * 开启新一轮聚合：重置跨排序轴/跨分片共享的请求计数与预算触顶标记。
+   * 分页重放预算按「一轮聚合」计数；后台持续续搜每开一轮先重置预算，
+   * 使后续页面商品仍有请求额度（而非首轮 300 次用尽后永久空跑）。
+   * @private
+   */
+  global.JDSApi.beginRun = function beginRun() {
+    this._reqCount = 0;
+    this._budgetHit = false;
+  };
 })(window.__JDS__ || (window.__JDS__ = {}));

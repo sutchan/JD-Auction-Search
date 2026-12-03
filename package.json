@@ -1,6 +1,6 @@
 {
   "name": "jd-auction-search",
-  "version": "1.6.18",
+  "version": "1.6.19",
   "description": "京东夺宝岛搜索增强 - 浏览器扩展 + 油猴脚本双产物（接口拦截 + 跨页聚合 + DOM 兜底）",
   "main": "src/content.js",
   "scripts": {

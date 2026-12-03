@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/toolbar.js v1.6.18
+// JD-Auction-Search/src/ui/toolbar.js v1.6.19
 // 工具栏外壳：Shadow DOM 注入、嵌入页头（auction_head_right 左侧）与挂载重试
 // 事件绑定见 toolbar/events.js，搜索历史见 toolbar/history.js
 
@@ -135,7 +135,11 @@
             <div id="jds-history-empty" class="jds-history-empty" hidden>${getMessage('historyEmpty')}</div>
           </div>
         </div>
-        <span id="jds-count" class="jds-count" aria-live="polite">${getMessage('countPrefix')}<strong class="jds-count-num">0</strong>${getMessage('countSuffix')}<span id="jds-loading-hint" class="jds-loading-hint" hidden></span></span>
+        <span id="jds-count" class="jds-count" aria-live="polite">${getMessage('countPrefix')}<strong class="jds-count-num">0</strong>${getMessage('countSuffix')}</span>
+      </div>
+      <div id="jds-loading-hint" class="jds-loading-hint" hidden>
+        <span class="jds-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="jds-loading-text"></span>
       </div>
     `;
   };
@@ -158,8 +162,9 @@
   global.JDSUI.setLoadingHint = function setLoadingHint(visible, loaded) {
     const hint = this.shadowRoot && this.shadowRoot.querySelector('#jds-loading-hint');
     if (!hint) return;
-    if (!visible) { hint.hidden = true; hint.textContent = ''; return; }
+    if (!visible) { hint.hidden = true; return; }
     hint.hidden = false;
-    hint.textContent = getMessage('loadingMore', [String(loaded || 0)]);
+    const text = hint.querySelector('.jds-loading-text');
+    if (text) text.textContent = getMessage('loadingMore', [String(loaded || 0)]);
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

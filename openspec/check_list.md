@@ -12,8 +12,8 @@
 - [x] 默认排序商品参与聚合（`_collectSortAxes` 保留 `null` 维度），并额外尝试最多 3 个排序轴
 - [x] 接口失效时自动降级为页面 DOM 提取，搜索不中断
 - [x] 搜索时结果面板覆盖层遮挡原生列表（原生始终存活），清空后自动恢复且无空白
-- [x] 深度后台搜索生效：显示当前结果的同时后台持续搜更多页，命中数实时增长
-- [x] 请求预算生效：串行 + 220ms 间隔，单次搜索达 300 次请求或 120 页即停并提示，不刷爆接口
+- [x] 深度后台搜索生效：显示当前结果的同时后台持续搜更多页；一轮未达末页后台按间隔续翻后续页，命中数实时增长
+- [x] 请求预算生效：串行 + 220ms 间隔，单次搜索达 300 次请求或 120 页即停并提示；后台续搜受跨轮 200 页硬刹车约束，不刷爆接口
 - [x] 搜索历史持久化（`localStorage`，刷新保留），支持单条删除与一键清空；油猴/扩展共用同一 key
 - [x] 聚焦空搜索框显示历史下拉，点击外部/失焦正常收起
 - [x] 结果面板含骨架屏、空状态、加载更多
@@ -22,14 +22,14 @@
 
 ## 质量验收
 
-- [x] `npm run build:all` 成功输出 `releases/jd-auction-search.user.js` 与 `releases/jd-auction-search-v1.6.18.zip`
+- [x] `npm run build:all` 成功输出 `releases/jd-auction-search.user.js` 与 `releases/jd-auction-search-v1.6.19.zip`
 - [x] `npm run check:userscript` 19 项断言通过（元数据头 / 无 chrome.* 调用 / 单命名空间 / 平台识别 / 拦截挂钩 / fetch 已包裹 / 工具栏挂载 / 文案 / DOM 兜底）
-- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，144 断言）全部通过
+- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，153 断言）全部通过
 - [x] 结果卡片风格与原生一致：白底无框 / 1:1 主图 / 价格行右侧出价人数 / 标签行 / 两行标题 / 灰色时间 / 红底「立即出价」（回归断言覆盖）
 - [x] 结果完整性：末页前短页不终止、无分页参数时可注入 `page` 翻页、首页模板不短路可分页候选（回归断言覆盖）
 - [x] 重试耗尽且无数据时展示「接口失败」空态，而非一直骨架屏
 - [x] ESLint（`npm run lint`）0 error 0 warning
-- [x] 版本号一致：package / manifest / metadata / 42 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口（`npm run version:sync`）
+- [x] 版本号一致：package / manifest / metadata / 43 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口（`npm run version:sync`）
 - [x] 单文件规模：全部源码与脚本 ≤ 200 行（`npm test` 静态检查），构建/测试已按目录拆分
 - [x] 语义化 ID：运行代码 `jds-*`、原型 `proto-*`，内部查询 id 优先；重复节点用 `data-jds-role` / `data-proto-role`，无重复 id
 - [x] 命名空间收敛：页面只暴露 `window.__JDS__`，无遗留 `JDSUtils` 等全局
@@ -42,11 +42,11 @@
 ## 文档验收
 
 - [x] README 含三步上手、核心功能、使用说明、安装（油猴优先 + 扩展）、工作原理、常见问题、贡献
-- [x] README_EN 与 README 口径一致（双产物、预算上限、144 断言）
+- [x] README_EN 与 README 口径一致（双产物、预算上限、153 断言）
 - [x] README 顶部 badges 与效果预览截图展示正常（CI 徽章指向 workflows/ci.yml）
-- [x] CHANGELOG 记录至 v1.6.18（含迁移、P0/P1 修复、审查修复、拆分、结果完整性与卡片原生风格）
+- [x] CHANGELOG 记录至 v1.6.19（含后台持续续搜、预算按轮重置、跨轮硬刹车）
 - [x] openspec 三文档（spec/tasks/check_list）与代码一致
-- [x] 原型 `prototype/index.html` 版本号与 `manifest.json` 一致（1.6.18）
+- [x] 原型 `prototype/index.html` 版本号与 `manifest.json` 一致（1.6.19）
 - [x] _locales 含 zh_CN 与 en（仅商店展示用），manifest 含 `default_locale`
 
 ## 发布前
