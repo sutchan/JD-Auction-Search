@@ -230,6 +230,8 @@ JD-Auction-Search/
 
 **原型（`prototype/index.html`）以 `proto-` 为前缀**，与代码一一对应：`proto-toolbar`、`proto-search-input`、`proto-search-clear`、`proto-search-submit`、`proto-result-count`、`proto-history-panel`、`proto-history-list`、`proto-history-clear`、`proto-history-empty`、`proto-product-grid`、`proto-card-<id>`、`proto-toast-stack` 等；商品卡内重复节点同样用 `data-proto-role`。页内锚点（`#top` / `#demo` / `#tokens` / `#components` / `#patterns` / `#mobile`）保持语义名不变，避免破坏外链深链接。
 
+**落地页（根 `index.html`）以 `page-` 为前缀**：`page-nav`、`page-theme-toggle`；章节锚点（`#features` / `#screenshots` / `#architecture` / `#install` / `#docs` / `#faq`）同为对外深链接，保持不变。
+
 ---
 
 ## 6. 版本历史

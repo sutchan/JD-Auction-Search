@@ -211,7 +211,7 @@
 <body>
 
   <!-- Nav -->
-  <nav class="nav" id="nav">
+  <nav class="nav" id="page-nav">
     <div class="nav-inner">
       <a href="#top" class="brand" aria-label="JD-Auction-Search 首页">
         <img class="brand-logo" src="icons/icon128.png" alt="扩展图标" width="30" height="30">
@@ -224,7 +224,7 @@
         <li><a href="#install">安装</a></li>
         <li><a href="#docs">文档</a></li>
       </ul>
-      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="切换深色模式">
+      <button class="theme-toggle" id="page-theme-toggle" type="button" aria-pressed="false" aria-label="切换深色模式">
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
@@ -432,7 +432,7 @@
   <script>
     // Theme toggle
     const root = document.documentElement;
-    const themeToggle = document.getElementById('themeToggle');
+    const themeToggle = document.getElementById('page-theme-toggle');
     function applyTheme(t) {
       root.setAttribute('data-theme', t);
       const dark = t === 'dark';
@@ -447,7 +447,7 @@
     });
 
     // Nav scroll border
-    const nav = document.getElementById('nav');
+    const nav = document.getElementById('page-nav');
     window.addEventListener('scroll', () => {
       nav.classList.toggle('scrolled', window.scrollY > 8);
     }, { passive: true });
