@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/utils/i18n.js v1.6.16
+// JD-Auction-Search/src/utils/i18n.js v1.6.17
 // 国际化：内置 zh-CN/en 字典（单一来源，按浏览器语言选择）
 
 (function(global) {

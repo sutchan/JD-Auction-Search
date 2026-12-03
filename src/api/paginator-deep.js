@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/paginator-deep.js v1.6.16
+// JD-Auction-Search/src/api/paginator-deep.js v1.6.17
 // 深度分页重放：排序维度识别/应用与「单维度翻页 + 排序维度深搜」编排
 // 基础分页重放见 ./paginator.js（loadAllProducts / _replayTemplate）
 
@@ -21,13 +21,17 @@
   global.JDSApi._replayTemplateDeep = async function _replayTemplateDeep(tpl, maxPages, onPage, seen, deep, fromPage) {
     const all = [];
     let finished = true;
+    let paginated = false;
     // 排序维度：若模板含常见排序参数，则在翻完默认维度后，逐一尝试其它排序值，
     // 聚合「不同排序下暴露的不同商品」，进一步加深搜索深度（如价格升序才会展示的尾页商品）
     const sortAxes = deep ? this._collectSortAxes(tpl) : [null];
     for (const axis of sortAxes) {
+      // 预算已耗尽：额外排序维度不再有意义，避免空转（把剩余预算留给默认维度的翻页）
+      if (axis && this._reqCount >= this.MAX_REQUESTS_PER_RUN) break;
       const tplForAxis = axis ? this._applySortAxis(tpl, axis) : tpl;
       const pageResult = await this._replayTemplate(tplForAxis, maxPages, onPage, seen, fromPage);
       if (!pageResult) continue;
+      if (pageResult.paginated) paginated = true;
       // 注意：_replayTemplate 内部已用共享 seen 去重并 add，返回的 items 即为本维度「无重复的新增项」，
       // 此处直接累加即可，不能再用 seen 二次判断，否则本维度全部被误判为重复而丢空。
       if (pageResult.items && pageResult.items.length) {
@@ -36,7 +40,7 @@
       // 任一排序维度触顶（未到末页）说明默认维度可能还有更多页，finished 取「所有维度均到末页」才为 true
       if (!pageResult.finished) finished = false;
     }
-    return { items: all.length ? all : null, finished };
+    return { items: all.length ? all : null, finished, paginated };
   };
 
   /**

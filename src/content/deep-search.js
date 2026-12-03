@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/deep-search.js v1.6.16
+// JD-Auction-Search/src/content/deep-search.js v1.6.17
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -60,6 +60,8 @@
         items = res.items;
         finished = res.finished;
         fromPage = res.page + 1;
+        // 请求预算已打满：继续续片只会空跑（每片都会立即触顶），直接收尾已聚合的结果
+        if (global.JDSApi._budgetHit) break;
         // 无模板/无法分页（items 为 null）：立即结束，交由下方降级
         if (items === null) break;
         // 本片未聚合到任何商品（应已到末页）：终止续搜

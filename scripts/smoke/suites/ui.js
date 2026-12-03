@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.16
+// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.17
 // 4.8–4.10：UI 渲染与搜索编排、倒计时、搜索历史持久化、生命周期清理
 const H = require('../harness');
 
@@ -79,6 +79,20 @@ module.exports = function runUiSuite(env) {
   enhancer.state.keyword = '华为';
   enhancer._applyFilter();
   ok('按分类名/店铺名过滤回退名称匹配: ' + (enhancer.state.filteredProducts.length === 1));
+  // 品牌/标签字段也参与匹配：标题里没有关键词、但 brandName 命中的商品不能被漏掉
+  enhancer.state.products = [
+    { id: 1, name: 'iPhone 15', url: 'u1' },
+    { id: 2, name: '华为 Mate', url: 'u2' },
+    { id: 3, name: '二手手机', brandName: 'Apple', url: 'u3' }
+  ];
+  enhancer.state.keyword = 'apple';
+  enhancer._applyFilter();
+  ok('按品牌字段匹配: ' + (enhancer.state.filteredProducts.length === 1));
+  enhancer.state.products = [{ id: 4, name: '降噪耳机', tags: ['数码', '耳机'], url: 'u4' }];
+  enhancer.state.keyword = '数码';
+  enhancer._applyFilter();
+  ok('按标签数组匹配: ' + (enhancer.state.filteredProducts.length === 1));
+  enhancer.state.products = [{ id: 1, name: 'iPhone 15', url: 'u1' }, { id: 2, name: '华为 Mate', url: 'u2' }];
   enhancer.state.keyword = '';
   enhancer._applyFilter();
   ok('空关键词返回全部: ' + (enhancer.state.filteredProducts.length === 2));

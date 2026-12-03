@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.16
+// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.17
 // 4.7：接口拦截评分、主机白名单、请求预算、桥接载荷与桥接脚本本身
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +25,17 @@ module.exports = async function runApiSuite(env) {
   ok('_isAuctionUrl 拒绝子域后接伪路径: ' + (JDSApi._isAuctionUrl('https://evil.com/.jd.com/auction') === false));
   // 相对地址（桥接/XHR 常见）按当前页解析，扩展模式下不应漏捕获
   ok('_isAuctionUrl 接受相对列表地址: ' + (JDSApi._isAuctionUrl('/auction/list?page=2') === true));
+
+  // 响应解析稳健性：顶层非商品数组（banner/推荐位）不得遮挡真正的商品列表；
+  // 深层嵌套（>4 层）的列表也必须能被找到，否则整页商品被丢弃 → 结果不全
+  const JDSUtils = NS.JDSUtils;
+  ok('顶层非商品数组不遮挡真实列表: ' + (JDSUtils.extractProductsFromResponse({
+    data: [{ title: 'banner' }],
+    result: { list: [{ id: 1, price: 10 }, { id: 2, price: 20 }] }
+  }).length === 2));
+  ok('深层嵌套列表可提取(5 层): ' + (JDSUtils.extractProductsFromResponse({
+    data: { result: { page: { list: [{ id: 3, name: 'Deep' }] } } }
+  }).length === 1));
 
   // 分页节奏与预算（P1）：默认必须有间隔与总量上限，避免 6 轴 × 200 页打爆接口
   ok('默认分页请求间隔 > 0: ' + (JDSApi.REQUEST_INTERVAL_MS > 0));

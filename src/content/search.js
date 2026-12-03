@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/search.js v1.6.16
+// JD-Auction-Search/src/content/search.js v1.6.17
 // 搜索编排：API 响应处理、过滤与跨页自动加载
 
 (function (global) {
@@ -138,12 +138,16 @@
       filtered = filtered.filter(p => {
         const name = global.JDSUtils.getProductName(p).toLowerCase();
         const id = String(global.JDSUtils.getProductId(p) || '');
-        // 扩展匹配字段：名称/ID/分类名/店铺名/副标题，提升搜索召回（如搜"数码""某店铺"）
+        // 扩展匹配字段：名称/ID/分类名/店铺名/副标题/品牌/关键词标签，提升搜索召回
+        // （旧实现只匹配前 5 个字段，品牌、SKU 名、标签里的关键词会被判为不命中 → 看着像「结果不全」）
         const category = String(p.categoryName || p.catName || p.category || '').toLowerCase();
         const shop = String(p.shopName || p.storeName || p.shop || '').toLowerCase();
         const subTitle = String(p.subTitle || p.skuName || p.skuTitle || '').toLowerCase();
+        const brand = String(p.brandName || p.brand || p.brandTitle || '').toLowerCase();
+        const tags = Array.isArray(p.tags) ? p.tags.join(' ') : String(p.tags || p.keywords || p.labels || '');
         return name.includes(kw) || id.includes(kw) ||
-          category.includes(kw) || shop.includes(kw) || subTitle.includes(kw);
+          category.includes(kw) || shop.includes(kw) || subTitle.includes(kw) ||
+          brand.includes(kw) || tags.toLowerCase().includes(kw);
       });
     }
 

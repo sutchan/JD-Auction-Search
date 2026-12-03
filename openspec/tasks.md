@@ -8,6 +8,18 @@ _（当前无进行中任务）_
 
 ## 已完成任务
 
+### v1.6.17
+- [x] 定位「搜索结果不齐全」的 8 个聚合/匹配根因（短页误判、无分页参数放弃、首页模板短路、候选池只收最优、首页缓存先到先得、响应解析遮挡、Request body 丢失、预算被排序轴吃光、匹配字段过窄）
+- [x] 分页终止只认「空页 / 整页重复」，去掉「短页即末页」
+- [x] `_findPageParam` 支持 offset/start + limit 偏移型分页；完全无参数时注入 `page` 试探
+- [x] `loadAllProducts` 仅对「已证明可分页」的最优模板走快路径，其余候选继续回退；候选池收录所有列表模板，仅锁定可分页模板
+- [x] `_captureFirstPage` 保留条数最多的首页；`extractProductsFromResponse` 取最像商品的数组、递归深度 4→6
+- [x] 桥接 fetch 异步 clone 读取 `Request` body，补齐分页参数
+- [x] 预算耗尽跳过排序轴；深搜续片遇 `_budgetHit` 收尾
+- [x] 搜索匹配补充品牌/标签字段
+- [x] 测试：断言 130→137；`npm run verify` 全绿
+- [x] 版本 1.6.17 全链同步；CHANGELOG / spec / check_list / README / README_EN 更新
+
 ### v1.6.16
 - [x] 复查上一轮交付（git/版本/manifest/CI/README 数字/spec ID 表）并在 CI 上确认 v1.6.15 全绿（run 18）
 - [x] 修复 `_autoLoadProducts` 覆盖赋值导致多分片 / 候选多轮聚合只剩最后一片（P1，改 `_mergeProducts` 并集）

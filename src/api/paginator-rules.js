@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/paginator-rules.js v1.6.16
+// JD-Auction-Search/src/api/paginator-rules.js v1.6.17
 // 分页重放规则：URL 绝对化、分页参数识别、单页请求构建
 // 主编排见 ./paginator.js（loadAllProducts / _replayTemplate）
 
@@ -21,15 +21,36 @@
 
   /**
    * 在 URL 与 body 中寻找分页参数名
+   * 支持「页码型」（page/pageNo…）与「偏移型」（offset/start + limit/pageSize），
+   * 两者都识别不出来时注入 `page` 参数做试探性重放（服务端忽略时首页重复会自动终止）。
    * @private
    */
   global.JDSApi._findPageParam = function _findPageParam(absUrl, tpl) {
+    const pageKeys = /^(page|pageno|pagenum|pageindex|pagenumber|currentpage|curpage)$/i;
+    const offsetKeys = /^(offset|start|begin|from|skip)$/i;
+    const limitKeys = /^(limit|pagesize|size|rows|count)$/i;
     try {
       const u = new URL(absUrl);
+      let offsetKey = null;
+      let limitKey = null;
+      let limitVal = 0;
       for (const key of u.searchParams.keys()) {
-        if (/^(page|pageno|pagenum|pageindex|pagenumber|currentpage|curpage)$/i.test(key)) {
-          return { where: 'url', key };
+        if (pageKeys.test(key)) return { where: 'url', key };
+        if (offsetKeys.test(key)) offsetKey = key;
+        if (limitKeys.test(key)) {
+          limitKey = key;
+          limitVal = Number(u.searchParams.get(key));
         }
+      }
+      // 偏移型分页：offset = (page - 1) * limit；limit 缺失时按 40 条估算
+      if (offsetKey) {
+        return {
+          where: 'url',
+          key: offsetKey,
+          mode: 'offset',
+          limitKey,
+          limit: limitVal > 0 ? limitVal : 40
+        };
       }
     } catch (e) {}
 
@@ -50,12 +71,14 @@
     }
     if (bodyObj) {
       for (const key of Object.keys(bodyObj)) {
-        if (/^(page|pageno|pagenum|pageindex|pagenumber|currentpage|curpage)$/i.test(key)) {
+        if (pageKeys.test(key)) {
           return { where: 'body', key, obj: bodyObj, isJson };
         }
       }
     }
-    return null;
+    // 兜底：未识别到任何分页参数时，向 URL 注入 page 做试探重放。
+    // 若服务端忽略该参数，第 2 页会返回与首页相同的商品 → added=0 自动判末页，不会死循环。
+    return { where: 'url', key: 'page', injected: true };
   };
 
   /**
@@ -87,7 +110,11 @@
     if (pageParam.where === 'url') {
       try {
         const u = new URL(url);
-        u.searchParams.set(pageParam.key, String(page));
+        // 偏移型分页（offset/start + limit）：按页大小换算起始偏移
+        const value = pageParam.mode === 'offset'
+          ? (page - 1) * (pageParam.limit || 40)
+          : page;
+        u.searchParams.set(pageParam.key, String(value));
         url = u.toString();
       } catch (e) {}
     } else {

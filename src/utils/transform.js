@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/utils/transform.js v1.6.16
+// JD-Auction-Search/src/utils/transform.js v1.6.17
 // 响应转换：从多态 API 响应中提取商品数组并去重
 
 (function(global) {
@@ -20,16 +20,23 @@
 
     if (typeof data !== 'object') return [];
 
-    // 先尝试已知顶层键（保持原行为，零成本）
+    // 先尝试已知顶层键：取「最像商品列表」的那个数组，而不是第一个数组。
+    // 旧实现遇到 data 键是数组但不是商品（如 banner/推荐位）会直接返回，导致整页商品丢失
     const possibleKeys = ['data', 'result', 'list', 'products', 'items', 'auctions', 'goodsList'];
+    let best = null;
+    let bestScore = -1;
     for (const key of possibleKeys) {
-      if (Array.isArray(data[key])) {
-        return data[key];
+      const val = data[key];
+      if (Array.isArray(val) && val.length && this._isProductLike(val[0])) {
+        const score = this._productsArrayScore(val);
+        if (score > bestScore) { best = val; bestScore = score; }
       }
     }
+    if (best) return best;
 
-    // 兜底：有界递归查找首个“商品对象数组”，兼容 {data:{list}} / {result:{list}} / {data:{data:{goodsList}}} 等嵌套结构
-    const found = this._findProductsArray(data, 4);
+    // 兜底：有界递归查找“商品对象数组”，兼容 {data:{list}} / {result:{list}} / {data:{data:{goodsList}}} 等嵌套结构。
+    // 深度放宽到 6：京东部分接口把列表包在 data.result.page.list 之类的多层结构中，4 层会漏掉 → 结果不全
+    const found = this._findProductsArray(data, 6);
     return found || [];
   };
 

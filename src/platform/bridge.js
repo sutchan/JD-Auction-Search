@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/platform/bridge.js v1.6.16
+// JD-Auction-Search/src/platform/bridge.js v1.6.17
 // MAIN world 桥接：在页面上下文包裹 fetch/XHR，捕获夺宝列表请求与响应，
 // 通过 window.postMessage 回传给隔离世界里的 content script（扩展专用；
 // 油猴 @grant none 本身就在页面上下文，无需桥接，见 src/platform/adapter.js）。
@@ -115,6 +115,12 @@
       const rawUrl = typeof input === 'string' ? input : (isRequest ? input.url : (input && input.url) || '');
       // 统一绝对化：相对路径无法被后续重放（模板里必须是可直接请求的完整地址）
       const url = toAbsUrl(rawUrl);
+      // Request 对象自带 body 时 init 里没有 body：异步 clone 读取，避免模板丢 body
+      // （body 里的 page/pageSize 是分页重放的关键，丢了就只能拿到首页 → 结果不全）
+      let bodyPromise = null;
+      if (isRequest && !(init && init.body) && input.body) {
+        try { bodyPromise = input.clone().text(); } catch (e) { bodyPromise = null; }
+      }
       const template = {
         url,
         method: (init && init.method) || (isRequest ? input.method : 'GET'),
@@ -127,7 +133,15 @@
           result.then((res) => {
             if (!res) return;
             res.clone().text()
-              .then((text) => postCapture(url, template, text))
+              .then((text) => {
+                // 响应到手时 request body 通常已读完：补齐后再回传，保证模板可重放
+                if (template.body == null && bodyPromise) {
+                  bodyPromise.then((b) => { template.body = b; postCapture(url, template, text); })
+                    .catch(() => postCapture(url, template, text));
+                } else {
+                  postCapture(url, template, text);
+                }
+              })
               .catch(() => { /* 非文本/已消费响应忽略 */ });
           }).catch(() => { /* 请求失败忽略 */ });
         }

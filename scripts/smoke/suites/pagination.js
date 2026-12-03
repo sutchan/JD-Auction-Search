@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/pagination.js v1.6.16
+// JD-Auction-Search/scripts/smoke/suites/pagination.js v1.6.17
 // 4.7.0–4.7.2：候选模板回退、深度后台搜索（边搜边显/排序维度）、分片续搜
 const H = require('../harness');
 
@@ -117,10 +117,75 @@ module.exports = async function runPaginationSuite(env) {
       enhancer._loadPromise = null;
     }
 
+    // --- 4.7.4 结果不全回归：短页不提前终止 / 无分页参数注入 / 候选回退不被首页模板短路 ---
+    console.log('\n[4.7.4] 结果完整性回归（短页/参数注入/候选回退）');
+    // (1) 末页前出现「条数少于首页」的短页时，不得提前判末页（旧逻辑会吞掉后续页）
+    JDSApi._origFetch = async (url) => {
+      const page = Number((String(url).match(/page=(\d+)/) || [])[1] || 1);
+      const map = {
+        1: [{ id: 5001, name: 'A' }, { id: 5002, name: 'B' }],
+        2: [{ id: 5003, name: 'C' }],
+        3: [{ id: 5004, name: 'D' }],
+        4: []
+      };
+      return { ok: true, json: async () => ({ data: { list: map[page] || [] } }) };
+    };
+    const shortPage = await JDSApi._replayTemplate(
+      { url: 'https://api.jd.com/auction/list?page=1', method: 'GET', body: null, headers: null, _score: 6 },
+      6, null, new Set(), 1
+    );
+    ok('短页不提前判末页(聚合 4 条): ' + (shortPage.items.length === 4 && shortPage.finished === true) +
+      ' (实际 ' + shortPage.items.length + ')');
+
+    // (2) 模板完全没有分页参数时，注入 page 试探重放（服务端忽略时重复页会自动终止）
+    JDSApi._origFetch = async (url) => {
+      const page = Number((String(url).match(/page=(\d+)/) || [])[1] || 1);
+      const map = {
+        1: [{ id: 6001, name: 'A' }, { id: 6002, name: 'B' }],
+        2: [{ id: 6003, name: 'C' }],
+        3: []
+      };
+      return { ok: true, json: async () => ({ data: { list: map[page] || [] } }) };
+    };
+    const injected = await JDSApi._replayTemplate(
+      { url: 'https://api.jd.com/auction/list?sort=default', method: 'GET', body: null, headers: null, _score: 6 },
+      5, null, new Set(), 1
+    );
+    ok('无分页参数时注入 page 仍可翻页: ' + (injected.items.length === 3));
+
+    // (3) 最优模板无分页能力（只回首页）时，不得短路其它能分页的候选模板
+    JDSApi._origFetch = async (url) => {
+      const u = String(url);
+      if (u.indexOf('/recommend') >= 0) {
+        // 首页模板：忽略 page，永远返回同两条（第 2 页 added=0 自动终止）
+        return { ok: true, json: async () => ({ data: { list: [{ id: 7001, name: 'R1' }, { id: 7002, name: 'R2' }] } }) };
+      }
+      const page = Number((u.match(/page=(\d+)/) || [])[1] || 1);
+      const map = {
+        1: [{ id: 7003, name: 'P1' }, { id: 7004, name: 'P2' }],
+        2: [{ id: 7005, name: 'P3' }, { id: 7006, name: 'P4' }],
+        3: []
+      };
+      return { ok: true, json: async () => ({ data: { list: map[page] || [] } }) };
+    };
+    JDSApi._requestTemplate = {
+      url: 'https://api.jd.com/recommend?functionId=paipai.auction.list',
+      method: 'GET', body: null, headers: null, _score: 20
+    };
+    JDSApi._requestTemplateLocked = false;
+    JDSApi._candidateTemplates = [{
+      url: 'https://api.jd.com/auction/list?page=1',
+      method: 'GET', body: null, headers: null, _score: 6
+    }];
+    const candidateAgg = await JDSApi.loadAllProducts({ deep: false }, 5);
+    ok('首页模板不短路可分页候选(聚合 4 条): ' + (candidateAgg.items && candidateAgg.items.length === 4) +
+      ' (实际 ' + (candidateAgg.items ? candidateAgg.items.length : 0) + ')');
+
     // 还原全局状态
     window.fetch = env.ctx.origFetch;
     JDSApi._origFetch = origOrigFetch;
     JDSApi._requestTemplate = null;
     JDSApi._requestTemplateLocked = false;
+    JDSApi._candidateTemplates = null;
   }
 };

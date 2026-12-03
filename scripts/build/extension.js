@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/build/extension.js v1.6.16
+// JD-Auction-Search/scripts/build/extension.js v1.6.17
 // 浏览器扩展构建：暂存 dist（含版本同步的 src/_locales）→ 打包 zip → 预览 → 清理
 const fs = require('fs');
 const path = require('path');

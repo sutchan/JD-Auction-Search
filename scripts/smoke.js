@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke.js v1.6.16
+// JD-Auction-Search/scripts/smoke.js v1.6.17
 // 全链路测试入口：静态门禁 → jsdom 环境 → 核心/接口/分页/UI 用例
 // 用法：node scripts/smoke.js
 // 用例拆分见 ./smoke/{harness,static-checks,dom-env,suites/*}.js，单文件均 < 200 行

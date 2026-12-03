@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/paginator.js v1.6.16
+// JD-Auction-Search/src/api/paginator.js v1.6.17
 // 分页重放编排：基于候选请求模板逐页重放，聚合全部分页商品（多页面搜索的数据基础）
 // 辅助函数（URL 绝对化/分页参数识别/单页请求构建）见 ./paginator-rules.js
 
@@ -49,8 +49,11 @@
     let bestAll = [];
     let bestTpl = null;
     let bestFinished = false;
+    let bestPaginated = false;
     const seen = new Set();
     for (const tpl of candidates) {
+      // 请求预算已耗尽且已有结果：继续尝试只会空跑，直接收尾（保留已聚合数据）
+      if (this._budgetHit && bestAll.length) break;
       let result;
       try {
         // 每个候选模板内部做「单维度翻页 + 排序维度深搜」，结果去重合并到 bestAll
@@ -61,23 +64,28 @@
         continue;
       }
       if (!result || !result.items) continue;
-      // 记录当前最优结果；finished 跟随「最优模板」的真实翻页状态，
-      // 不能因为某个无分页参数的候选返回首页(finished=true) 就提前结束整轮聚合
-      if (result.items.length > bestAll.length) {
+      const paged = !!result.paginated;
+      // 记录当前最优结果：优先「聚合到更多商品」，条数相同时优先可分页的模板。
+      // finished 跟随最优模板的真实翻页状态，不能因为某个无分页参数候选返回首页就提前结束整轮聚合
+      if (!bestTpl ||
+          result.items.length > bestAll.length ||
+          (result.items.length === bestAll.length && paged && !bestPaginated)) {
         bestAll = result.items;
         bestTpl = tpl;
         bestFinished = !!result.finished;
+        bestPaginated = paged;
       }
-      // 最优模板已聚合到数据：锁定它，不再消耗预算尝试更低分候选；
-      // 是否到末页由 finished 如实上报，调用方据此决定续搜。
-      // 注意：仅当确实拿到商品时才提前返回，否则继续尝试候选模板（候选回退的意义所在）
-      if (tpl === this._requestTemplate && result.items.length > 0) {
+      // 快路径：只有「已证明可分页」的最优模板聚合到数据才提前返回；
+      // 仅拿到首页的模板不短路，否则会跳过其它候选 → 结果不全
+      if (tpl === this._requestTemplate && result.items.length > 0 && paged) {
         return { items: bestAll, finished: bestFinished, page: fromPage + maxPages - 1 };
       }
     }
 
-    // 锁定最终采用的最优模板，避免后续其它接口覆盖
-    if (bestTpl && !this._requestTemplateLocked) {
+    // 锁定最终采用的最优模板，避免后续其它接口覆盖。
+    // 仅锁定「真正可分页」的模板：无分页能力的模板被锁定后会一直只回首页数据，
+    // 后续即使捕获到真正的列表接口也无法替换（结果不全的隐性来源）
+    if (bestTpl && bestPaginated && !this._requestTemplateLocked) {
       this._requestTemplate = bestTpl;
       this._lockRequestTemplate();
     }
@@ -102,18 +110,21 @@
     // 无法识别分页参数：退化为已捕获的首页数据（无首页则无法分页，返回 null）
     if (!pageParam) {
       return this._firstPageProducts
-        ? { items: [...this._firstPageProducts], finished: true }
-        : { items: null, finished: true };
+        ? { items: [...this._firstPageProducts], finished: true, paginated: false }
+        : { items: null, finished: true, paginated: false };
     }
+    // injected=true 表示「服务端本无分页参数、试探注入 page」：默认不视为真分页；
+    // 真正是否生效在聚合结束后按「是否翻出首页之外的新商品」判定（见 return 处）
+    const injected = !!pageParam.injected;
 
     const all = [];
     const localSeen = seen || new Set();
     const start = fromPage || 1;
+    let firstPageCount = 0; // 首页（本片起点页）的条数，用于判断「试探注入的 page 是否真的生效」
     // 分页重放须使用「未被拦截器包裹」的原始 fetch：否则分页请求会被自身拦截器二次捕获
     // （覆盖模板/误把分页响应当首页缓存），且拦截器 clone 响应可能拖慢/报错。
     // bind(window)：直接取出 window.fetch 引用后裸调用会丢失 this，Chrome 下抛 Illegal invocation
     const rawFetch = (this._origFetch || window.fetch).bind(window);
-    let pageSize = 0; // 以首页实际条数作为页大小基准，避免硬编码阈值误判末页
     let total = 0;
     let finished = false;
     for (let page = start; page < start + maxPages; page++) {
@@ -145,8 +156,7 @@
       }
       const items = global.JDSUtils.extractProductsFromResponse(data);
       if (!items.length) { finished = true; break; }
-      // 首页条数作为页大小基准；后续页以此为据判定是否到达末页
-      if (page === start) pageSize = items.length;
+      if (page === start) firstPageCount = items.length;
       let added = 0;
       for (const it of items) {
         const id = global.JDSUtils.getProductId(it);
@@ -162,10 +172,13 @@
       }
       // 整页都是重复项：真实末页（服务端忽略分页参数也会在此终止）
       if (added === 0) { finished = true; break; }
-      // 仅当“非首页”且“条数少于首页页大小”时判定为末页，避免每页不足 50 条时漏翻
-      if (page > start && pageSize > 0 && items.length < pageSize) { finished = true; break; }
+      // 说明：不再用「本页条数 < 首页页大小」提前判末页。接口在末页前也可能返回偏少
+      // 的条数（下架/过滤导致），提前终止会吞掉后续页 → 结果不全。
+      // 统一靠「空页」与「整页重复」两种确定信号终止，最多多花 1 次请求确认末页。
     }
-    return { items: all, finished };
+    // 试探注入的 page 若确实翻出首页之外的新商品 → 视为分页生效
+    const paginated = !injected || all.length > firstPageCount;
+    return { items: all, finished, paginated };
   };
 
   /**

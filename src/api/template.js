@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/template.js v1.6.16
+// JD-Auction-Search/src/api/template.js v1.6.17
 // 列表请求模板管理：URL 打分选优、模板捕获/锁定、首页数据缓存与拍卖 URL 判定
 // 网络拦截见 ./interceptor.js，分页重放见 ./paginator.js
 
@@ -56,20 +56,20 @@
     if (!url || typeof url !== 'string') return;
     const score = this._listScore(url);
     if (score === 0) return;
-    // 模板锁定：首次成功拿到非空商品列表的模板后不再替换，避免后续其它接口（如相关推荐）
-    // 打分更高而覆盖掉正确的列表模板，导致分页重放拿到错误数据
-    if (this._requestTemplateLocked) return;
-    if (this._requestTemplate && score <= this._requestTemplate._score) return;
-    this._requestTemplate = {
+    const tpl = {
       url,
       method: (options && options.method) || 'GET',
       body: options ? options.body : null,
       headers: (options && options.headers) || null,
       _score: score
     };
-    // 缓存候选模板：即使本请求未成为最优模板，仍按分数保留若干，
-    // 供 loadAllProducts 最优模板无法分页重放时回退尝试，提升全量召回
-    this._pushCandidateTemplate(this._requestTemplate);
+    // 先无条件记入候选池（按分数保留若干）：即使它不是最优模板、或最优模板已锁定，
+    // 后续最优模板无法分页时仍可回退到这些候选，避免「只抓到首页 → 结果不全」
+    this._pushCandidateTemplate(tpl);
+    // 模板锁定：首次用可成功分页的模板聚合后不再替换，避免后续其它接口（如相关推荐）覆盖正确模板
+    if (this._requestTemplateLocked) return;
+    if (this._requestTemplate && score <= this._requestTemplate._score) return;
+    this._requestTemplate = tpl;
   };
 
   /**
@@ -105,9 +105,12 @@
    */
   global.JDSApi._captureFirstPage = function _captureFirstPage(url, data) {
     if (!data || !this._isListResponse(url)) return;
-    if (this._firstPageProducts && this._firstPageProducts.length) return;
     const products = global.JDSUtils.extractProductsFromResponse(data);
-    if (products.length) this._firstPageProducts = products;
+    // 保留「条目最多」的首页缓存：先到达的可能是推荐/相关拍卖等小列表，
+    // 以先到者为准会把真实首页覆盖掉，导致无法分页时兜底数据偏少（结果不全）
+    if (!products.length) return;
+    if (this._firstPageProducts && products.length <= this._firstPageProducts.length) return;
+    this._firstPageProducts = products;
   };
 
   /**
