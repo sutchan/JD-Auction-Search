@@ -11,7 +11,7 @@ _（当前无进行中任务）_
 ### v1.6.19
 - [x] 后台持续续搜：一轮分片聚合未达真正末页时，按 1.5s 间隔在后台持续续翻后续页面商品，边搜边显；每轮重置请求预算，末页/无模板/跨轮 200 页刹车/销毁时停止
 - [x] 续搜编排拆到 `src/content/resume-search.js`（`_scheduleBackgroundResume`/`_resumeRound`/`_resumePageProgress`），manifest 登记；`api/index.js` 新增 `beginRun()` 与 `RESUME_INTERVAL_MS`
-- [x] 测试：断言 144→153（续搜起点翻页、增量合并、末页停止置位、无模板守卫）；lint 0/0；`npm run verify` 全绿
+- [x] 测试：断言 144→156（续搜起点翻页、增量合并、末页停止置位、无模板守卫）；lint 0/0；`npm run verify` 全绿
 - [x] 版本 1.6.19 全链同步；CHANGELOG / spec / check_list / README / README_EN / 原型更新
 
 ### v1.6.18

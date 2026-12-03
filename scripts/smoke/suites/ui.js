@@ -82,6 +82,12 @@ module.exports = function runUiSuite(env) {
   ok('倒计时格式化前缀+时钟: ' + (C.formatRemain('距结束 ', 3723, 'is-ending') === '距结束 01:02:03'));
   ok('倒计时归零显示已结束: ' + (C.formatRemain('', 0, 'is-ending') === '已结束'));
   ok('倒计时归零显示已开拍: ' + (C.formatRemain('', 0, 'is-starting') === '已开拍'));
+  ok('倒计时格式化含天数单位: ' + (C.formatRemain('距结束 ', 2 * 86400 + 3723, 'is-ending') === '距结束 2天01:02:03'));
+  // 英文环境下倒计时结束文案与天数单位走内置字典（避免硬编码中文）
+  Object.defineProperty(window.navigator, 'language', { value: 'en-US', configurable: true });
+  ok('英文归零显示 Ended: ' + (C.formatRemain('', 0, 'is-ending') === 'Ended'));
+  ok('英文天数单位为 d: ' + (C.formatRemain('Ending in ', 2 * 86400 + 3723, 'is-ending') === 'Ending in 2d01:02:03'));
+  Object.defineProperty(window.navigator, 'language', { value: 'zh-CN', configurable: true });
   // 渲染含倒计时的卡片并验证注册与每秒递减
   JDSUI.clearCountdowns();
   const cdProd = { id: 9, name: '倒计时卡', url: 'u9', timeText: '距结束 00:00:05' };

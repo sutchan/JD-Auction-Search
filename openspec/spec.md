@@ -45,7 +45,7 @@ JD-Auction-Search/
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
-│   ├── smoke.js             #   测试入口（153 断言；用例分片见 smoke/）
+│   ├── smoke.js             #   测试入口（156 断言；用例分片见 smoke/）
 │   ├── smoke/
 │   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
 │   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
@@ -194,7 +194,7 @@ JD-Auction-Search/
 - **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
 - **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 43 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步（仅接受 `x.y.z` 且禁止降级/同版本空跑）
-- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（153 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（156 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 
 ---
@@ -243,7 +243,7 @@ JD-Auction-Search/
 ### v1.6.19
 - **后台持续续搜**：一轮分片聚合结束仍未达真正末页时，不再停在残缺结果；按 `RESUME_INTERVAL_MS`（1.5s）间隔在后台持续续翻后续页面商品，边搜边显。每轮先 `beginRun()` 重置请求预算；末页 / 无模板 / 跨轮 200 页硬刹车 / 组件销毁时停止；续搜定时器在 `destroy` 清理
 - **结构**：续搜编排拆到 `src/content/resume-search.js`（`_scheduleBackgroundResume` / `_resumeRound` / `_resumePageProgress`），manifest 登记；`api/index.js` 新增 `beginRun()` 与 `RESUME_INTERVAL_MS`
-- **测试**：断言 144→153（续搜从记录起点翻页、增量合并、末页停止并置 `_allLoaded`、无模板守卫）
+- **测试**：断言 144→156（续搜从记录起点翻页、增量合并、末页停止并置 `_allLoaded`、无模板守卫）
 
 ### v1.6.18
 - **结果卡片对齐原生**：白底无框、1:1 浅灰底主图（`contain`）、红价 + 划线原价、出价人数右对齐、标签行（备件库自营/99成新）、13px 两行标题、灰色时间行、红底通栏「立即出价」；网格 5 列 / 10px 间距 / 面板 `#f4f4f4`

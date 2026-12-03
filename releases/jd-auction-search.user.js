@@ -150,6 +150,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       'priceStarting': '起拍',
       'bidCountSuffix': '人已出价',
       'bidNow': '立即出价',
+      'countdownEnded': '已结束',
+      'countdownStarted': '已开拍',
+      'countdownDayUnit': '天',
       'loadMore': '加载更多',
       'loadMoreProgress': '（已显示 $1 / $2）',
       'a11yToolbar': '夺宝搜索工具栏',
@@ -178,6 +181,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       'priceStarting': 'Start',
       'bidCountSuffix': ' bids',
       'bidNow': 'Place bid',
+      'countdownEnded': 'Ended',
+      'countdownStarted': 'Started',
+      'countdownDayUnit': 'd',
       'loadMore': 'Load more',
       'loadMoreProgress': ' ($1 / $2 shown)',
       'a11yToolbar': 'Auction search toolbar',
@@ -3046,7 +3052,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
      * @returns {string}
      */
     formatRemain: function formatRemain(prefix, remain, type) {
-      if (remain <= 0) return type === 'is-starting' ? '已开拍' : '已结束';
+      if (remain <= 0) {
+        return global.JDSUtils.getMessage(type === 'is-starting' ? 'countdownStarted' : 'countdownEnded');
+      }
       const days = Math.floor(remain / 86400);
       let s = remain % 86400;
       const hh = Math.floor(s / 3600); s %= 3600;
@@ -3054,7 +3062,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       const ss = s % 60;
       const pad = (n) => String(n).padStart(2, '0');
       const clock = pad(hh) + ':' + pad(mm) + ':' + pad(ss);
-      const dayStr = days > 0 ? days + '天' : '';
+      const dayStr = days > 0 ? days + global.JDSUtils.getMessage('countdownDayUnit') : '';
       return prefix + dayStr + clock;
     },
 

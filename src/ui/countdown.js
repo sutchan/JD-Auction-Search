@@ -51,7 +51,9 @@
      * @returns {string}
      */
     formatRemain: function formatRemain(prefix, remain, type) {
-      if (remain <= 0) return type === 'is-starting' ? '已开拍' : '已结束';
+      if (remain <= 0) {
+        return global.JDSUtils.getMessage(type === 'is-starting' ? 'countdownStarted' : 'countdownEnded');
+      }
       const days = Math.floor(remain / 86400);
       let s = remain % 86400;
       const hh = Math.floor(s / 3600); s %= 3600;
@@ -59,7 +61,7 @@
       const ss = s % 60;
       const pad = (n) => String(n).padStart(2, '0');
       const clock = pad(hh) + ':' + pad(mm) + ':' + pad(ss);
-      const dayStr = days > 0 ? days + '天' : '';
+      const dayStr = days > 0 ? days + global.JDSUtils.getMessage('countdownDayUnit') : '';
       return prefix + dayStr + clock;
     },
 

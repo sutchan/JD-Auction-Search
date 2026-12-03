@@ -12,11 +12,12 @@
 - 续搜编排独立为 `src/content/resume-search.js`（`_scheduleBackgroundResume` / `_resumeRound` / `_resumePageProgress`），manifest 已登记；`api/index.js` 新增 `beginRun()` 与 `RESUME_INTERVAL_MS`
 
 ### 测试
-- 断言 144→153：新增「续搜从记录起点翻页」「新商品增量合并」「末页停止并置 `_allLoaded`」「无模板守卫不发起重放」
-- `npm run verify` 全绿：lint 0/0、153/0、`build:all`、`check:userscript` 19/0
+- 断言 144→156：新增「续搜从记录起点翻页」「新商品增量合并」「末页停止并置 `_allLoaded`」「无模板守卫不发起重放」「倒计时天数单位/英文归零文案」
+- `npm run verify` 全绿：lint 0/0、156/0、`build:all`、`check:userscript` 19/0
 
 ### 体验微调
 - **加载提示脱离计数同行**：「（已聚合 N 条，继续加载中）」从工具栏计数行内嵌改为工具栏下方悬浮状态条（绝对定位，不占用工具栏横向/纵向布局空间）；带淡入上移动效，前置三点呼吸动画；`setLoadingHint` 写入独立文本节点
+- **倒计时文案国际化**：`已开拍`/`已结束`/`天` 不再硬编码，改走内置字典（en 为 `Started`/`Ended`/`d`），英文界面下倒计时归零与天数单位不再混入中文
 
 ## v1.6.18 (feat: 搜索结果卡片对齐京东原生商品卡风格)
 

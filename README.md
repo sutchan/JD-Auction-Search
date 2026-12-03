@@ -192,7 +192,7 @@ graph LR
 欢迎提交 Issue 与 PR。开发约定：
 
 - 代码风格遵循 ESLint（`.eslintrc.json`），提交前运行 `npm run lint`（0 error 0 warning）。
-- 测试：`npm test`（`node scripts/smoke.js`，jsdom 全链路冒烟，153 项断言，覆盖平台层/拦截/桥接/请求预算/i18n/价格/安全/DOM/深搜/倒计时/持久化）。
+- 测试：`npm test`（`node scripts/smoke.js`，jsdom 全链路冒烟，156 项断言，覆盖平台层/拦截/桥接/请求预算/i18n/价格/安全/DOM/深搜/倒计时/持久化）。
 - 交付物校验：`npm run build:all && npm run check:userscript`（把构建出的 `.user.js` 当真脚本在 jsdom 里执行，断言元数据、命名空间、拦截挂钩与 UI 挂载）。
 - 一键全链路：`npm run verify`（lint → test → build → check）。CI 走同一套命令。
 - 目录结构：`src/platform/` 是唯一的环境差异层（`adapter.js` 适配存储/样式注入/桥接监听，`bridge.js` 仅扩展使用），其余模块只依赖 `window.__JDS__`；新增模块必须登记到 `manifest.json` 的 `content_scripts`，`build.js` 会校验遗漏。

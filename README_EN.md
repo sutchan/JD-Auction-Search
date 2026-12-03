@@ -199,7 +199,7 @@ graph LR
 Issues and PRs are welcome. Development conventions:
 
 - Code style follows ESLint (`.eslintrc.json`); run `npm run lint` before committing (0 errors, 0 warnings).
-- Tests: `npm test` (`node scripts/smoke.js`, a jsdom full-flow smoke test with 153 assertions covering the platform layer / interception / bridge / request budget / i18n / price / security / DOM / deep search / countdown / persistence).
+- Tests: `npm test` (`node scripts/smoke.js`, a jsdom full-flow smoke test with 156 assertions covering the platform layer / interception / bridge / request budget / i18n / price / security / DOM / deep search / countdown / persistence).
 - Artifact check: `npm run build:all && npm run check:userscript` (executes the built `.user.js` as a real script inside jsdom and asserts metadata, single namespace, interception hook and UI mount).
 - One-shot pipeline: `npm run verify` (lint → test → build → check). CI runs exactly these commands.
 - Layout: `src/platform/` is the only environment-difference layer (`adapter.js` for storage / style injection / bridge subscription, `bridge.js` for the extension only); every other module talks to `window.__JDS__` and nothing else. New modules must be registered in `manifest.json` `content_scripts` — `build.js` fails the build otherwise.
