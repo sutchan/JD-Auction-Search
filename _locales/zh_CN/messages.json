@@ -59,8 +59,12 @@
     "description": "未开拍商品的起拍价标签"
   },
   "bidCountSuffix": {
-    "message": " 人出价",
+    "message": "人已出价",
     "description": "出价人数后缀"
+  },
+  "bidNow": {
+    "message": "立即出价",
+    "description": "结果卡片出价按钮"
   },
   "loadMore": {
     "message": "加载更多",

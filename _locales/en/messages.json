@@ -62,6 +62,10 @@
     "message": " bids",
     "description": "Bid count suffix"
   },
+  "bidNow": {
+    "message": "Place bid",
+    "description": "Bid button on result cards"
+  },
   "loadMore": {
     "message": "Load more",
     "description": "Load-more button for paginated results"
