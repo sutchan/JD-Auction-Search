@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/platform/bridge.js v1.6.17
+// JD-Auction-Search/src/platform/bridge.js v1.6.18
 // MAIN world 桥接：在页面上下文包裹 fetch/XHR，捕获夺宝列表请求与响应，
 // 通过 window.postMessage 回传给隔离世界里的 content script（扩展专用；
 // 油猴 @grant none 本身就在页面上下文，无需桥接，见 src/platform/adapter.js）。

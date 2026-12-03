@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/core.js v1.6.17
+// JD-Auction-Search/scripts/smoke/suites/core.js v1.6.18
 // 4.1–4.6：命名空间、i18n、价格、安全、DOM 提取、响应解析与去重
 const fs = require('fs');
 const H = require('../harness');

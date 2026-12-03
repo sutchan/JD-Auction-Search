@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/dom/extract.js v1.6.17
+// JD-Auction-Search/src/dom/extract.js v1.6.18
 // DOM 提取：从真实商品卡片提取完整字段（id/name/price/image/url）
 // 价格文本回查见 ./price-text.js，原生列表显隐见 ./native-list.js
 
@@ -128,6 +128,15 @@
       url: SAFE_URL_RE.test(url) ? url : '',
       timeText: timeText || ''
     };
+    // 原生卡片上的服务/成色标签（备件库自营 / 99成新）：DOM 兜底时一并带上，
+    // 让结果面板卡片的信息结构与原生完全一致（接口数据缺失这些字段时尤其重要）
+    const tagText = String(card.textContent || '').replace(/\s+/g, ' ');
+    const tags = [];
+    if (tagText.indexOf('备件库自营') >= 0) tags.push('备件库自营');
+    else if (tagText.indexOf('京东自营') >= 0) tags.push('京东自营');
+    const q = tagText.match(/(全新|准新|未拆封|\d{1,2}成新)/);
+    if (q) tags.push(q[1]);
+    if (tags.length) product.tags = tags;
     // 映射到接口路径的规范字段，使统一渲染层（utils/price.js / ui/products.js）正确识别：
     // - 有出价(bidCount>0) → 现价 currentPrice；无出价 → 起拍价 startPrice（currentPrice 留空）
     // - 划线原价 originalPrice → cappedPrice；出价人数 bidCount → recordCount

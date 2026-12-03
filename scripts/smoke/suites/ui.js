@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.17
+// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.18
 // 4.8–4.10：UI 渲染与搜索编排、倒计时、搜索历史持久化、生命周期清理
 const H = require('../harness');
 
@@ -14,7 +14,7 @@ module.exports = function runUiSuite(env) {
   ok('enhancer.init 无异常: ' + initOk);
   ok('工具栏宿主已挂载: ' + !!document.getElementById('jds-search-wrapper'));
   JDSUI.showResults([
-    { id: 1, name: 'iPhone', image: 'https://img.jd.com/a.jpg', url: 'https://1paipai.jd.com/auction-detail/1', currentPrice: 1288, recordCount: 5 },
+    { id: 1, name: 'iPhone', image: 'https://img.jd.com/a.jpg', url: 'https://1paipai.jd.com/auction-detail/1', currentPrice: 1288, recordCount: 5, timeText: '距结束 00:01:19' },
     { id: 2, name: '华为', image: 'https://img.jd.com/b.jpg', url: 'https://1paipai.jd.com/auction-detail/2', currentPrice: 4999, recordCount: 3 }
   ]);
   ok('结果面板样式已注入: ' + !!document.getElementById('jds-results-style'));
@@ -28,10 +28,38 @@ module.exports = function runUiSuite(env) {
   const linked = cards[0];
   ok('有链接卡片带 rel=noopener: ' + (linked.getAttribute('rel') === 'noopener noreferrer'));
   ok('卡片主图使用 img 元素: ' + !!linked.querySelector('img'));
+  // 原生风格卡片结构：价格与出价人数同行、标签行、标题、时间、红底出价按钮
+  ok('出价人数与价格同行靠右: ' + !!linked.querySelector('.jds-product-price-row .note .jds-product-bid'));
+  ok('卡片含红底「立即出价」按钮: ' + (() => {
+    const b = linked.querySelector('.jds-bid-btn');
+    return !!b && b.textContent === '立即出价';
+  })());
+  ok('卡片信息顺序为 价格→标签→标题→时间→按钮: ' + (() => {
+    const card = linked;
+    const priceRow = card.querySelector('.jds-product-price-row');
+    const name = card.querySelector('.jds-product-name');
+    const time = card.querySelector('.p-time');
+    const btn = card.querySelector('.jds-bid-btn');
+    return !!priceRow && !!name && !!time && !!btn &&
+      !!(priceRow.compareDocumentPosition(name) & 4) &&
+      !!(name.compareDocumentPosition(time) & 4) &&
+      !!(time.compareDocumentPosition(btn) & 4);
+  })());
   // 语义化 id：卡片 id 合法且带原始商品 id 便于调试
   ok('卡片 id 语义化且合法: ' + (/^jds-card-[\w-]+$/.test(linked.id) && linked.getAttribute('data-jds-card-id') === '1'));
   ok('起拍价标签国际化: ' + (JDSUtils.getMessage('priceStarting') === '起拍'));
-  ok('出价人数国际化: ' + (JDSUtils.getMessage('bidCountSuffix') === ' 人出价'));
+  ok('出价人数国际化: ' + (JDSUtils.getMessage('bidCountSuffix') === '人已出价'));
+  ok('出价按钮文案: ' + (JDSUtils.getMessage('bidNow') === '立即出价'));
+  // 标签行：标题派生「备件库自营 / 99成新」，首枚红描边
+  const tagged = JDSUI._buildOwnCard({
+    id: 5, name: '【99成新】备件库自营 好奇（Huggies）小森林纸尿裤 L 34片',
+    currentPrice: 101, cappedPrice: 179, recordCount: 2,
+    timeText: '距结束 00:01:19', url: 'https://1paipai.jd.com/auction-detail/5'
+  });
+  const tagEls = tagged.querySelectorAll('.jds-product-tag');
+  ok('标签行渲染(备件库自营/99成新): ' + (tagEls.length === 2 && tagEls[0].textContent === '备件库自营'));
+  ok('首枚标签为红描边(primary): ' + (tagEls[0] && tagEls[0].classList.contains('is-primary')));
+  ok('卡片含出价按钮且整卡为链接: ' + (!!tagged.querySelector('.jds-bid-btn') && tagged.tagName === 'A'));
   ok('loadingMore 文案占位符: ' + (JDSUtils.getMessage('loadingMore', ['120']) === '（已聚合 120 条，继续加载中）'));
   JDSUI.setLoadingHint(true, 120);
   const hintEl = JDSUI.shadowRoot.querySelector('#jds-loading-hint');

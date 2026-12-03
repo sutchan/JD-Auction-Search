@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/products.js v1.6.17
+// JD-Auction-Search/src/ui/products.js v1.6.18
 // 商品渲染：统一使用扩展自带的内联样式卡片（图片+标题+价格），彻底摆脱对京东原生 DOM/CSS 的依赖，
 // 保证跨页搜索结果在任意京东页面都稳定可见。
 // 价格区渲染见 ./price-render.js，面板生命周期见 ./results.js，骨架屏见 ./skeleton.js
@@ -167,14 +167,27 @@
     const body = document.createElement('div');
     body.className = 'jds-product-body';
 
-    // 价格区（主价格行 + 划线原价行 + 出价人数 + 拍卖时间，见 price-render.js）
-    // 置于商品名称之上，符合「价格优先于名称」的卡片信息层级
+    // 价格区（现价 + 划线原价 + 右侧出价人数，见 price-render.js）
     this._renderPriceSection(body, p, name);
+
+    // 标签行（如「备件库自营」「99成新」），与原生卡片一致；无标签时不占位
+    const tags = this._getProductTags(p);
+    if (tags.length) body.appendChild(this._buildTagsRow(tags));
 
     const titleEl = document.createElement('div');
     titleEl.className = 'jds-product-name';
     titleEl.textContent = name;
     body.appendChild(titleEl);
+
+    // 拍卖时间（原生位于标题之后、按钮之前）
+    this._renderTimeSection(body, p);
+
+    // 原生同款红底「立即出价」按钮（整卡本就是链接，此处只承担视觉）
+    const bidBtn = document.createElement('span');
+    bidBtn.className = 'jds-bid-btn';
+    bidBtn.id = 'jds-bid-' + rawId.replace(/[^A-Za-z0-9_-]/g, '_');
+    bidBtn.textContent = getMessage('bidNow');
+    body.appendChild(bidBtn);
 
     card.appendChild(body);
     return card;

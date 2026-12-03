@@ -5,7 +5,7 @@
 # JD Auction Search Enhancer
 
 <p align="center">
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.17-blue.svg" alt="version"></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.18-blue.svg" alt="version"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="license"></a>
   <a href="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml"><img src="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/userscript-Tampermonkey%20%7C%20Violentmonkey-orange.svg" alt="userscript">
@@ -151,7 +151,7 @@ The metadata block already declares `@updateURL` / `@downloadURL` pointing at th
 
 ### Option 2: Browser extension
 
-- **Chrome / Edge (111+)**: open `chrome://extensions/` → enable "Developer mode" → "Load unpacked" → select this project folder (or unzip `releases/jd-auction-search-v1.6.17.zip`).
+- **Chrome / Edge (111+)**: open `chrome://extensions/` → enable "Developer mode" → "Load unpacked" → select this project folder (or unzip `releases/jd-auction-search-v1.6.18.zip`).
 - **Firefox**: prefer the userscript above; the extension relies on `world: "MAIN"` in `content_scripts`, which is only fully honored by browsers supporting that field.
 
 > The extension requests no `permissions` / `host_permissions`: API capture is done by a main-world bridge that observes (never rewrites) responses and posts them back — no remote code injection, no cookie access.
@@ -199,7 +199,7 @@ graph LR
 Issues and PRs are welcome. Development conventions:
 
 - Code style follows ESLint (`.eslintrc.json`); run `npm run lint` before committing (0 errors, 0 warnings).
-- Tests: `npm test` (`node scripts/smoke.js`, a jsdom full-flow smoke test with 137 assertions covering the platform layer / interception / bridge / request budget / i18n / price / security / DOM / deep search / countdown / persistence).
+- Tests: `npm test` (`node scripts/smoke.js`, a jsdom full-flow smoke test with 144 assertions covering the platform layer / interception / bridge / request budget / i18n / price / security / DOM / deep search / countdown / persistence).
 - Artifact check: `npm run build:all && npm run check:userscript` (executes the built `.user.js` as a real script inside jsdom and asserts metadata, single namespace, interception hook and UI mount).
 - One-shot pipeline: `npm run verify` (lint → test → build → check). CI runs exactly these commands.
 - Layout: `src/platform/` is the only environment-difference layer (`adapter.js` for storage / style injection / bridge subscription, `bridge.js` for the extension only); every other module talks to `window.__JDS__` and nothing else. New modules must be registered in `manifest.json` `content_scripts` — `build.js` fails the build otherwise.

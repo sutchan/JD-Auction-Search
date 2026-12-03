@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/build/config.js v1.6.17
+// JD-Auction-Search/scripts/build/config.js v1.6.18
 // 构建共享配置：路径常量、manifest/metadata、版本号、用户脚本发布地址、CLI 参数解析
 const fs = require('fs');
 const path = require('path');

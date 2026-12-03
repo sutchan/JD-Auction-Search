@@ -1,7 +1,7 @@
 # 京东夺宝岛搜索增强 — 项目规范（Spec）
 
 **项目名称**: JD-Auction-Search
-**版本**: 1.6.17
+**版本**: 1.6.18
 **类型**: 油猴脚本（Tampermonkey / Violentmonkey）+ 浏览器扩展（Manifest V3）双产物，同一份 `src` 产出
 **适用浏览器**: Chrome / Edge（扩展 111+）/ Firefox（推荐油猴脚本）
 **目标站点**: 京东夺宝岛 / 拍拍列表页（`1paipai.jd.com`；接口捕获按路径含 auction/paimai/paipai 过滤）
@@ -45,7 +45,7 @@ JD-Auction-Search/
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
-│   ├── smoke.js             #   测试入口（137 断言；用例分片见 smoke/）
+│   ├── smoke.js             #   测试入口（144 断言；用例分片见 smoke/）
 │   ├── smoke/
 │   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
 │   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
@@ -189,8 +189,8 @@ JD-Auction-Search/
 - **选择器集中**：所有京东 DOM 依赖集中在 `dom/selectors.js`，改版只改一处
 - **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
-- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 41 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步
-- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（137 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 42 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步
+- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（144 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 
 ---
@@ -199,7 +199,7 @@ JD-Auction-Search/
 
 `prototype/index.html` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.17`）。每次发布 bump 版本时，原型版本号随文档一并更新。
+- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.18`）。每次发布 bump 版本时，原型版本号随文档一并更新。
 - **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `:root` 令牌与之对齐；改动令牌需两处同改，并补注释说明维护约定。
 - **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；原型改动后需回写本约定说明。
 - **交互行为对齐**：搜索防抖、历史下拉（工具栏 focusout 收起）、分页「加载更多」（首屏 60 + 追加）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
@@ -235,6 +235,11 @@ JD-Auction-Search/
 ---
 
 ## 6. 版本历史
+
+### v1.6.18
+- **结果卡片对齐原生**：白底无框、1:1 浅灰底主图（`contain`）、红价 + 划线原价、出价人数右对齐、标签行（备件库自营/99成新）、13px 两行标题、灰色时间行、红底通栏「立即出价」；网格 5 列 / 10px 间距 / 面板 `#f4f4f4`
+- **结构**：标签逻辑拆到 `src/ui/product-tags.js`（src 41→42）；manifest 登记
+- **测试**：断言 137→144（结构顺序、标签行、出价按钮与整卡链接）
 
 ### v1.6.17
 - **结果完整性根因修复**：末页前短页不再提前终止；支持 offset/start + limit 型分页，无参数时注入 `page` 试探；最优模板只有「已证明可分页」才短路候选，所有列表模板都进候选池且仅锁定可分页模板；首页缓存取条数最多者；响应解析取「最像商品」的数组并放宽递归到 6 层；桥接补读 Request 对象 body；预算耗尽跳过排序轴、续片收尾

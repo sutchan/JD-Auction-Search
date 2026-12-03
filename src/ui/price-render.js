@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/price-render.js v1.6.17
+// JD-Auction-Search/src/ui/price-render.js v1.6.18
 // 商品卡价格区渲染：主价格行（起拍标签/货币符号/整数.小数）与划线原价行
 // 卡片整体构建见 ./products.js
 
@@ -147,7 +147,8 @@
   };
 
   /**
-   * 渲染商品卡的完整价格区（主价格行 + 划线原价行）到卡片正文
+   * 渲染商品卡的价格区（现价行 + 划线原价 + 右侧出价人数）到卡片正文
+   * 时间行由卡片构建方在标题之后单独渲染（见 ./products.js），保持原生信息顺序
    * @private
    * @param {HTMLElement} body - 卡片正文容器
    * @param {Object} p - 商品对象
@@ -156,9 +157,6 @@
   global.JDSUI._renderPriceSection = function _renderPriceSection(body, p, name) {
     const U = global.JDSUtils;
     const model = this._resolvePriceModel(p, name);
-
-    // 拍卖时间（.p-time）置于价格区顶部，优先于价格与出价人数展示
-    this._renderTimeSection(body, p);
 
     // 现价行容器：将 .p-price（现价/起拍价）与 .origin-price（划线原价）放在同一行。
     // 不依赖 priceEqualsOrig——夺宝岛商品当前价常等于封顶价，若跳过会导致扩展卡片不显示 .p-price。
@@ -173,12 +171,9 @@
         (!model.hasCurrent || model.origPrice > model.rawCurrent)) {
       priceRow.appendChild(this._buildOrigPriceRow(model));
     }
-    body.appendChild(priceRow);
 
-
-    // 出价人数：与主价格行平级（独立于 priceEqualsOrig 分支之外），
-    // 避免夺宝岛商品「当前价=封顶价」走仅划线原价分支时把出价人数一并吞掉。
-    // .jds-price-int 严格承载现价整数，.jds-price-dec 严格承载现价小数，互不串味。
+    // 出价人数：与价格同行、靠右（对齐原生「2人已出价」的位置），
+    // 不再单独占一行，避免卡片比原生多一行导致高度/节奏不一致
     const bidCount = U.getProductBidCount(p);
     if (bidCount > 0) {
       const meta = document.createElement('div');
@@ -188,7 +183,8 @@
       bidEl.className = 'jds-product-bid';
       bidEl.textContent = bidCount + getMessage('bidCountSuffix');
       meta.appendChild(bidEl);
-      body.appendChild(meta);
+      priceRow.appendChild(meta);
     }
+    body.appendChild(priceRow);
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

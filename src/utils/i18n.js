@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/utils/i18n.js v1.6.17
+// JD-Auction-Search/src/utils/i18n.js v1.6.18
 // 国际化：内置 zh-CN/en 字典（单一来源，按浏览器语言选择）
 
 (function(global) {
@@ -21,7 +21,8 @@
       'countSuffix': ' 件',
       'loadingMore': '（已聚合 $1 条，继续加载中）',
       'priceStarting': '起拍',
-      'bidCountSuffix': ' 人出价',
+      'bidCountSuffix': '人已出价',
+      'bidNow': '立即出价',
       'loadMore': '加载更多',
       'loadMoreProgress': '（已显示 $1 / $2）',
       'a11yToolbar': '夺宝搜索工具栏',
@@ -49,6 +50,7 @@
       'loadingMore': '($1 loaded, fetching more)',
       'priceStarting': 'Start',
       'bidCountSuffix': ' bids',
+      'bidNow': 'Place bid',
       'loadMore': 'Load more',
       'loadMoreProgress': ' ($1 / $2 shown)',
       'a11yToolbar': 'Auction search toolbar',
