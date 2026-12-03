@@ -104,26 +104,28 @@
       .jds-history-empty { padding: var(--space-3) var(--space-3); color: var(--muted-foreground); font-size: 13px; text-align: center; }
       .jds-history-empty[hidden] { display: none; }
 
-      /* ===== 加载中悬浮提示（脱离计数同行，不占工具栏布局空间） ===== */
+      /* ===== 加载中悬浮提示（工具栏正下方居中胶囊，红底白字，醒目且不占工具栏布局） ===== */
       .jds-loading-hint {
-        position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
+        position: absolute; top: calc(100% + 10px); left: 50%; right: auto; z-index: 60;
         display: flex; align-items: center; gap: var(--space-2);
-        padding: var(--space-1) var(--space-3);
-        background: var(--card); border: 1px solid var(--border);
-        border-radius: var(--radius-md); box-shadow: var(--shadow-md);
-        font-family: var(--font-sans); font-size: 12px; color: var(--muted-foreground);
+        padding: 8px 16px;
+        background: var(--primary); color: var(--primary-foreground);
+        border-radius: var(--radius-full); box-shadow: var(--shadow-lg);
+        font-family: var(--font-sans); font-size: 13px; font-weight: 600;
         white-space: nowrap;
-        opacity: 0; transform: translateY(-6px);
+        opacity: 0;
+        transform: translateX(-50%) translateY(-6px);
         transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
         pointer-events: none;
+        animation: jds-hint-glow 1.6s ease-in-out infinite;
       }
       .jds-loading-hint:not([hidden]) {
-        opacity: 1; transform: translateY(0);
+        opacity: 1; transform: translateX(-50%) translateY(0);
       }
       .jds-loading-hint[hidden] { display: none; }
       .jds-loading-dots { display: inline-flex; gap: 3px; align-items: center; }
       .jds-loading-dots i {
-        width: 5px; height: 5px; border-radius: 50%; background: var(--primary);
+        width: 5px; height: 5px; border-radius: 50%; background: #fff;
         animation: jds-loading-breathe 1.2s ease-in-out infinite;
       }
       .jds-loading-dots i:nth-child(2) { animation-delay: 0.18s; }
@@ -131,6 +133,10 @@
       @keyframes jds-loading-breathe {
         0%, 100% { opacity: 0.3; transform: scale(0.8); }
         50% { opacity: 1; transform: scale(1); }
+      }
+      @keyframes jds-hint-glow {
+        0%, 100% { box-shadow: 0 8px 20px -6px rgb(225 37 27 / 0.45), 0 0 0 0 rgb(225 37 27 / 0.30); }
+        50% { box-shadow: 0 10px 26px -4px rgb(225 37 27 / 0.60), 0 0 0 6px rgb(225 37 27 / 0.0); }
       }
 
       /* ===== RESPONSIVE (仅工具栏，Shadow 内) ===== */
