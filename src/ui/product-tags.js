@@ -53,6 +53,7 @@
   global.JDSUI._buildTagsRow = function _buildTagsRow(tags) {
     const row = document.createElement('div');
     row.className = 'jds-product-tags';
+    row.setAttribute('data-jds-role', 'tags');
     tags.forEach((t, i) => {
       const el = document.createElement('span');
       el.className = 'jds-product-tag' + (i === 0 ? ' is-primary' : '');

@@ -189,13 +189,5 @@
     return { items: all, finished, paginated, lastFetchedPage };
   };
 
-  /**
-   * 延时工具（请求节奏控制）
-   * @private
-   * @param {number} ms - 毫秒
-   * @returns {Promise<void>}
-   */
-  global.JDSApi._sleep = function _sleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  };
+  // 延时工具 _sleep 见 ./paginator-rules.js
 })(window.__JDS__ || (window.__JDS__ = {}));

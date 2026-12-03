@@ -62,6 +62,7 @@
    * @returns {string|number|null} 商品ID
    */
   global.JDSUtils.getProductId = function getProductId(product) {
+    if (!product || typeof product !== 'object') return null;
     return product.id || product.skuId || product.productId || product.auctionId || null;
   };
 
@@ -71,7 +72,10 @@
    * @returns {string} 商品名称
    */
   global.JDSUtils.getProductName = function getProductName(product) {
-    return product.name || product.title || product.productName || '';
+    if (!product || typeof product !== 'object') return '';
+    // 接口偶尔返回数值型 name：统一转字符串，避免下游 .toLowerCase() 抛错中断过滤
+    const name = product.name || product.title || product.productName || '';
+    return name == null ? '' : String(name);
   };
 
   /**

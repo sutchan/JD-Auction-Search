@@ -79,27 +79,41 @@
     const self = this;
 
     window.fetch = async function(...args) {
-      const [url, options] = args;
-      const urlStr = typeof url === 'string' ? url : (url && url.url ? url.url : String(url));
-
+      // Request 对象 / 字符串 URL 统一在这里还原模板；Request 自带 body 异步补齐后再捕获，
+      // 与扩展桥接路径（bridge.js）保持一致，避免油猴产物丢分页参数
+      const captured = self._fetchTemplate(args[0], args[1]);
+      const urlStr = captured.template.url;
       const res = await origFetch.apply(this, args);
 
       if (self._isAuctionUrl(urlStr)) {
-        self._captureRequestTemplate(urlStr, options);
+        const capture = (data) => {
+          const finish = () => {
+            self._captureRequestTemplate(urlStr, captured.template);
+            if (data == null) return;
+            self._captureFirstPage(urlStr, data);
+            handleResponse(data, urlStr);
+          };
+          if (captured.bodyPromise) {
+            captured.bodyPromise
+              .then((body) => { if (captured.template.body == null) captured.template.body = body; finish(); })
+              .catch(finish);
+          } else {
+            finish();
+          }
+        };
         // 仅对「像列表接口」的响应做商品提取，避免非列表接口被误当商品响应解析
         if (self._isListResponse(urlStr)) {
           // clone 后异步解析，绝不阻断原响应返回给页面
           res.clone().json()
-            .then(data => {
-              self._captureFirstPage(urlStr, data);
-              handleResponse(data, urlStr);
-            })
+            .then(capture)
             .catch(err => {
               // 解析失败不应阻断响应返回；仅记录便于排查接口形态变化
               if (global.JDSUtils && global.JDSUtils.log) {
                 global.JDSUtils.log('fetch json 解析失败: ' + urlStr, err);
               }
             });
+        } else {
+          capture(null);
         }
       }
 

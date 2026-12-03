@@ -138,4 +138,14 @@
     }
     return { url, options };
   };
+
+  /**
+   * 延时工具（分页请求节奏控制）
+   * @private
+   * @param {number} ms - 毫秒
+   * @returns {Promise<void>}
+   */
+  global.JDSApi._sleep = function _sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  };
 })(window.__JDS__ || (window.__JDS__ = {}));

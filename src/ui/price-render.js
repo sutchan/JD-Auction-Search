@@ -57,6 +57,8 @@
     const priceEl = document.createElement('div');
     // 起拍价/现价：对齐京东原生语义 class .p-price（作用域隔离在 #jds-results-host 内，不污染页面）
     priceEl.className = 'p-price';
+    // 重复节点统一带语义角色，便于调试面板与自动化定位（避免依赖样式类）
+    priceEl.setAttribute('data-jds-role', 'price-main');
 
     const labelEl = document.createElement('span');
     labelEl.className = 'jds-price-label';
@@ -105,6 +107,7 @@
     const sub = document.createElement('div');
     // 原价（封顶/参考价）：对齐京东原生语义 class .origin-price
     sub.className = 'origin-price';
+    sub.setAttribute('data-jds-role', 'price-origin');
     const origEl = document.createElement('span');
     // 仅显示 orig（无主价行）时去划线，作为唯一实际价格正常呈现；否则保留划线对比样式
     origEl.className = 'jds-product-orig' + (model.priceEqualsOrig ? ' jds-product-orig-only' : '');
@@ -133,6 +136,7 @@
     const timeEl = document.createElement('div');
     // 拍卖时间：对齐京东原生语义 class .p-time
     timeEl.className = 'p-time ' + typeCls;
+    timeEl.setAttribute('data-jds-role', 'time');
     timeEl.id = 'jds-countdown-' + global.JDSUI._countdownSeq();
     const inner = document.createElement('span');
     inner.className = 'jds-product-time';
@@ -162,6 +166,7 @@
     // 不依赖 priceEqualsOrig——夺宝岛商品当前价常等于封顶价，若跳过会导致扩展卡片不显示 .p-price。
     const priceRow = document.createElement('div');
     priceRow.className = 'jds-product-price-row';
+    priceRow.setAttribute('data-jds-role', 'price-row');
     const row = this._buildPriceRow(model);
     priceRow.appendChild(row);
 

@@ -24,6 +24,9 @@ module.exports = function runCoreSuite(env) {
   ok('全局仅暴露 __JDS__（无旧 JDSUtils 全局）: ' + (typeof window.JDSUtils === 'undefined'));
   ok('平台适配层已识别运行形态: ' + (NS.JDSPlatform && (NS.JDSPlatform.kind === 'userscript' || NS.JDSPlatform.kind === 'extension')));
   ok('平台存储可用: ' + (typeof NS.JDSPlatform.storage.get === 'function'));
+  NS.JDSPlatform.storage.set('jds_smoke_storage', 'ok');
+  ok('存储写入后可读回: ' + (NS.JDSPlatform.storage.get('jds_smoke_storage') === 'ok'));
+  NS.JDSPlatform.storage.remove('jds_smoke_storage');
 
   console.log('\n[4.2] i18n 覆盖与多语言');
   ok('中文文案（navigator.language=zh-CN）: ' + (JDSUtils.getMessage('searchButton') === '搜索'));
@@ -44,6 +47,10 @@ module.exports = function runCoreSuite(env) {
   ok('parsePrice 多小数点: ' + (JDSUtils.parsePrice('1.288.00') === 1288));
   const prod = { currentPrice: 1288, cappedPrice: 2999, recordCount: 12, startPrice: 500 };
   ok('getProductPrice currentPrice 优先: ' + (JDSUtils.getProductPrice(prod) === 1288));
+  ok('currentPrice 优先于参考价 price: ' + (JDSUtils.getProductPrice({ price: 999, currentPrice: 1288 }) === 1288));
+  ok('嵌套价格分单位归一: ' + (JDSUtils.getProductPrice({ priceInfo: { currentPrice: 128800 } }) === 1288));
+  ok('数值型商品名不抛错: ' + (JDSUtils.getProductName({ name: 12345 }) === '12345'));
+  ok('空商品对象取 id 安全: ' + (JDSUtils.getProductId(null) === null));
   ok('getProductOriginalPrice: ' + (JDSUtils.getProductOriginalPrice(prod) === 2999));
   ok('getProductBidCount recordCount: ' + (JDSUtils.getProductBidCount(prod) === 12));
 
@@ -66,6 +73,10 @@ module.exports = function runCoreSuite(env) {
   }
   ok('源码无 javascript: 伪协议: ' + !srcHasPseudo);
   ok('源码无 innerHTML 拼接用户数据: ' + !srcHasInner);
+  const protoHtml = fs.readFileSync(require('path').join(H.ROOT, 'prototype/index.html'), 'utf8');
+  ok('原型无内联事件: ' + !/\sonclick\s*=/.test(protoHtml));
+  ok('原型 toast 文案用 textContent: ' + /label\.textContent = String\(message\)/.test(protoHtml));
+  ok('主题偏好有枚举校验: ' + /saved === 'dark' \|\| saved === 'light'/.test(protoHtml));
 
   console.log('\n[4.5] DOM 兜底提取');
   const domProducts = JDSDom.extractProductsFromDOM();

@@ -35,7 +35,10 @@
     // 标记全局加载中；终点分支负责复位，详情页重试期间保持 true 以展示骨架屏
     this.state.isLoading = true;
     this.state._loadingAll = true;
+    let keepLoading = false;
     const pageProgress = (prog) => {
+      // 轮内被销毁（清空/离开页面）：忽略迟到回调，不再触碰已卸掉的 UI
+      if (!this._inited) return;
       // 本页新商品增量合并到全局数据，并按节流合并刷新（几十页连翻时避免每页重建整张网格）
       if (prog.items && prog.items.length) this._mergeProducts(prog.items);
       if (this.state.searchMode) {
@@ -55,6 +58,8 @@
       let finished = false;
       let items = null;
       while (!finished && fromPage <= GLOBAL_MAX) {
+        // 销毁后立即中止后续分片请求：destroy 后不再发重放，也不再操作已销毁的 UI
+        if (!this._inited) return false;
         // 优先用页面真实请求做分页重放（多页面搜索的数据基础）
         const res = await global.JDSApi.loadAllProducts({ deep: true, fromPage, onPage: pageProgress }, CHUNK);
         items = res.items;
@@ -105,6 +110,8 @@
         // 仍无则展示空态（与全局搜索一致的空态），不弹错误也不抓当前页 DOM。
         if (!this._detailRetry) {
           this._detailRetry = true;
+          // 延时重试期间保持骨架屏：finally 不得把 isLoading 提前复位
+          keepLoading = true;
           // 详情页相关拍卖列表接口可能较晚到达：延时 1500ms 重试一次以拿到全局数据
           // 定时器句柄保存下来，destroy 时清理，避免销毁后回调仍执行
           this._detailRetryTimer = setTimeout(() => {
@@ -166,13 +173,15 @@
     } finally {
       // 结束本次加载过程（_loadingAll 复位，单飞 Promise 由调用处 .then 清空）
       this.state._loadingAll = false;
+      // 销毁后不再刷新已移除的面板，也不标记失败态
+      if (!this._inited) return;
       // 仅当「真正全量成功聚合」时标记完成（_allLoaded=true），此后不再触发整页重放；
       // 失败/未拿到数据时【不】置完成标志，允许拦截器后续捕获到模板或首页数据后
       // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
       // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
       if (!this.state._allLoaded) {
         this._loadRetries = (this._loadRetries || 0) + 1;
-        this.state.isLoading = false;
+        if (!keepLoading) this.state.isLoading = false;
         // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
         // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
         // 分支里检查 >=3，则第 3 次结束后计数恰好=3、又不会再有第 4 次调用，

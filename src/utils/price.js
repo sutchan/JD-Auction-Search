@@ -62,8 +62,10 @@
    */
   global.JDSUtils.getProductPrice = function getProductPrice(product) {
     if (!product || typeof product !== 'object') return 0;
+    // currentPrice 必须与注释一致保持最高优先级：price 在部分接口里是参考价，
+    // 放在前面会把参考价当成现价展示
     const flat = [
-      product.price, product.currentPrice, product.startPrice,
+      product.currentPrice, product.price, product.startPrice,
       product.auctionPrice, product.realPrice, product.salePrice,
       product.nowPrice, product.finalPrice, product.minPrice
     ];
@@ -72,17 +74,18 @@
       if (n !== null && n >= 0) return n;
     }
     if (product.price && typeof product.price === 'object') {
-      const n = toNum(product.price.currentPrice ?? product.price.price ?? product.price.value);
+      const n = normalize(product.price.currentPrice ?? product.price.price ?? product.price.value);
       if (n !== null && n >= 0) return n;
     }
     if (product.priceInfo) {
-      const n = toNum(product.priceInfo.currentPrice ?? product.priceInfo.price);
+      // 嵌套字段同样可能是「分」单位，统一走 normalize 而非 toNum
+      const n = normalize(product.priceInfo.currentPrice ?? product.priceInfo.price);
       if (n !== null && n >= 0) return n;
     }
     // 最后兜底：常规价格字段全缺失时，谨慎回退封顶/参考价(cappedPrice/maxPrice)，
     // 避免出现「¥0」空价卡片；调用方(products.js)会据 currentPrice 是否存在区分
     // 「起拍」与「封顶」语义，此处仅保证有值可显示。
-    const fallback = toNum(product.cappedPrice) ?? toNum(product.maxPrice);
+    const fallback = normalize(product.cappedPrice) ?? normalize(product.maxPrice);
     if (fallback !== null && fallback >= 0) return fallback;
     return 0;
   };
@@ -104,11 +107,11 @@
       product.highPrice
     ];
     for (const f of flat) {
-      const n = toNum(f);
+      const n = normalize(f);
       if (n !== null && n >= 0) return n;
     }
     if (product.priceInfo) {
-      const n = toNum(product.priceInfo.marketPrice ??
+      const n = normalize(product.priceInfo.marketPrice ??
         product.priceInfo.originalPrice ?? product.priceInfo.refPrice ??
         product.priceInfo.cappedPrice);
       if (n !== null && n >= 0) return n;

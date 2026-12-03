@@ -21,11 +21,14 @@
   const memoryStore = {};
   JDSPlatform.storage = {
     get(key) {
+      // 本次会话的内存值优先：localStorage 可读但不可写（配额/隐私模式）时，
+      // 先读 localStorage 会拿到旧值，导致刚写入的历史在刷新前读不回来
+      if (Object.prototype.hasOwnProperty.call(memoryStore, key)) return memoryStore[key];
       try {
         const v = window.localStorage.getItem(key);
         if (v != null) return v;
       } catch (e) { /* 回退内存 */ }
-      return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      return null;
     },
     set(key, value) {
       memoryStore[key] = value;

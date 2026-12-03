@@ -44,7 +44,10 @@
     return lower.indexOf('functionid=paipai.auction.list') >= 0 ||
       lower.indexOf('auction-list') >= 0 ||
       lower.indexOf('auctionlist') >= 0 ||
-      /\/list(\?|$)/.test(lower);
+      /\/list(\?|$)/.test(lower) ||
+      // 与 content 侧 _listScore 的「auction && list」判定对齐：
+      // 形如 /auction/getList 的真实列表接口此前在 MAIN world 被丢弃，扩展召回低于油猴
+      (lower.indexOf('auction') >= 0 && lower.indexOf('list') >= 0);
   }
 
   function bodyToText(body) {

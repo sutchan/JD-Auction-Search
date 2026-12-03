@@ -15,7 +15,8 @@
       try {
         var saved = localStorage.getItem('jd-theme');
         var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+        var valid = saved === 'dark' || saved === 'light' ? saved : null;
+        document.documentElement.setAttribute('data-theme', valid || (dark ? 'dark' : 'light'));
       } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
     })();
   </script>
@@ -493,7 +494,7 @@
     .product-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-color: var(--primary); }
     @keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .product-img {
-      height: 140px; display: grid; place-items: center; font-size: 44px;
+      aspect-ratio: 1 / 1; display: grid; place-items: center; font-size: 44px;
       background: linear-gradient(135deg, var(--secondary) 0%, var(--muted) 100%);
       position: relative; overflow: hidden;
     }
@@ -513,6 +514,11 @@
     .product-label { font-size: 12px; color: var(--muted-foreground); font-weight: 600; }
     .product-subprice { font-size: 12px; color: var(--muted-foreground); text-decoration: line-through; font-variant-numeric: tabular-nums; }
     .product-bid { font-size: 11px; font-weight: 600; color: var(--success); background: var(--success-subtle); padding: 1px 6px; border-radius: var(--radius-sm); margin-left: auto; }
+    /* 标签行 / 立即出价：与真实扩展商品卡结构一致 */
+    .product-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-bottom: var(--space-2); }
+    .product-tag { font-size: 11px; line-height: 1.2; padding: 2px 5px; border: 1px solid var(--border); color: var(--muted-foreground); border-radius: var(--radius-sm); }
+    .product-tag.is-primary { color: var(--primary); border-color: var(--primary); }
+    .proto-bid-btn { display: block; width: 100%; margin-top: var(--space-3); padding: var(--space-2) 0; text-align: center; border-radius: var(--radius-md); background: var(--primary); color: #fff; font-size: 13px; font-weight: 600; }
 
     /* 加载更多 —— 对齐扩展 products：分页加载入口 */
     .load-more {
@@ -803,7 +809,7 @@
           以克制的视觉语言，承载高效的功能体验。
         </p>
         <div class="hero-actions reveal reveal-d3">
-          <button class="btn btn-primary btn-lg" onclick="scrollToDemo()">
+          <button class="btn btn-primary btn-lg" id="proto-hero-demo">
             体验交互演示
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
@@ -1026,9 +1032,9 @@
         <div class="comp-row">
           <div class="comp-meta"><h4>Toast</h4><p>反馈通知 · sonner 风格</p><code>message, type</code></div>
           <div class="comp-preview">
-            <button class="btn btn-outline btn-sm" onclick="showToast('操作成功', 'success')">成功</button>
-            <button class="btn btn-outline btn-sm" onclick="showToast('发生错误', 'error')">错误</button>
-            <button class="btn btn-outline btn-sm" onclick="showToast('提示信息', 'info')">信息</button>
+            <button class="btn btn-outline btn-sm" id="proto-toast-success">成功</button>
+            <button class="btn btn-outline btn-sm" id="proto-toast-error">错误</button>
+            <button class="btn btn-outline btn-sm" id="proto-toast-info">信息</button>
           </div>
           <div class="comp-spec">auto-hide 2.5s<br>success / error / info<br>foreground bg</div>
         </div>
@@ -1129,7 +1135,7 @@
           <div class="ix-title">操作反馈</div>
           <div class="ix-desc">所有用户操作必须即时反馈：Toast 通知、按钮态变化、计数更新。反馈延迟不超过 100ms。</div>
           <div class="ix-demo">
-            <button class="btn btn-primary btn-sm" onclick="showToast('搜索完成', 'success')">触发反馈</button>
+            <button class="btn btn-primary btn-sm" id="proto-feedback-toast">触发反馈</button>
           </div>
         </div>
         <div class="ix-card reveal reveal-d1">
@@ -1355,6 +1361,8 @@
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch (e) {}
     }
     const state = { keyword: '', history: loadHistory(), renderPage: 1, filtered: PRODUCTS };
+    // 倒计时只遍历已注册节点，避免每秒对整份文档 querySelectorAll
+    const countdownEls = [];
 
     // ============================================================
     // NAV SCROLL
@@ -1397,7 +1405,11 @@
       const stack = document.getElementById('proto-toast-stack');
       const toast = document.createElement('div');
       toast.className = `toast toast-${type}`;
-      toast.innerHTML = `${ICONS[type] || ICONS.info}<span>${message}</span>`;
+      // 图标是内置常量；消息来自用户输入/历史关键词，必须用 textContent 防注入
+      toast.innerHTML = ICONS[type] || ICONS.info;
+      const label = document.createElement('span');
+      label.textContent = String(message);
+      toast.appendChild(label);
       stack.appendChild(toast);
       requestAnimationFrame(() => toast.classList.add('show'));
       setTimeout(() => {
@@ -1454,6 +1466,7 @@
     function buildCard(p, i) {
       const card = document.createElement('a');
       card.className = 'product-card';
+      card.setAttribute('data-proto-role', 'product-card');
       // 语义化 id：按商品 id 生成，便于在浏览器调试面板直接定位卡片；原始 id 另存 data 属性
       card.id = 'proto-card-' + String(p.id).replace(/[^A-Za-z0-9_-]/g, '_');
       card.setAttribute('data-proto-card-id', String(p.id));
@@ -1465,11 +1478,14 @@
         <div class="product-body">
           <div class="product-meta">
             <span class="badge badge-${p.status === 'ongoing' ? 'primary' : 'warning'} ${p.status === 'ongoing' ? 'badge-ongoing' : ''}">${STATUS_LABELS[p.status]}</span>
-            <span class="countdown" data-remain="${p.remainSec}">${fmtCountdown(p.remainSec)}</span>
+            <span class="countdown" data-remain="${p.remainSec}" data-proto-role="time">${fmtCountdown(p.remainSec)}</span>
           </div>
           ${buildPriceSection(p)}
+          <div class="product-tags" data-proto-role="tags"><span class="product-tag is-primary">${STATUS_LABELS[p.status]}</span></div>
           <div class="product-name">${p.name}</div>
+          <span class="proto-bid-btn" id="proto-bid-${p.id}" data-proto-role="bid-button">立即出价</span>
         </div>`;
+      countdownEls.push(card.querySelector('.countdown'));
       card.addEventListener('click', (e) => { e.preventDefault(); showToast(`查看：${p.name.slice(0, 18)}…`, 'success'); });
       return card;
     }
@@ -1647,14 +1663,23 @@
       }
     });
 
-    // 真实扩展 countdown：每秒递减所有卡片倒计时
+    // 内联事件改为语义化 ID 绑定（避免 CSP 下失效）
+    document.getElementById('proto-hero-demo').addEventListener('click', scrollToDemo);
+    document.getElementById('proto-toast-success').addEventListener('click', () => showToast('操作成功', 'success'));
+    document.getElementById('proto-toast-error').addEventListener('click', () => showToast('发生错误', 'error'));
+    document.getElementById('proto-toast-info').addEventListener('click', () => showToast('提示信息', 'info'));
+    document.getElementById('proto-feedback-toast').addEventListener('click', () => showToast('搜索完成', 'success'));
+
+    // 真实扩展 countdown：只遍历已注册节点，并剔除被重渲染摘掉的游离节点
     setInterval(() => {
-      document.querySelectorAll('.countdown[data-remain]').forEach((el) => {
+      for (let i = countdownEls.length - 1; i >= 0; i--) {
+        const el = countdownEls[i];
+        if (!el || !el.isConnected) { countdownEls.splice(i, 1); continue; }
         let s = Number(el.dataset.remain) - 1;
         if (s < 0) s = 0;
         el.dataset.remain = s;
         el.textContent = fmtCountdown(s);
-      });
+      }
     }, 1000);
 
     // ============================================================

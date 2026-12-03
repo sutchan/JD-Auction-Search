@@ -8,6 +8,7 @@ const { createEnv } = require('./smoke/dom-env');
 const runCoreSuite = require('./smoke/suites/core');
 const runApiSuite = require('./smoke/suites/api');
 const runPaginationSuite = require('./smoke/suites/pagination');
+const runResumeSuite = require('./smoke/suites/resume');
 const runUiSuite = require('./smoke/suites/ui');
 
 console.log('🔍 开始校验...\n');
@@ -20,6 +21,7 @@ runStaticChecks();
   runCoreSuite(env);
   await runApiSuite(env);
   await runPaginationSuite(env);
+  await runResumeSuite(env);
   runUiSuite(env);
 
   // ---------- 汇总 ----------

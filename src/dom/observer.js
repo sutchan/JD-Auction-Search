@@ -12,6 +12,8 @@
    * @param {Function} onChange - 变化回调
    */
   global.JDSDom.observeDOM = function observeDOM(state, onChange) {
+    // 重复 init / SPA 热重载时先停掉旧实例：否则旧 observer 继续回调、旧 timer 也无人清理
+    this.stopObservation();
     const container = this._getObservedContainer();
 
     // 节流：京东列表频繁切换 class/style（hover、懒加载 img 的 data-src→src 等）

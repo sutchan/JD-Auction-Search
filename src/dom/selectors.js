@@ -49,7 +49,10 @@
     // 价格元素：优先京东精确现价类 .p-price（与页面实际显示现价一致），
     // 其次宽泛 [class*="price"]（仍排除划线原价）；用户要求价格只取 p-price 现价
     PRICE: '.p-price, [class*="p-price" i], [class*="price-current" i], [class*="current-price" i], [class*="price" i]',
-    ORIGIN: '[class*="old" i], [class*="original" i], [class*="origin" i], [class*="market" i], [class*="ref" i]',
+    // 原价选择器需带 price 语境：旧版 [class*="old"] / [class*="ref"] 会误命中
+    // fold / gold / refresh / prefer 等无关节点，把无关数字当划线价
+    ORIGIN: '[class~="old-price" i], [class~="oldPrice" i], [class*="origin-price" i], ' +
+      '[class*="original-price" i], [class*="market-price" i], [class*="reference-price" i]',
     BID: '[class*="bid" i], [class*="apply" i], [class*="join" i], [class*="count" i], [class*="报名" i], [class*="出价" i]',
     // 拍卖时间元素：京东原生卡片用 .p-time 展示倒计时/结束时间（如「距结束 02:13:45」）
     TIME: '[class*="p-time" i], [class*="time" i]:not([class*="timeline" i]):not([class*="timeout" i]), [class*="countdown" i], [class*="remain" i], [class*="deadline" i]',

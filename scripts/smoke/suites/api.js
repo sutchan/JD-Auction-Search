@@ -26,6 +26,18 @@ module.exports = async function runApiSuite(env) {
   // 相对地址（桥接/XHR 常见）按当前页解析，扩展模式下不应漏捕获
   ok('_isAuctionUrl 接受相对列表地址: ' + (JDSApi._isAuctionUrl('/auction/list?page=2') === true));
 
+  // fetch 模板采集：字符串参数与 Request 对象必须等价，否则油猴路径丢 body → 只能拿首页
+  const tplFromOptions = JDSApi._fetchTemplate('https://api.jd.com/auction/list?page=1', {
+    method: 'POST', body: 'page=2', headers: { 'x-test': '1' }
+  }).template;
+  ok('fetch 模板读取字符串参数: ' + (tplFromOptions.method === 'POST' && tplFromOptions.body === 'page=2'));
+  if (typeof window.Request === 'function') {
+    const req = new window.Request('https://api.jd.com/auction/list?page=1', { method: 'POST', body: 'page=3' });
+    const tplFromRequest = JDSApi._fetchTemplate(req, {}).template;
+    ok('fetch 模板读取 Request.method: ' + (tplFromRequest.method === 'POST'));
+    ok('fetch 模板读取 Request.url: ' + (String(tplFromRequest.url).includes('auction/list')));
+  }
+
   // 响应解析稳健性：顶层非商品数组（banner/推荐位）不得遮挡真正的商品列表；
   // 深层嵌套（>4 层）的列表也必须能被找到，否则整页商品被丢弃 → 结果不全
   const JDSUtils = NS.JDSUtils;
@@ -87,6 +99,10 @@ module.exports = async function runApiSuite(env) {
     await bw.fetch('/auction-list?page=2');
     await new Promise((r) => setTimeout(r, 30));
     ok('桥接捕获相对路径请求: ' + (captured.some((u) => String(u).indexOf('/auction-list?page=2') >= 0 && String(u).startsWith('http'))));
+    // 与 content 侧 _listScore 对齐：auction + list 组合接口不得在 MAIN world 被丢弃
+    await bw.fetch('https://api.jd.com/auction/getList?page=1');
+    await new Promise((r) => setTimeout(r, 30));
+    ok('桥接捕获 auction/getList 列表接口: ' + (captured.some((u) => String(u).indexOf('auction/getList') >= 0)));
     const before = captured.length;
     bw.postMessage({ __jdsBridge: 1, type: 'request-snapshot' }, bw.location.origin);
     await new Promise((r) => setTimeout(r, 30));
