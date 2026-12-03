@@ -5,7 +5,8 @@ const path = require('path');
 const { execSync } = require('child_process');
 const H = require('./harness');
 
-const { ROOT, VERSION, srcFiles, bridgeScripts, pageScripts, ok, bad } = H;
+const { ROOT, VERSION, srcFiles, scriptFiles, bridgeScripts, pageScripts, ok, bad } = H;
+const codeFiles = srcFiles.concat(scriptFiles);
 
 function checkVersions() {
   console.log('[1/3] 版本一致性');
@@ -18,20 +19,20 @@ function checkVersions() {
     else ok(`${f} 版本 = ${VERSION}`);
   }
   let headerMismatch = 0;
-  for (const f of srcFiles) {
+  for (const f of codeFiles) {
     const first = fs.readFileSync(f, 'utf8').split('\n')[0];
     if (!first.includes(`v${VERSION}`)) headerMismatch++;
   }
-  if (headerMismatch === 0) ok(`全部 ${srcFiles.length} 个 src 文件头版本 = ${VERSION}`);
+  if (headerMismatch === 0) ok(`全部 ${codeFiles.length} 个源码/脚本文件头版本 = ${VERSION}`);
   else bad(`${headerMismatch} 个 src 文件头版本未同步为 ${VERSION}`);
 
   // 规范：无超过 200 行的源文件
   const oversized = [];
-  for (const f of srcFiles) {
+  for (const f of codeFiles) {
     const lines = fs.readFileSync(f, 'utf8').split('\n').length;
     if (lines > 200) oversized.push(`${path.relative(ROOT, f)} (${lines})`);
   }
-  if (oversized.length === 0) ok('无超过 200 行的源文件');
+  if (oversized.length === 0) ok('无超过 200 行的源码/脚本文件');
   else bad('存在超过 200 行的源文件: ' + oversized.join(', '));
 }
 
@@ -53,11 +54,11 @@ function checkManifest() {
 function checkSyntax() {
   console.log('\n[3/3] 基础语法校验');
   let syntaxErrors = 0;
-  for (const f of srcFiles) {
+  for (const f of codeFiles) {
     try { execSync(`node --check "${f}"`, { stdio: 'pipe' }); }
     catch (e) { bad(`语法错误: ${path.relative(ROOT, f)}`); syntaxErrors++; }
   }
-  if (syntaxErrors === 0) ok(`全部 ${srcFiles.length} 个文件语法通过 node --check`);
+  if (syntaxErrors === 0) ok(`全部 ${codeFiles.length} 个文件语法通过 node --check`);
 }
 
 module.exports = function runStaticChecks() {

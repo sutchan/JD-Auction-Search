@@ -19,6 +19,17 @@ const srcFiles = [];
   }
 })(path.join(ROOT, 'src'));
 
+// 脚本源码同样纳入版本头与 200 行门禁
+const scriptFiles = [];
+(function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walk(full);
+    else if (e.name.endsWith('.js')) scriptFiles.push(full);
+  }
+})(path.join(ROOT, 'scripts'));
+scriptFiles.push(path.join(ROOT, 'build.js'));
+
 const counters = { pass: 0, fail: 0 };
 
 // ok 接收「描述: 值」字符串，解析尾部布尔/空值真实校验（否则断言恒真形同虚设）。
@@ -48,4 +59,4 @@ function readJson(rel) {
 const pageScripts = [...(manifest.content_scripts[0].js || [])];
 const bridgeScripts = (manifest.content_scripts[1] && manifest.content_scripts[1].js) || [];
 
-module.exports = { ROOT, VERSION, manifest, srcFiles, pageScripts, bridgeScripts, ok, bad, readJson, counters };
+module.exports = { ROOT, VERSION, manifest, srcFiles, scriptFiles, pageScripts, bridgeScripts, ok, bad, readJson, counters };

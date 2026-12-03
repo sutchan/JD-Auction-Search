@@ -47,6 +47,24 @@ module.exports = function runUiSuite(env) {
   })());
   // 语义化 id：卡片 id 合法且带原始商品 id 便于调试
   ok('卡片 id 语义化且合法: ' + (/^jds-card-[\w-]+$/.test(linked.id) && linked.getAttribute('data-jds-card-id') === '1'));
+  ok('重复节点带 data-jds-role: ' + (linked.getAttribute('data-jds-role') === 'product-card' &&
+    linked.querySelector('[data-jds-role="price-row"]') &&
+    linked.querySelector('[data-jds-role="price-main"]') &&
+    linked.querySelector('[data-jds-role="time"]') &&
+    linked.querySelector('[data-jds-role="bid-button"]')));
+  const originalCard = grid.querySelector('#jds-card-1');
+  JDSUI.showResults([
+    { id: 1, name: 'iPhone', image: 'https://img.jd.com/a.jpg', url: 'https://1paipai.jd.com/auction-detail/1', currentPrice: 1288 },
+    { id: 2, name: '华为', image: 'https://img.jd.com/b.jpg', url: 'https://1paipai.jd.com/auction-detail/2', currentPrice: 4999 },
+    { id: 3, name: '小米', image: 'https://img.jd.com/c.jpg', url: 'https://1paipai.jd.com/auction-detail/3', currentPrice: 999 }
+  ]);
+  const grownGrid = panel.querySelector('#jds-product-grid');
+  ok('增量刷新只追加新卡片(保留原节点): ' + (grownGrid.querySelectorAll('.jds-product-card').length === 3 &&
+    grownGrid.querySelector('#jds-card-1') === originalCard));
+  ok('回退工具栏保持 fixed 定位: ' + (() => {
+    const css = JDSUI._getInlineStyles(false);
+    return /position:\s*fixed/.test(css) && !/position:\s*relative/.test(css);
+  })());
   ok('起拍价标签国际化: ' + (JDSUtils.getMessage('priceStarting') === '起拍'));
   ok('出价人数国际化: ' + (JDSUtils.getMessage('bidCountSuffix') === '人已出价'));
   ok('出价按钮文案: ' + (JDSUtils.getMessage('bidNow') === '立即出价'));

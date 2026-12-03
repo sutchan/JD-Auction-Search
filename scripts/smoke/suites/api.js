@@ -38,6 +38,26 @@ module.exports = async function runApiSuite(env) {
     ok('fetch 模板读取 Request.url: ' + (String(tplFromRequest.url).includes('auction/list')));
   }
 
+  // 预算中途触顶时必须回传「实际抓到的最后一页」，否则续搜会跳过未抓页面
+  {
+    const savedOrigFetch = JDSApi._origFetch;
+    const savedReqCount = JDSApi._reqCount;
+    JDSApi._origFetch = async () => ({
+      ok: true,
+      json: async () => ({ data: { list: [{ id: 7101, name: 'Budget' }] } })
+    });
+    JDSApi._reqCount = JDSApi.MAX_REQUESTS_PER_RUN - 1;
+    JDSApi._budgetHit = false;
+    const partial = await JDSApi._replayTemplate(
+      { url: 'https://api.jd.com/auction/list?page=1', method: 'GET', body: null, headers: null, _score: 6 },
+      5, null, new Set(), 1
+    );
+    ok('预算触顶回传真实最后页: ' + (partial.lastFetchedPage === 0 && JDSApi._budgetHit === true));
+    JDSApi._origFetch = savedOrigFetch;
+    JDSApi._reqCount = savedReqCount;
+    JDSApi._budgetHit = false;
+  }
+
   // 响应解析稳健性：顶层非商品数组（banner/推荐位）不得遮挡真正的商品列表；
   // 深层嵌套（>4 层）的列表也必须能被找到，否则整页商品被丢弃 → 结果不全
   const JDSUtils = NS.JDSUtils;
