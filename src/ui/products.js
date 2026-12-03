@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/products.js v1.6.15
+// JD-Auction-Search/src/ui/products.js v1.6.16
 // 商品渲染：统一使用扩展自带的内联样式卡片（图片+标题+价格），彻底摆脱对京东原生 DOM/CSS 的依赖，
 // 保证跨页搜索结果在任意京东页面都稳定可见。
 // 价格区渲染见 ./price-render.js，面板生命周期见 ./results.js，骨架屏见 ./skeleton.js
@@ -33,15 +33,30 @@
     panel.innerHTML = '';
 
     if (!products || products.length === 0) {
+      this._renderedState = null;
       this.showEmptyState();
       return;
     }
     this.hideEmptyState();
 
+    // 保留用户已展开的分页：后台深搜/翻页会持续增量刷新结果（每 ~180ms 一次），
+    // 若每次都从第 1 页重建，用户点开的「加载更多」页数会被重置回 60 条（视觉上列表回缩）。
+    // 判定「同一列表只是变长」= 首项 id 不变 且 商品数比上次多；否则（换关键词/换结果集）回到第 1 页。
+    const firstId = products[0] ? String(global.JDSUtils.getProductId(products[0]) || '') : '';
+    const prev = this._renderedState;
+    const sameGrowingList = !!prev && prev.firstId === firstId && products.length > prev.length;
+    const targetPage = sameGrowingList ? Math.max(1, prev.page) : 1;
+
     this._renderPage = 1;
     const grid = this._createGrid(panel);
     this.gridElement = grid;
     this._appendPage(grid, products);
+    // 逐页补渲染到上次展开的页码（商品总量已增加，原页数据仍在，无需重新请求）
+    while (this._renderPage < targetPage) {
+      this._renderPage++;
+      this._appendPage(grid, products);
+    }
+    this._renderedState = { firstId, length: products.length, page: this._renderPage };
   };
 
   /**
@@ -77,6 +92,8 @@
       btn.addEventListener('click', () => {
         this._renderPage++;
         this._appendPage(grid, products);
+        // 同步分页快照：后续增量刷新按用户已展开的页码继续渲染，不会回缩
+        if (this._renderedState) this._renderedState.page = this._renderPage;
       });
       grid.parentNode.appendChild(btn);
     }

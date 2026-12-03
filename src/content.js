@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content.js v1.6.15
+// JD-Auction-Search/src/content.js v1.6.16
 // 主模块入口：尽早挂钩接口拦截，DOM 就绪后再初始化 UI
 
 (function (global) {

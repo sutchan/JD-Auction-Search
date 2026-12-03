@@ -1,7 +1,7 @@
 # 京东夺宝岛搜索增强 — 项目规范（Spec）
 
 **项目名称**: JD-Auction-Search
-**版本**: 1.6.15
+**版本**: 1.6.16
 **类型**: 油猴脚本（Tampermonkey / Violentmonkey）+ 浏览器扩展（Manifest V3）双产物，同一份 `src` 产出
 **适用浏览器**: Chrome / Edge（扩展 111+）/ Firefox（推荐油猴脚本）
 **目标站点**: 京东夺宝岛 / 拍拍列表页（`1paipai.jd.com`；接口捕获按路径含 auction/paimai/paipai 过滤）
@@ -45,7 +45,7 @@ JD-Auction-Search/
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
-│   ├── smoke.js             #   测试入口（125 断言；用例分片见 smoke/）
+│   ├── smoke.js             #   测试入口（130 断言；用例分片见 smoke/）
 │   ├── smoke/
 │   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
 │   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
@@ -190,7 +190,7 @@ JD-Auction-Search/
 - **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
 - **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 41 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步
-- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（125 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（130 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 
 ---
@@ -199,7 +199,7 @@ JD-Auction-Search/
 
 `prototype/index.html` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.15`）。每次发布 bump 版本时，原型版本号随文档一并更新。
+- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.16`）。每次发布 bump 版本时，原型版本号随文档一并更新。
 - **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `:root` 令牌与之对齐；改动令牌需两处同改，并补注释说明维护约定。
 - **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；原型改动后需回写本约定说明。
 - **交互行为对齐**：搜索防抖、历史下拉（工具栏 focusout 收起）、分页「加载更多」（首屏 60 + 追加）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
@@ -235,6 +235,14 @@ JD-Auction-Search/
 ---
 
 ## 6. 版本历史
+
+### v1.6.16
+- **多分片丢数据（P1）**：`_autoLoadProducts` 成功分支把 `state.products` 覆盖为「本分片 items」→ 改为 `_mergeProducts()` 并集去重；>20 页或候选模板多轮聚合不再只剩最后一片
+- **失败空态不触发（P1）**：`_loadRetries` 仅在 `finally` 自增，触发条件 `<3` 与判定 `>=3` 用同一计数，第 3 次结束后不再有新调用 → 在 `finally` 内收口：计数≥3 且无商品即置 `_apiFailed` + toast（去重）并刷新；详情页重试后仍空也置失败标记
+- **主机校验安全**：`_isAuctionUrl`、桥接 `isJdHost` 改为 `new URL(url, location.href)` 解析 `hostname`（`jd.com` 或 `.jd.com` 结尾），拒绝查询串/路径伪造 `.jd.com` 的外站地址；桥接与 XHR 的相对 URL 先绝对化再判定与回传，避免漏捕获
+- **XHR 监听泄漏**：桥接 `load` 监听改 `{once:true}`
+- **分页展开被重置**：同一结果集仅变长时按用户已展开页码补渲染，`renderProducts` 不再强制回第 1 页
+- **测试**：断言 125→130，新增伪造域名、相对 URL、多分片并集回归
 
 ### v1.6.15
 - **代码审查与缺陷修复**：候选模板遍历短路（`finished=true` 的首页候选会阻断可分页候选）、排序轴收敛（含默认维度共 3 轴）、`MutationObserver` 非法 `data-*` 通配、结果面板滚动帧逐帧 `querySelector` + 重复写宽、商品详情链接主机白名单（拒绝 `//evil.com` 跳出站）、中文输入法组字期触发全量过滤、历史项点击双次刷新、后台翻页逐页重建网格（改为 180ms 尾随节流）、首屏盲目预热（改为等首次搜索按需触发）、定时器/样式残留泄漏

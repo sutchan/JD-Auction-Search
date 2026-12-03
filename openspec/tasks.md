@@ -8,6 +8,16 @@ _（当前无进行中任务）_
 
 ## 已完成任务
 
+### v1.6.16
+- [x] 复查上一轮交付（git/版本/manifest/CI/README 数字/spec ID 表）并在 CI 上确认 v1.6.15 全绿（run 18）
+- [x] 修复 `_autoLoadProducts` 覆盖赋值导致多分片 / 候选多轮聚合只剩最后一片（P1，改 `_mergeProducts` 并集）
+- [x] 修复 `_loadRetries` 耗尽后永不进入「接口失败」空态（在 `finally` 自增后收口置 `_apiFailed` + toast；详情页重试仍空同样置位）
+- [x] 安全：`_isAuctionUrl` 与桥接 `isJdHost` 改 `new URL` 解析 hostname，拒绝 `.jd.com` 伪地址；桥接/XHR 相对 URL 绝对化后判定与回传
+- [x] 修复桥接 XHR `load` 监听未 `once` 的累积泄漏
+- [x] 修复后台增量刷新重置「加载更多」分页（同一结果集变长时保留已展开页码）
+- [x] 测试：断言 125→130（伪造域名、相对 URL 捕获、多分片并集回归）；`npm run verify` 全绿
+- [x] 版本 1.6.16 全链同步；CHANGELOG / spec / check_list / README / README_EN 更新
+
 ### v1.6.15
 - [x] 全量代码审查（src 41 文件 + build.js + smoke.js）：逐文件通读，确认命名空间/增量合并/价格模型/桥接只读等既有设计无问题
 - [x] 修复分页候选模板短路（`finished=true` 的首页候选阻断可分页候选），改为 `bestFinished` + 仅最优模板提前返回

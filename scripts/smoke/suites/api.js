@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.15
+// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.16
 // 4.7：接口拦截评分、主机白名单、请求预算、桥接载荷与桥接脚本本身
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +20,11 @@ module.exports = async function runApiSuite(env) {
   ok('_isAuctionUrl 命中 api.jd.com: ' + (JDSApi._isAuctionUrl('https://api.jd.com/auction/list') === true));
   ok('_isAuctionUrl 命中 search.jd.com: ' + (JDSApi._isAuctionUrl('https://search.jd.com/paipai/list') === true));
   ok('_isAuctionUrl 拒绝外站: ' + (JDSApi._isAuctionUrl('https://evil.com/auction') === false));
+  // 安全回归：只在查询串/路径里伪造 ".jd.com" 的外站地址必须被拒（旧实现用字符串正则会误放行）
+  ok('_isAuctionUrl 拒绝路径伪造 jd 域: ' + (JDSApi._isAuctionUrl('https://evil.com/auction?x=.jd.com/') === false));
+  ok('_isAuctionUrl 拒绝子域后接伪路径: ' + (JDSApi._isAuctionUrl('https://evil.com/.jd.com/auction') === false));
+  // 相对地址（桥接/XHR 常见）按当前页解析，扩展模式下不应漏捕获
+  ok('_isAuctionUrl 接受相对列表地址: ' + (JDSApi._isAuctionUrl('/auction/list?page=2') === true));
 
   // 分页节奏与预算（P1）：默认必须有间隔与总量上限，避免 6 轴 × 200 页打爆接口
   ok('默认分页请求间隔 > 0: ' + (JDSApi.REQUEST_INTERVAL_MS > 0));
@@ -67,6 +72,10 @@ module.exports = async function runApiSuite(env) {
     await bw.fetch('https://api.m.jd.com/?functionId=paipai.auction.list&page=1');
     await new Promise((r) => setTimeout(r, 30));
     ok('桥接观测页面 fetch 并回传捕获: ' + (captured.length >= 1));
+    // 回归：相对路径列表请求也必须捕获，且模板地址要是可重放的绝对地址
+    await bw.fetch('/auction-list?page=2');
+    await new Promise((r) => setTimeout(r, 30));
+    ok('桥接捕获相对路径请求: ' + (captured.some((u) => String(u).indexOf('/auction-list?page=2') >= 0 && String(u).startsWith('http'))));
     const before = captured.length;
     bw.postMessage({ __jdsBridge: 1, type: 'request-snapshot' }, bw.location.origin);
     await new Promise((r) => setTimeout(r, 30));

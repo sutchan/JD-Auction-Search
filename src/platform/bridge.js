@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/platform/bridge.js v1.6.15
+// JD-Auction-Search/src/platform/bridge.js v1.6.16
 // MAIN world 桥接：在页面上下文包裹 fetch/XHR，捕获夺宝列表请求与响应，
 // 通过 window.postMessage 回传给隔离世界里的 content script（扩展专用；
 // 油猴 @grant none 本身就在页面上下文，无需桥接，见 src/platform/adapter.js）。
@@ -14,16 +14,33 @@
   const MAX_TEXT = 4 * 1024 * 1024;
   const ORIGIN = location.origin;
 
-  function isJdHost(lower) {
-    return /\.jd\.com(\/|$)/.test(lower) || /(^|\/\/)jd\.com(\/|$)/.test(lower);
+  // 绝对化 URL（桥接捕获到的地址可能是相对路径，如 /auction/list?page=2）
+  function toAbsUrl(url) {
+    try {
+      return new URL(url, location.href).href;
+    } catch (e) {
+      return String(url || '');
+    }
+  }
+
+  // 严格按解析后的 hostname 判断京东域，避免「路径/查询串里出现 .jd.com」的伪地址通过
+  function isJdHost(url) {
+    let parsed;
+    try {
+      parsed = new URL(url, location.href);
+    } catch (e) {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    return host === 'jd.com' || host.endsWith('.jd.com');
   }
 
   // 与 content 侧 template.js 的 _listScore 对齐的粗筛：只要「像列表接口」
   // 才跨 world 传数据，避免整页请求都做结构化克隆
   function isListUrl(url) {
     if (!url || typeof url !== 'string') return false;
-    const lower = url.toLowerCase();
-    if (!isJdHost(lower)) return false;
+    if (!isJdHost(url)) return false;
+    const lower = toAbsUrl(url).toLowerCase();
     return lower.indexOf('functionid=paipai.auction.list') >= 0 ||
       lower.indexOf('auction-list') >= 0 ||
       lower.indexOf('auctionlist') >= 0 ||
@@ -95,7 +112,9 @@
   if (typeof origFetch === 'function') {
     window.fetch = function (input, init) {
       const isRequest = typeof Request !== 'undefined' && input instanceof Request;
-      const url = typeof input === 'string' ? input : (isRequest ? input.url : (input && input.url) || '');
+      const rawUrl = typeof input === 'string' ? input : (isRequest ? input.url : (input && input.url) || '');
+      // 统一绝对化：相对路径无法被后续重放（模板里必须是可直接请求的完整地址）
+      const url = toAbsUrl(rawUrl);
       const template = {
         url,
         method: (init && init.method) || (isRequest ? input.method : 'GET'),
@@ -136,10 +155,11 @@
 
   XMLHttpRequest.prototype.send = function (body) {
     if (isListUrl(this._jdsUrl)) {
+      // 同一 XHR 实例复用会重复 send：先移除上次的监听，避免叠加回调
       if (this._jdsHandler) this.removeEventListener('load', this._jdsHandler);
       const self = this;
       const template = {
-        url: this._jdsUrl,
+        url: toAbsUrl(this._jdsUrl),
         method: this._jdsMethod || 'GET',
         body: bodyToText(body),
         headers: this._jdsHeaders || {}
@@ -151,7 +171,8 @@
         } catch (e) { /* 非文本响应忽略 */ }
       };
       this._jdsHandler = handler;
-      this.addEventListener('load', handler);
+      // {once:true}：响应结束后自动摘除，长期驻留页面不会累积监听器
+      this.addEventListener('load', handler, { once: true });
     }
     return origSend.apply(this, arguments);
   };

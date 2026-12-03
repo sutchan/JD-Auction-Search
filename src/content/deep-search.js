@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/deep-search.js v1.6.15
+// JD-Auction-Search/src/content/deep-search.js v1.6.16
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -69,7 +69,10 @@
       if (items && items.length > 0) {
         // 接口成功聚合到数据：清除先前的「加载失败」标记，恢复正常展示
         this.state._apiFailed = false;
-        this.state.products = global.JDSUtils.deduplicateProducts(items);
+        // 注意：items 只是「本分片」的聚合结果（多分片续搜时每片 ≤ CHUNK 页），
+        // 之前的页面已由 onPage(pageProgress) 增量合并进 state.products；
+        // 这里必须做并集合并，直接覆盖会把前序分片/拦截器增量全部丢弃（结果不全）
+        this._mergeProducts(items);
         // 真正到达末页才标记全量就绪（finished）；否则保留「加载中」提示由外层刷新
         if (finished) {
           this.state._allLoaded = true;
@@ -104,7 +107,8 @@
           this._applyFilterAndUpdate();
           return;
         }
-        // 重试后仍无全局数据：复位加载态并展示空态，避免白屏无反馈
+        // 重试后仍无全局数据：标记接口失败并展示空态，避免骨架屏一直挂着
+        this.state._apiFailed = true;
         this.state.isLoading = false;
         this._applyFilterAndUpdate();
         return;
@@ -160,6 +164,15 @@
       if (!this.state._allLoaded) {
         this._loadRetries = (this._loadRetries || 0) + 1;
         this.state.isLoading = false;
+        // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
+        // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
+        // 分支里检查 >=3，则第 3 次结束后计数恰好=3、又不会再有第 4 次调用，
+        // 空态永远不会置位（面板停在骨架屏）。故在此处收口。
+        if (this._loadRetries >= 3 && !this.state.products.length && !this.state._apiFailed) {
+          this.state._apiFailed = true;
+          global.JDSUtils.showToast('toastApiFailed');
+          this._applyFilterAndUpdate();
+        }
       }
     }
   };

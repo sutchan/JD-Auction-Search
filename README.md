@@ -5,7 +5,7 @@
 # 京东夺宝岛搜索增强（JD Auction Search）
 
 <p align="center">
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.15-blue.svg" alt="version"></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.16-blue.svg" alt="version"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="license"></a>
   <a href="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml"><img src="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/userscript-Tampermonkey%20%7C%20Violentmonkey-orange.svg" alt="userscript">
@@ -144,7 +144,7 @@
 
 ### 方式二：浏览器扩展
 
-- **Chrome / Edge（111+）**：打开 `chrome://extensions/` → 开启「开发者模式」→「加载已解压的扩展程序」→ 选择本项目文件夹（或解压 `releases/jd-auction-search-v1.6.15.zip`）。
+- **Chrome / Edge（111+）**：打开 `chrome://extensions/` → 开启「开发者模式」→「加载已解压的扩展程序」→ 选择本项目文件夹（或解压 `releases/jd-auction-search-v1.6.16.zip`）。
 - **Firefox**：建议直接用上面的油猴脚本；扩展形态依赖 `world: "MAIN"` 声明，仅在支持该字段的浏览器上完整生效。
 
 > 扩展不再申请 `permissions` / `host_permissions`：接口捕获由页面主世界的桥接脚本旁路观测后回传，不注入远程代码、不读写站点 Cookie。
@@ -192,7 +192,7 @@ graph LR
 欢迎提交 Issue 与 PR。开发约定：
 
 - 代码风格遵循 ESLint（`.eslintrc.json`），提交前运行 `npm run lint`（0 error 0 warning）。
-- 测试：`npm test`（`node scripts/smoke.js`，jsdom 全链路冒烟，125 项断言，覆盖平台层/拦截/桥接/请求预算/i18n/价格/安全/DOM/深搜/倒计时/持久化）。
+- 测试：`npm test`（`node scripts/smoke.js`，jsdom 全链路冒烟，130 项断言，覆盖平台层/拦截/桥接/请求预算/i18n/价格/安全/DOM/深搜/倒计时/持久化）。
 - 交付物校验：`npm run build:all && npm run check:userscript`（把构建出的 `.user.js` 当真脚本在 jsdom 里执行，断言元数据、命名空间、拦截挂钩与 UI 挂载）。
 - 一键全链路：`npm run verify`（lint → test → build → check）。CI 走同一套命令。
 - 目录结构：`src/platform/` 是唯一的环境差异层（`adapter.js` 适配存储/样式注入/桥接监听，`bridge.js` 仅扩展使用），其余模块只依赖 `window.__JDS__`；新增模块必须登记到 `manifest.json` 的 `content_scripts`，`build.js` 会校验遗漏。

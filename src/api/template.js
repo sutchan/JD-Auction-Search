@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/template.js v1.6.15
+// JD-Auction-Search/src/api/template.js v1.6.16
 // 列表请求模板管理：URL 打分选优、模板捕获/锁定、首页数据缓存与拍卖 URL 判定
 // 网络拦截见 ./interceptor.js，分页重放见 ./paginator.js
 
@@ -122,13 +122,20 @@
    */
   global.JDSApi._isAuctionUrl = function _isAuctionUrl(url) {
     if (!url || typeof url !== 'string') return false;
-    const lower = url.toLowerCase();
-    // 主机：仅京东域（*.jd.com），排除明显第三方（如 ali/alimama/bdimg 等广告/统计站）
-    const hostOk = /\.jd\.com(\/|$)/i.test(lower) ||
-                   /(^|\/\/)jd\.com(\/|$)/i.test(lower);
-    const pathOk = lower.includes('auction') ||
-                   lower.includes('paimai') ||
-                   lower.includes('paipai');
+    // 用 URL 解析取真实 hostname，避免「字符串里出现 .jd.com」的伪造地址通过
+    // （例如 https://evil.com/auction?u=.jd.com/ 这类查询串伪装）；相对地址按当前页解析
+    let parsed;
+    try {
+      parsed = new URL(url, location.href);
+    } catch (e) {
+      return false; // 非法 URL
+    }
+    const host = parsed.hostname.toLowerCase();
+    const hostOk = host === 'jd.com' || host.endsWith('.jd.com');
+    const target = (parsed.pathname + parsed.search).toLowerCase();
+    const pathOk = target.includes('auction') ||
+                   target.includes('paimai') ||
+                   target.includes('paipai');
     return hostOk && pathOk;
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

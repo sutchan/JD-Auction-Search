@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/pagination.js v1.6.15
+// JD-Auction-Search/scripts/smoke/suites/pagination.js v1.6.16
 // 4.7.0–4.7.2：候选模板回退、深度后台搜索（边搜边显/排序维度）、分片续搜
 const H = require('../harness');
 
@@ -87,6 +87,35 @@ module.exports = async function runPaginationSuite(env) {
     // 从第 3 页续搜一片 2 页，继续聚合新商品
     const chunk2 = await JDSApi.loadAllProducts({ deep: false, fromPage: chunk1.page + 1 }, 2);
     ok('续搜片从正确起始页聚合: ' + (chunk2.items && chunk2.items.length === 2 && chunk2.page === 4));
+
+    // --- 4.7.3 多分片结果并集：末片 items 只含本片商品，不得覆盖前序分片（历史缺陷）---
+    console.log('\n[4.7.3] 多分片结果并集（deep-search）');
+    const enhancer = NS.JDSContent && NS.JDSContent.AuctionSearchEnhancer;
+    if (enhancer) {
+      const realLoadAll = JDSApi.loadAllProducts;
+      const savedState = { products: enhancer.state.products, allLoaded: enhancer.state._allLoaded };
+      enhancer.state.products = [];
+      enhancer.state._allLoaded = false;
+      enhancer.state.searchMode = false;
+      enhancer._loadRetries = 0;
+      enhancer._loadPromise = { sentinel: true }; // 占住单飞位，避免 _applyFilterAndUpdate 再入
+      let chunkNo = 0;
+      JDSApi.loadAllProducts = async (opts) => {
+        chunkNo++;
+        const items = chunkNo === 1
+          ? [{ id: 4001, name: 'C1' }, { id: 4002, name: 'C2' }]
+          : [{ id: 4003, name: 'C3' }, { id: 4004, name: 'C4' }];
+        if (opts && typeof opts.onPage === 'function') opts.onPage({ page: chunkNo === 1 ? 1 : 21, items });
+        return { items, finished: chunkNo === 2, page: chunkNo === 1 ? 21 : 22 };
+      };
+      await enhancer._autoLoadProducts();
+      ok('多分片结果取并集(4 条而非末片 2 条): ' + (enhancer.state.products.length === 4) +
+        ' (实际 ' + enhancer.state.products.length + ')');
+      JDSApi.loadAllProducts = realLoadAll;
+      enhancer.state.products = savedState.products;
+      enhancer.state._allLoaded = savedState.allLoaded;
+      enhancer._loadPromise = null;
+    }
 
     // 还原全局状态
     window.fetch = env.ctx.origFetch;

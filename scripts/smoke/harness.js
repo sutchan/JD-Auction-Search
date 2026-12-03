@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/harness.js v1.6.15
+// JD-Auction-Search/scripts/smoke/harness.js v1.6.16
 // 冒烟测试公共骨架：路径/版本/源文件清单、断言计数与输出
 // 用例分组见 ./static-checks.js、./suites/*.js；入口见 ../smoke.js
 const fs = require('fs');

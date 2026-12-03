@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/results.js v1.6.15
+// JD-Auction-Search/src/ui/results.js v1.6.16
 // 结果面板公开 API：展示/隐藏、骨架屏、空状态、销毁
 // 面板宿主逻辑见 results/host.js
 
@@ -119,6 +119,7 @@
     this.resultsHost = null;
     this.gridElement = null;
     this._renderPage = 0;
+    this._renderedState = null;
     if (this.emptyElement) {
       this.emptyElement.remove();
       this.emptyElement = null;

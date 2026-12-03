@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.6.16 (fix: 复查发现的分片丢数据、失败空态与主机校验问题)
+
+### 修复（功能与稳定性）
+- **多分片结果被末片覆盖**：`_autoLoadProducts` 聚合成功后将 `state.products` 直接赋值为 `items`，而 `items` 只是本分片（≤20 页）的结果；前序分片与拦截器增量已由 `onPage` 合并进 `state.products` → 改为 `_mergeProducts(items)` 做并集去重（>20 页或候选多轮聚合不再只剩最后一片）
+- **重试耗尽后永不落入失败空态**：`_loadRetries` 只在 `finally` 自增，而加载触发条件与 `_apiFailed` 判定都用 `<3 / >=3` 判断同一计数，第 3 次结束后计数恰为 3 且不再触发新一轮 → 面板永久停在骨架屏。改为在 `finally` 自增后若「计数≥3 且无任何商品」即置 `_apiFailed` 并刷新一次（附 toast，带去重）
+- **详情页重试后仍空却挂骨架**：详情页延时重试仍无全局数据时未置失败标记 → 补 `_apiFailed`，展示空态并可一键清空搜索
+
+### 修复（安全）
+- **主机校验改用 URL 解析**：`_isAuctionUrl` 与桥接 `isJdHost` 原先用字符串正则匹配 `.jd.com`，形如 `https://evil.com/auction?x=.jd.com/` 的伪地址可通过 → 统一 `new URL(url, location.href)` 取 `hostname`，要求 `jd.com` 或 `.jd.com` 结尾；顺带修正桥接/XHR 相对地址（`/auction-list?...`）无法解析与重放的问题
+- **XHR `load` 监听泄漏**：桥接 `send` 每次挂永久监听 → 改 `{once:true}`，长期驻留页面不再累积监听器
+
+### 修复（体验）
+- **分页展开被增量刷新重置**：后台深搜每 ~180ms 刷新结果时 `renderProducts` 从第 1 页重建，用户点开的「加载更多」回缩为 60 条 → 同一结果集仅变长（首项 id 不变且总数增加）时按上次展开页码补渲染，点击时同步分页快照；换关键词/结果集仍从第 1 页开始
+
+### 测试
+- 断言 125→130：新增「路径/查询串伪造 jd 域被拒」「相对列表地址可识别」「桥接捕获相对路径并绝对化」「多分片结果取并集（4 条而非末片 2 条）」
+- `npm run verify` 全绿：lint 0 error 0 warning、130/0、`build:all`、`check:userscript` 19/0；CI（run 18，HEAD 2b77d56）success
+
 ## v1.6.15 (fix: 全量代码审查 + 语义化 ID + 模块拆分)
 
 ### 修复（功能与稳定性）
