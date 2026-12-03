@@ -1,43 +1,55 @@
 # 京东夺宝岛搜索增强 — 验收清单（Check List）
 
 > 用于版本发布前的功能与质量验收。✅ 为已满足，⚠️ 为需注意项。
+> v1.6.15 起为**双产物**：油猴脚本（推荐）+ MV3 扩展。下列验收项按「油猴脚本为主、扩展对等」的口径执行。
 
 ## 功能验收
 
-- [x] 扩展加载到 Chrome/Edge/Firefox 后，夺宝岛列表页自动注入红色搜索栏
+- [x] 油猴脚本（Tampermonkey / Violentmonkey）安装后，`1paipai.jd.com` 列表页自动注入红色搜索栏
+- [x] 扩展（Chrome/Edge 111+）加载后同样注入搜索栏，行为与脚本一致
 - [x] 输入关键词后结果实时过滤，覆盖商品名/ID/分类/店铺/副标题
-- [x] 跨页聚合生效：翻页后全部分页商品均参与搜索
+- [x] 跨页聚合生效：翻页后全部分页商品均参与搜索（油猴路径通过页面主世界直接捕获真实请求模板）
+- [x] 默认排序商品参与聚合（`_collectSortAxes` 保留 `null` 维度），并额外尝试最多 3 个排序轴
 - [x] 接口失效时自动降级为页面 DOM 提取，搜索不中断
 - [x] 搜索时结果面板覆盖层遮挡原生列表（原生始终存活），清空后自动恢复且无空白
 - [x] 深度后台搜索生效：显示当前结果的同时后台持续搜更多页，命中数实时增长
-- [x] 搜索历史持久化（刷新保留），支持单条删除与一键清空
+- [x] 请求预算生效：串行 + 220ms 间隔，单次搜索达 300 次请求或 120 页即停并提示，不刷爆接口
+- [x] 搜索历史持久化（`localStorage`，刷新保留），支持单条删除与一键清空；油猴/扩展共用同一 key
 - [x] 聚焦空搜索框显示历史下拉，点击外部/失焦正常收起
 - [x] 结果面板含骨架屏、空状态、加载更多
-- [x] 多语言切换（zh_CN / en）正常
+- [x] 多语言切换（zh-CN / en，内置字典 + `navigator.language`）正常
 - [x] 拍卖倒计时生效：结果卡片显示剩余时间且每秒递减刷新（接口失效兜底时同生效）
 
 ## 质量验收
 
-- [x] `npm run build` 成功输出 `releases/jd-auction-search-v1.6.13.zip`
-- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，108 断言）全部通过
-- [x] ESLint（`npm run lint`）无错误
-- [x] 版本号一致：manifest / metadata / package / 各文件头 / 文档
+- [x] `npm run build:all` 成功输出 `releases/jd-auction-search.user.js` 与 `releases/jd-auction-search-v1.6.15.zip`
+- [x] `npm run check:userscript` 19 项断言通过（元数据头 / 无 chrome.* 调用 / 单命名空间 / 平台识别 / 拦截挂钩 / fetch 已包裹 / 工具栏挂载 / 文案 / DOM 兜底）
+- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，125 断言）全部通过
+- [x] ESLint（`npm run lint`）0 error 0 warning
+- [x] 版本号一致：package / manifest / metadata / 41 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口（`npm run version:sync`）
+- [x] 单文件规模：全部源码与脚本 ≤ 200 行（`npm test` 静态检查），构建/测试已按目录拆分
+- [x] 语义化 ID：运行代码 `jds-*`、原型 `proto-*`，内部查询 id 优先；重复节点用 `data-jds-role` / `data-proto-role`，无重复 id
+- [x] 命名空间收敛：页面只暴露 `window.__JDS__`，无遗留 `JDSUtils` 等全局
 - [x] 名称统一为「京东夺宝岛」（无「京东夺宝」旧称残留）
 - [x] 样式隔离：工具栏 Shadow DOM、结果面板浅 DOM，无全局污染
-- [x] 安全：HTML 转义、无内联事件、无外部网络请求
+- [x] 安全：HTML 转义、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
+- [x] 依赖可复现：`package-lock.json` 入库，CI 使用 `npm ci`
+- [x] CI（`.github/workflows/ci.yml`）覆盖 lint / test / build / check / 产物上传
 
 ## 文档验收
 
-- [x] README 含三步上手、核心功能、使用说明、安装、工作原理、贡献
-- [x] README 顶部 badges 与效果预览截图展示正常
-- [x] CHANGELOG 记录至 v1.6.13
+- [x] README 含三步上手、核心功能、使用说明、安装（油猴优先 + 扩展）、工作原理、常见问题、贡献
+- [x] README_EN 与 README 口径一致（双产物、预算上限、125 断言）
+- [x] README 顶部 badges 与效果预览截图展示正常（CI 徽章指向 workflows/ci.yml）
+- [x] CHANGELOG 记录至 v1.6.15（含迁移、P0/P1 修复、审查修复与拆分）
 - [x] openspec 三文档（spec/tasks/check_list）与代码一致
-- [x] 原型 `prototype/index.html` 版本号与 `manifest.json` 一致（1.6.13）
-- [x] _locales 含 zh_CN 与 en，manifest 含 `default_locale`
+- [x] 原型 `prototype/index.html` 版本号与 `manifest.json` 一致（1.6.15）
+- [x] _locales 含 zh_CN 与 en（仅商店展示用），manifest 含 `default_locale`
 
 ## 发布前
 
-- [ ] 仓库 About 描述与 Topics 设置（jd-auction-search / 浏览器扩展 / 京东夺宝岛）
+- [ ] 仓库 About 描述与 Topics 设置（jd-auction-search / 油猴脚本 / 浏览器扩展 / 京东夺宝岛）
 - [ ] Social Preview 封面图上传（Settings → General）
-- [ ] 真实运行截图替换 AI 演示图（docs/screenshots 下 screenshot-*.png 已为真实截图）
-- [ ] Chrome / Firefox 商店上架或内部分发
+- [ ] 真实运行截图替换 AI 演示图（docs/screenshots）
+- [ ] 推送后确认 CI 首次全绿，再打 Release 并附 `.user.js` + zip
+- [ ] Chrome 商店 / Firefox 附加组件上架或内部分发（Firefox 优先分发脚本）

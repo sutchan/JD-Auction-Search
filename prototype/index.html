@@ -780,8 +780,8 @@
         <li><a href="#mobile">Mobile</a></li>
       </ul>
       <div class="nav-right">
-        <span class="nav-version">v1.6.13</span>
-        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="切换深色模式">
+        <span class="nav-version">v1.6.15</span>
+        <button class="theme-toggle" id="proto-theme-toggle" type="button" aria-pressed="false" aria-label="切换深色模式">
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
@@ -817,7 +817,7 @@
           <div class="hero-meta-label">Languages</div>
         </div>
         <div class="hero-meta-item">
-          <div class="hero-meta-value"><span id="heroCatalog">66</span></div>
+          <div class="hero-meta-value"><span id="proto-hero-catalog">66</span></div>
           <div class="hero-meta-label">Catalog Items</div>
         </div>
         <div class="hero-meta-item">
@@ -853,33 +853,34 @@
         </div>
 
         <!-- Extension toolbar -->
-        <div class="ext-toolbar" id="extToolbar" role="region" aria-label="扩展工具栏">
-          <div class="ext-logo">
+        <div class="ext-toolbar" id="proto-toolbar" role="region" aria-label="扩展工具栏">
+          <div class="ext-logo" id="proto-logo">
             <span class="ext-logo-mark">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             </span>
         <span class="ext-logo-text">夺宝搜索</span>
       </div>
-      <div class="ext-search">
+      <div class="ext-search" id="proto-search-form">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="searchInput" placeholder="输入商品关键词搜索..." aria-label="搜索商品">
-        <button class="ext-clear" id="clearBtn" aria-label="清除搜索">
+        <input type="text" id="proto-search-input" placeholder="输入商品关键词搜索..." aria-label="搜索商品">
+        <button class="ext-clear" id="proto-search-clear" aria-label="清除搜索">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
-        <button class="ext-search-btn" id="searchBtn">搜索</button>
+        <button class="ext-search-btn" id="proto-search-submit">搜索</button>
       </div>
-      <div class="ext-count">共 <strong id="resultCount">0</strong> 件</div>
-          <div class="ext-history" id="extHistory">
+      <div class="ext-count" id="proto-count">共 <strong id="proto-result-count">0</strong> 件</div>
+          <div class="ext-history" id="proto-history-panel">
             <div class="ext-history-head">
               <span class="ext-history-title">搜索历史</span>
-              <button class="ext-history-clear" id="historyClear">清空</button>
+              <button class="ext-history-clear" id="proto-history-clear">清空</button>
             </div>
-            <ul class="ext-history-list" id="historyList"></ul>
+            <ul class="ext-history-list" id="proto-history-list"></ul>
+            <div class="empty-desc" id="proto-history-empty" hidden style="padding: var(--space-4); text-align: center;">暂无搜索历史</div>
           </div>
         </div>
 
         <!-- Product grid -->
-        <div class="product-grid" id="productGrid" aria-live="polite" aria-busy="true"></div>
+        <div class="product-grid" id="proto-product-grid" aria-live="polite" aria-busy="true"></div>
       </div>
     </div>
   </section>
@@ -1229,7 +1230,7 @@
         <div class="footer-mark">JD<span>.</span>Auction<span>.</span>Search</div>
       </div>
       <div class="footer-meta">
-        Design System v1.6.13<br>
+        Design System v1.6.15<br>
         Refined Minimalism · shadcn-inspired<br>
         Light &amp; Dark · Container Queries<br>
         Built with precision · 2026
@@ -1238,14 +1239,14 @@
   </footer>
 
   <!-- Toast stack -->
-  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <div class="toast-stack" id="proto-toast-stack" aria-live="polite"></div>
 
   <script>
     // ============================================================
     // THEME TOGGLE — system-aware, persisted
     // ============================================================
     const root = document.documentElement;
-    const themeToggle = document.getElementById('themeToggle');
+    const themeToggle = document.getElementById('proto-theme-toggle');
 
     function applyTheme(t) {
       root.setAttribute('data-theme', t);
@@ -1393,7 +1394,7 @@
     };
 
     function showToast(message, type = 'info') {
-      const stack = document.getElementById('toastStack');
+      const stack = document.getElementById('proto-toast-stack');
       const toast = document.createElement('div');
       toast.className = `toast toast-${type}`;
       toast.innerHTML = `${ICONS[type] || ICONS.info}<span>${message}</span>`;
@@ -1408,7 +1409,7 @@
     // ============================================================
     // PRODUCT RENDERING
     // ============================================================
-    const grid = document.getElementById('productGrid');
+    const grid = document.getElementById('proto-product-grid');
 
     function renderSkeletons() {
       grid.setAttribute('aria-busy', 'true');
@@ -1447,12 +1448,15 @@
         main = `<span class="product-label">起拍</span><span class="product-price"><small>¥ </small>${p.startPrice.toLocaleString()}</span>`;
         sub = `<span class="product-subprice">封顶 ${fmtPrice(p.cappedPrice)}</span>`;
       }
-      return `<div class="product-price-row">${main}${bidBadge}</div>${sub ? `<div class="product-price-row">${sub}</div>` : ''}`;
+      return `<div class="product-price-row" data-proto-role="price-main">${main}${bidBadge}</div>${sub ? `<div class="product-price-row" data-proto-role="price-sub">${sub}</div>` : ''}`;
     }
 
     function buildCard(p, i) {
       const card = document.createElement('a');
       card.className = 'product-card';
+      // 语义化 id：按商品 id 生成，便于在浏览器调试面板直接定位卡片；原始 id 另存 data 属性
+      card.id = 'proto-card-' + String(p.id).replace(/[^A-Za-z0-9_-]/g, '_');
+      card.setAttribute('data-proto-card-id', String(p.id));
       card.href = '#';
       card.style.animationDelay = `${Math.min(i * 0.03, 0.4)}s`;
       card.setAttribute('aria-label', `${p.name}，价格 ${fmtPrice(p.price)}`);
@@ -1479,8 +1483,8 @@
       }
       state.renderPage = 1;
 
-      document.getElementById('resultCount').textContent = state.filtered.length;
-      const heroCatalog = document.getElementById('heroCatalog');
+      document.getElementById('proto-result-count').textContent = state.filtered.length;
+      const heroCatalog = document.getElementById('proto-hero-catalog');
       if (heroCatalog) heroCatalog.textContent = PRODUCTS.length;
       grid.setAttribute('aria-busy', 'false');
 
@@ -1523,8 +1527,8 @@
     // ============================================================
     // EVENT BINDING
     // ============================================================
-    const searchInput = document.getElementById('searchInput');
-    const clearBtn = document.getElementById('clearBtn');
+    const searchInput = document.getElementById('proto-search-input');
+    const clearBtn = document.getElementById('proto-search-clear');
 
     let debounceTimer;
     searchInput.addEventListener('input', (e) => {
@@ -1548,42 +1552,49 @@
     // SEARCH HISTORY — mirrors src/ui/toolbar/history.js
     // 聚焦空搜索框显示历史下拉；单条删除 / 清空；点击回填搜索
     // ============================================================
-    const historyEl = document.getElementById('extHistory');
-    const historyListEl = document.getElementById('historyList');
-    const historyClearBtn = document.getElementById('historyClear');
+    const historyEl = document.getElementById('proto-history-panel');
+    const historyListEl = document.getElementById('proto-history-list');
+    const historyClearBtn = document.getElementById('proto-history-clear');
+    const historyEmptyEl = document.getElementById('proto-history-empty');
 
+    // 只重建列表内容，不重写 historyEl.innerHTML：
+    // 否则会连带销毁 history-head / 清空按钮 / 列表本身，导致后续引用全部指向游离节点
     function renderHistory() {
       historyListEl.innerHTML = '';
-      if (!state.history.length) {
-        historyEl.innerHTML = '<div class="empty-desc" style="padding: var(--space-4); text-align: center;">暂无搜索历史</div>';
-        return;
-      }
-      historyEl.innerHTML = `
-        <div class="ext-history-head">
-          <span class="ext-history-title">搜索历史</span>
-          <button class="ext-history-clear" id="historyClear">清空</button>
-        </div>`;
-      const ul = document.createElement('ul');
-      ul.className = 'ext-history-list';
+      const hasItems = state.history.length > 0;
+      historyListEl.hidden = !hasItems;
+      if (historyEmptyEl) historyEmptyEl.hidden = hasItems;
+      if (!hasItems) return;
       state.history.forEach((kw, idx) => {
         const li = document.createElement('li');
         li.className = 'ext-history-item';
-        li.innerHTML = `<span>${kw}</span><button class="ext-history-del" aria-label="删除">✕</button>`;
-        li.querySelector('span').addEventListener('click', () => applyHistory(kw));
-        li.querySelector('.ext-history-del').addEventListener('click', (e) => {
+        const text = document.createElement('span');
+        text.textContent = kw; // textContent 防 XSS（关键词来自用户输入/本地存储）
+        const del = document.createElement('button');
+        del.className = 'ext-history-del';
+        del.setAttribute('aria-label', '删除');
+        del.textContent = '✕';
+        text.addEventListener('click', () => applyHistory(kw));
+        del.addEventListener('click', (e) => {
           e.stopPropagation();
           state.history.splice(idx, 1);
           saveHistory(state.history);
           renderHistory();
           showToast('已删除历史记录', 'info');
         });
-        ul.appendChild(li);
+        li.appendChild(text);
+        li.appendChild(del);
+        historyListEl.appendChild(li);
       });
-      historyEl.appendChild(ul);
-      historyEl.querySelector('#historyClear').addEventListener('click', () => {
+    }
+
+    // 清空按钮只绑定一次（列表重建不影响它）
+    if (historyClearBtn) {
+      historyClearBtn.addEventListener('click', () => {
         state.history = [];
         saveHistory(state.history);
         historyEl.classList.remove('is-open');
+        renderHistory();
         showToast('已清空搜索历史', 'info');
       });
     }
@@ -1607,7 +1618,7 @@
       saveHistory(state.history);
     }
 
-    const toolbarEl = document.getElementById('extToolbar');
+    const toolbarEl = document.getElementById('proto-toolbar');
     searchInput.addEventListener('focus', () => {
       if (!searchInput.value.trim()) historyEl.classList.add('is-open');
     });
@@ -1621,15 +1632,15 @@
       if (e.key === 'Enter' && state.keyword) {
         addHistory(state.keyword);
         historyEl.classList.remove('is-open');
-        showToast(`搜索 "${state.keyword}" · 找到 ${document.getElementById('resultCount').textContent} 件`, 'success');
+        showToast(`搜索 "${state.keyword}" · 找到 ${document.getElementById('proto-result-count').textContent} 件`, 'success');
       }
     });
 
-    document.getElementById('searchBtn').addEventListener('click', () => {
+    document.getElementById('proto-search-submit').addEventListener('click', () => {
       if (state.keyword) {
         addHistory(state.keyword);
         historyEl.classList.remove('is-open');
-        showToast(`搜索 "${state.keyword}" · 找到 ${document.getElementById('resultCount').textContent} 件`, 'success');
+        showToast(`搜索 "${state.keyword}" · 找到 ${document.getElementById('proto-result-count').textContent} 件`, 'success');
       } else {
         showToast('请输入搜索关键词', 'error');
         searchInput.focus();

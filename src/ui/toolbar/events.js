@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/ui/toolbar/ev1.6.9ents.js v1.6.11
+// JD-Auction-Search/src/ui/toolbar/events.js v1.6.15
 // 工具栏事件绑定：输入防抖、回车提交、历史键盘导航、清除与失焦收起
 // 工具栏外壳见 ../toolbar.js，历史逻辑见 ./history.js
 
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
 
   // 输入防抖 120ms：避免连续键击触发全量重过滤+重渲染（结果量多时卡顿）
   const DEBOUNCE_MS = 120;
@@ -16,7 +16,7 @@
    * @param {KeyboardEvent} e - 键盘事件
    * @param {HTMLElement} historyList - 历史列表容器
    */
-  JDSUI._navigateHistory = function _navigateHistory(e, historyList) {
+  global.JDSUI._navigateHistory = function _navigateHistory(e, historyList) {
     const items = Array.from(historyList.querySelectorAll('.jds-history-item'));
     if (items.length === 0) return;
     e.preventDefault();
@@ -40,13 +40,13 @@
    * @param {Object} state - 应用状态
    * @param {Object} handlers - 事件处理函数（onInput/onSearch/onClear）
    */
-  JDSUI._bindEvents = function _bindEvents(container, state, handlers) {
-    const input = container.querySelector('.jds-search-input');
-    const clearBtn = container.querySelector('.jds-clear');
-    const searchBtn = container.querySelector('.jds-search-btn');
-    const historyList = container.querySelector('.jds-history-list');
-    const historyEmpty = container.querySelector('.jds-history-empty');
-    const historyClear = container.querySelector('.jds-history-clear');
+  global.JDSUI._bindEvents = function _bindEvents(container, state, handlers) {
+    const input = container.querySelector('#jds-search-input');
+    const clearBtn = container.querySelector('#jds-search-clear');
+    const searchBtn = container.querySelector('#jds-search-btn');
+    const historyList = container.querySelector('#jds-history-list');
+    const historyEmpty = container.querySelector('#jds-history-empty');
+    const historyClear = container.querySelector('#jds-history-clear');
 
     // 保存上下文供历史项点击复用（填充+搜索+同步状态）
     this._historyCtx = { handlers, state, input, clearBtn };
@@ -60,15 +60,27 @@
     };
 
     // 搜索框输入 — 实时过滤（防抖）+ 清除按钮显隐
+    // 中文输入法组字期间（isComposing）不触发过滤，等 compositionend 再执行一次，
+    // 否则拼音每个字母都会进防抖队列，组字结束后重复全量重渲染
     let debounceTimer = null;
+    const scheduleFilter = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => handlers.onInput(), DEBOUNCE_MS);
+    };
     input.addEventListener('input', (e) => {
       const val = e.target.value.trim();
       state.keyword = val;
       clearBtn.classList.toggle('is-visible', val.length > 0);
       // 有输入时不展示历史下拉（避免与实时搜索结果混淆）
       if (val.length > 0) this._hideHistory();
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => handlers.onInput(), DEBOUNCE_MS);
+      if (e.isComposing) return;
+      scheduleFilter();
+    });
+    // 组字结束：补一次最终过滤（部分浏览器 compositionend 与最后一次 input 顺序不定）
+    input.addEventListener('compositionend', () => {
+      state.keyword = input.value.trim();
+      clearBtn.classList.toggle('is-visible', input.value.trim().length > 0);
+      scheduleFilter();
     });
     this._clearDebounce = () => { if (debounceTimer) clearTimeout(debounceTimer); };
 
@@ -112,7 +124,7 @@
     this._onFocusOut = onFocusOut;
 
     // 清除搜索：清空输入+退出搜索态+恢复原生列表，单一行为来源
-    // 暴露为 JDSUI.clearSearch 供跨 Shadow 调用（如空状态清除按钮）
+    // 暴露为 global.JDSUI.clearSearch 供跨 Shadow 调用（如空状态清除按钮）
     this.clearSearch = () => {
       input.value = '';
       state.keyword = '';
@@ -136,4 +148,4 @@
       });
     }
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

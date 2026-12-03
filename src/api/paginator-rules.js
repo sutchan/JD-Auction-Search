@@ -1,17 +1,17 @@
-// JD-Auction-Search/src/api/paginator-rules.js v1.6.11
+// JD-Auction-Search/src/api/paginator-rules.js v1.6.15
 // 分页重放规则：URL 绝对化、分页参数识别、单页请求构建
 // 主编排见 ./paginator.js（loadAllProducts / _replayTemplate）
 
 (function(global) {
   'use strict';
 
-  const JDSApi = global.JDSApi = global.JDSApi || {};
+  global.JDSApi = global.JDSApi || {};
 
   /**
    * 将相对 URL 解析为绝对 URL
    * @private
    */
-  JDSApi._absUrl = function _absUrl(url) {
+  global.JDSApi._absUrl = function _absUrl(url) {
     try {
       return new URL(url, location.href).toString();
     } catch (e) {
@@ -23,7 +23,7 @@
    * 在 URL 与 body 中寻找分页参数名
    * @private
    */
-  JDSApi._findPageParam = function _findPageParam(absUrl, tpl) {
+  global.JDSApi._findPageParam = function _findPageParam(absUrl, tpl) {
     try {
       const u = new URL(absUrl);
       for (const key of u.searchParams.keys()) {
@@ -62,7 +62,7 @@
    * 构建第 page 页的重放请求（替换分页参数）
    * @private
    */
-  JDSApi._buildPageRequest = function _buildPageRequest(absUrl, tpl, pageParam, page) {
+  global.JDSApi._buildPageRequest = function _buildPageRequest(absUrl, tpl, pageParam, page) {
     let url = absUrl;
     let body = tpl.body;
     const headers = {};
@@ -108,4 +108,4 @@
     }
     return { url, options };
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

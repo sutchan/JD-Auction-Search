@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "京东夺宝岛搜索增强",
-  "version": "1.6.14",
+  "version": "1.6.15",
   "description": "京东夺宝岛（拍拍）列表页商品搜索增强：关键词实时过滤、跨页聚合、分类筛选，接口失效自动兜底。让夺宝岛商品一搜即得。",
   "default_locale": "zh_CN",
+  "minimum_chrome_version": "111",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -17,22 +18,13 @@
     },
     "default_title": "京东夺宝岛搜索增强"
   },
-  "permissions": [
-    "storage"
-  ],
-  "host_permissions": [
-    "*://1paipai.jd.com/*",
-    "*://*.jd.com/*"
-  ],
-  "background": {
-    "service_worker": "src/background.js"
-  },
   "content_scripts": [
     {
       "matches": [
         "*://1paipai.jd.com/*"
       ],
       "js": [
+        "src/platform/adapter.js",
         "src/utils/index.js",
         "src/utils/i18n.js",
         "src/utils/extract.js",
@@ -74,17 +66,17 @@
         "src/content.js"
       ],
       "css": [],
-      "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
+      "run_at": "document_start"
+    },
     {
-      "resources": [
-        "src/styles.css"
-      ],
       "matches": [
         "*://1paipai.jd.com/*"
-      ]
+      ],
+      "js": [
+        "src/platform/bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
     }
   ]
 }

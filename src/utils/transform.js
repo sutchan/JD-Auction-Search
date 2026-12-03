@@ -1,17 +1,17 @@
-// JD-Auction-Search/src/utils/transform.js v1.6.11
+// JD-Auction-Search/src/utils/transform.js v1.6.15
 // 响应转换：从多态 API 响应中提取商品数组并去重
 
 (function(global) {
   'use strict';
 
-  const JDSUtils = global.JDSUtils = global.JDSUtils || {};
+  global.JDSUtils = global.JDSUtils || {};
 
   /**
    * 从API响应中提取商品列表
    * @param {Object} data - API响应数据
    * @returns {Array} - 商品数组
    */
-  JDSUtils.extractProductsFromResponse = function extractProductsFromResponse(data) {
+  global.JDSUtils.extractProductsFromResponse = function extractProductsFromResponse(data) {
     if (!data) return [];
 
     if (Array.isArray(data)) {
@@ -42,7 +42,7 @@
    * @param {number} depth - 剩余递归深度（防止超大响应栈溢出）
    * @returns {Array|null}
    */
-  JDSUtils._findProductsArray = function _findProductsArray(node, depth) {
+  global.JDSUtils._findProductsArray = function _findProductsArray(node, depth) {
     if (depth <= 0 || !node || typeof node !== 'object') return null;
     let best = null;
     let bestScore = -1;
@@ -68,7 +68,7 @@
    * 给候选商品数组打分：电商字段越全、命中比例越高分数越高（区分商品列表与推荐/分类数组）
    * @private
    */
-  JDSUtils._productsArrayScore = function _productsArrayScore(arr) {
+  global.JDSUtils._productsArrayScore = function _productsArrayScore(arr) {
     const sample = arr.slice(0, 10);
     let score = 0;
     const commerceKeys = ['price', 'currentPrice', 'startPrice', 'image', 'imageUrl',
@@ -98,7 +98,7 @@
    * @param {*} item
    * @returns {boolean}
    */
-  JDSUtils._isProductLike = function _isProductLike(item) {
+  global.JDSUtils._isProductLike = function _isProductLike(item) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
     const hasId = item.id || item.skuId || item.productId || item.auctionId;
     if (hasId) return true;
@@ -113,7 +113,7 @@
    * @param {Array} products - 商品数组
    * @returns {Array} - 去重后的数组
    */
-  JDSUtils.deduplicateProducts = function deduplicateProducts(products) {
+  global.JDSUtils.deduplicateProducts = function deduplicateProducts(products) {
     const seen = new Set();
     return products.filter(product => {
       const id = this.getProductId(product);
@@ -132,4 +132,4 @@
       return true;
     });
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

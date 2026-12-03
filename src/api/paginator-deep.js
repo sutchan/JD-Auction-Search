@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/api/paginator-deep.js v1.6.11
+// JD-Auction-Search/src/api/paginator-deep.js v1.6.15
 // 深度分页重放：排序维度识别/应用与「单维度翻页 + 排序维度深搜」编排
 // 基础分页重放见 ./paginator.js（loadAllProducts / _replayTemplate）
 
 (function(global) {
   'use strict';
 
-  const JDSApi = global.JDSApi = global.JDSApi || {};
+  global.JDSApi = global.JDSApi || {};
 
   /**
    * 基于单个请求模板做「单维度翻页 + 排序维度深搜」，聚合全部商品
@@ -18,7 +18,7 @@
    * @param {number} [fromPage] - 起始页（分片续搜，默认 1）
    * @returns {Promise<{items:Array|null, finished:boolean}>} items 为聚合到的商品数组；无法分页时为 null
    */
-  JDSApi._replayTemplateDeep = async function _replayTemplateDeep(tpl, maxPages, onPage, seen, deep, fromPage) {
+  global.JDSApi._replayTemplateDeep = async function _replayTemplateDeep(tpl, maxPages, onPage, seen, deep, fromPage) {
     const all = [];
     let finished = true;
     // 排序维度：若模板含常见排序参数，则在翻完默认维度后，逐一尝试其它排序值，
@@ -46,7 +46,7 @@
    * @param {Object} tpl - 请求模板
    * @returns {Array<{key:string,value:string}>}
    */
-  JDSApi._collectSortAxes = function _collectSortAxes(tpl) {
+  global.JDSApi._collectSortAxes = function _collectSortAxes(tpl) {
     const axes = [];
     const keys = ['sort', 'sortType', 'sortBy', 'orderBy', 'order', 'rank', 'sortField'];
     const tryIn = (str) => {
@@ -68,9 +68,13 @@
     };
     tryIn(tpl.url);
     if (tpl.body && typeof tpl.body === 'string') tryIn(tpl.body);
-    // 无排序参数时返回 [null]（仅跑默认维度），避免 _replayTemplateDeep 空遍历丢失默认维度
+    // 无排序参数时返回 [null]（仅跑默认维度），避免 _replayTemplateDeep 空遍历丢失默认维度；
+    // 有排序参数时必须把「默认维度(null)」放在最前，再追加其它排序值 ——
+    // 否则默认排序下的商品永远不会被聚合（历史缺陷：只跑替换后的排序值，首屏维度丢失）。
+    // 总数受 MAX_SORT_AXES 约束（含默认维度），避免「3 轴 + 默认」实际跑出 4 个维度、预算翻倍
     if (!axes.length) return [null];
-    return axes.slice(0, this.MAX_SORT_AXES || 6);
+    const maxAxes = Math.max(1, Number(this.MAX_SORT_AXES) || 3);
+    return [null].concat(axes.slice(0, maxAxes - 1));
   };
 
   /**
@@ -80,7 +84,7 @@
    * @param {{key:string,value:string}} axis - 排序维度
    * @returns {Object} 新模板（不修改原模板）
    */
-  JDSApi._applySortAxis = function _applySortAxis(tpl, axis) {
+  global.JDSApi._applySortAxis = function _applySortAxis(tpl, axis) {
     const next = { ...tpl };
     const re = new RegExp('([?&])' + axis.key + '=[^&]*', 'i');
     if (re.test(tpl.url)) {
@@ -91,4 +95,4 @@
     }
     return next;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

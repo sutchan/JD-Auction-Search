@@ -1,14 +1,18 @@
 {
   "name": "jd-auction-search",
-  "version": "1.6.14",
-  "description": "京东夺宝岛搜索增强插件 - 为京东夺宝岛页面增加商品关键词搜索功能（API 拦截缓存 + DOM 提取兜底）",
-  "main": "src/background.js",
+  "version": "1.6.15",
+  "description": "京东夺宝岛搜索增强 - 浏览器扩展 + 油猴脚本双产物（接口拦截 + 跨页聚合 + DOM 兜底）",
+  "main": "src/content.js",
   "scripts": {
     "build": "node build.js",
-    "lint": "eslint \"src/**/*.js\" build.js \"scripts/*.js\"",
+    "build:extension": "node build.js --target=extension",
+    "build:all": "node build.js --target=all",
+    "lint": "eslint \"src/**/*.js\" build.js \"scripts/**/*.js\"",
     "test": "node scripts/smoke.js",
+    "check:userscript": "node scripts/check-userscript.js",
+    "verify": "npm run lint && npm test && npm run build:all && npm run check:userscript",
     "version:sync": "node scripts/bump-version.js",
-    "clean": "rm -rf releases smoke.out.txt"
+    "clean": "node -e \"const fs=require('fs');for(const p of ['releases','dist','smoke.out.txt'])fs.rmSync(p,{recursive:true,force:true})\""
   },
   "keywords": [
     "jd",
@@ -16,7 +20,8 @@
     "京东夺宝岛",
     "拍拍",
     "search",
-    "extension",
+    "userscript",
+    "tampermonkey",
     "browser-extension",
     "chrome-extension",
     "跨页聚合",
@@ -31,6 +36,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Developer/JD-Auction-Search.git"
+    "url": "https://github.com/sutchan/JD-Auction-Search.git"
   }
 }

@@ -1,28 +1,29 @@
 # 京东夺宝岛搜索增强 — 项目规范（Spec）
 
 **项目名称**: JD-Auction-Search
-**版本**: 1.6.13
-**类型**: 浏览器扩展插件（Manifest V3）
-**适用浏览器**: Chrome / Edge / Firefox
-**目标站点**: 京东夺宝岛 / 拍拍列表页（`*.jd.com` 下含 auction/paimai/paipai 路径的接口均可被捕获）
+**版本**: 1.6.15
+**类型**: 油猴脚本（Tampermonkey / Violentmonkey）+ 浏览器扩展（Manifest V3）双产物，同一份 `src` 产出
+**适用浏览器**: Chrome / Edge（扩展 111+）/ Firefox（推荐油猴脚本）
+**目标站点**: 京东夺宝岛 / 拍拍列表页（`1paipai.jd.com`；接口捕获按路径含 auction/paimai/paipai 过滤）
 
 ---
 
 ## 1. 项目定位
 
 为京东夺宝岛列表页注入商品关键词搜索能力。原生夺宝列表页不支持搜索、只能手动翻页。
-本扩展通过**接口拦截 + 跨页聚合 + DOM 兜底**三套机制，提供跨页实时过滤的搜索体验。
+本项目通过**接口观测 + 跨页聚合 + DOM 兜底**三套机制，提供跨页实时过滤的搜索体验。同一份 `src` 由 `build.js` 产出油猴单文件脚本与 MV3 扩展包，环境差异只收敛在 `src/platform/`。
 
 核心特性：
 - 关键词实时搜索（商品名 / ID / 分类名 / 店铺名 / 副标题）
 - 跨页聚合（自动重放分页请求，汇总全部分页商品）
-- **深度后台搜索**：显示当前结果的同时，后台分片续搜更多页（每片 20 页，触顶续搜至末页或全局上限 200 页），每页新命中即时增量刷新结果面板（边搜边显）
-- **排序维度深搜**：识别模板排序参数，翻完默认维度后尝试其它排序值重放，聚合不同排序下暴露的不同商品
+- **深度后台搜索**：显示当前结果的同时，后台分片续搜更多页（每片 20 页，触顶续搜至末页或全局上限 120 页），每页新命中即时增量刷新结果面板（边搜边显）
+- **排序维度深搜**：翻完默认维度后尝试其它排序值重放（最多 3 个排序轴），聚合不同排序下暴露的不同商品
 - **候选模板回退**：拦截过程按分数缓存候选模板，最优模板无法分页重放时遍历候选取聚合最多者
+- **请求预算**：重放请求串行 + 固定 220ms 间隔，单次搜索上限 300 次请求，触顶即停并如实提示
 - 接口失效自动兜底（降级为页面 DOM 提取）
 - **加载进度提示**：全量未聚合完时，工具栏计数后显示「（已聚合 N 条，继续加载中）」
-- 搜索历史本地持久化（刷新保留）
-- 多语言界面（简体中文 / 英文）
+- 搜索历史本地持久化（`localStorage`，刷新保留，上限 10 条）
+- 多语言界面（简体中文 / 英文，内置字典，按 `navigator.language` 选择）
 
 ---
 
@@ -30,29 +31,47 @@
 
 ```
 JD-Auction-Search/
-├── manifest.json            # Manifest V3 配置（权限/脚本注入/资源）
-├── build.js                 # 打包脚本（输出 releases/）
+├── manifest.json            # Manifest V3 配置（仅扩展产物使用；content_scripts 顺序即构建顺序）
+├── build.js                 # 构建入口：--target=userscript|extension|all（默认 userscript），实现见 scripts/build/
 ├── metadata.json            # 扩展元数据（名称/描述/关键词）
-├── package.json             # 工程配置（lint/test/build/clean）
+├── package.json             # 工程配置（lint/test/build/check/verify/clean）
+├── package-lock.json        # 依赖锁文件（入库，CI 用 npm ci）
+├── .github/workflows/ci.yml # CI：npm ci → lint → test → build → check-userscript → 产物上传
 ├── CHANGELOG.md             # 版本变更日志
 ├── README.md / README_EN.md # 使用文档
+├── releases/                # 构建产物（jd-auction-search.user.js / jd-auction-search-v*.zip）
 ├── prototype/               # 设计原型（index.html 设计系统）
 ├── docs/                    # 仓库展示素材（banner.png / screenshots/）
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
-├── _locales/                # 国际化资源（zh_CN / en）
+├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
+├── scripts/
+│   ├── smoke.js             #   测试入口（125 断言；用例分片见 smoke/）
+│   ├── smoke/
+│   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
+│   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
+│   │   ├── dom-env.js       #     jsdom 页面环境（按 manifest 顺序加载 src）
+│   │   └── suites/          #     core（i18n/价格/安全/DOM/解析）、api（拦截/桥接）、pagination（分片/深搜）、ui（渲染/历史/销毁）
+│   ├── build/
+│   │   ├── config.js        #     路径/版本/CLI 参数
+│   │   ├── fs-utils.js      #     文件头版本同步、递归复制、产物清单
+│   │   ├── userscript.js    #     油猴产物：manifest 校验 + 元数据头 + IIFE 拼接
+│   │   └── extension.js     #     扩展产物：dist 组装 + zip 打包 + 清理
+│   ├── check-userscript.js  #   构建产物校验（以页面上下文执行 .user.js 并断言）
+│   └── bump-version.js      #   版本一致性校验 / 全量同步（src + scripts + build.js + 两个 HTML 入口）
 ├── src/
-│   ├── background.js        # Service Worker 后台（MV3 service_worker）
-│   ├── content.js           # 主入口：引导增强器初始化
-│   ├── styles.css           # 全局样式（web_accessible_resources）
-│   ├── api/                 # 接口层：拦截 / 模板 / 分页 / 深搜
-│   │   ├── index.js         #   命名空间引导（含 MAX_SORT_AXES/MAX_CANDIDATE_TPL 常量）
-│   │   ├── interceptor.js   #   fetch/XHR 拦截，捕获真实列表请求
+│   ├── platform/            # 唯一的环境差异层
+│   │   ├── adapter.js       #   kind 识别 / storage / injectCss / onBridgeMessage
+│   │   └── bridge.js        #   仅扩展：主世界旁路观测 fetch/XHR 并 postMessage 回传
+│   ├── content.js           # 主入口：document-start 先 hook()，DOMContentLoaded 再 init()
+│   ├── api/                 # 接口层：观测 / 模板 / 分页 / 深搜
+│   │   ├── index.js         #   命名空间引导（MAX_SORT_AXES / REQUEST_INTERVAL_MS / MAX_REQUESTS_PER_RUN）
+│   │   ├── interceptor.js   #   fetch/XHR 观测，捕获真实列表请求；扩展走桥接分支
 │   │   ├── template.js      #   请求模板打分选优、锁定、首页缓存、候选模板缓存
-│   │   ├── paginator.js     #   分页重放（fromPage/分片续搜/finished 元信息）
-│   │   ├── paginator-rules.js #   分页重放辅助（absUrl/findPageParam/buildPageRequest）
-│   │   └── paginator-deep.js  #   排序维度深搜（collectSortAxes/applySortAxis/replayTemplateDeep）
+│   │   ├── paginator.js     #   分页重放（串行 + 间隔 + 预算、fromPage/分片续搜/finished 元信息）
+│   │   ├── paginator-rules.js # 分页重放辅助（absUrl/findPageParam/buildPageRequest）
+│   │   └── paginator-deep.js  # 排序维度深搜（collectSortAxes/applySortAxis/replayTemplateDeep）
 │   ├── content/             # 内容编排层
-│   │   ├── enhancer.js      #   主增强器：状态/初始化/生命周期/页面判断
+│   │   ├── enhancer.js      #   主增强器：hook/init/状态/生命周期/页面判断
 │   │   ├── search.js        #   搜索编排：响应处理/过滤/跨页自动加载/清除恢复
 │   │   └── deep-search.js   #   后台深度搜索（分片续搜循环 + 边搜边显合并）
 │   ├── dom/                 # 京东页面 DOM 适配层
@@ -71,8 +90,8 @@ JD-Auction-Search/
 │   │   ├── toolbar.js       #   工具栏外壳（Shadow DOM 注入/挂载 + setLoadingHint）
 │   │   ├── toolbar/
 │   │   │   ├── events.js    #   输入防抖/提交/键盘导航/失焦收起
-│   │   │   ├── history.js   #   搜索历史持久化与下拉渲染
-│   │   │   └── history-item.js #   单条历史项构建（防 XSS/交互）
+│   │   │   ├── history.js   #   搜索历史持久化（JDSPlatform.storage）与下拉渲染
+│   │   │   └── history-item.js # 单条历史项构建（防 XSS/交互）
 │   │   ├── results.js       #   结果面板公开 API（展示/隐藏/空态/销毁）
 │   │   ├── results/
 │   │   │   ├── host.js      #   面板宿主：覆盖层/定位/网格容器
@@ -83,26 +102,30 @@ JD-Auction-Search/
 │   │   └── skeleton.js      #   骨架屏 fallback
 │   └── utils/               # 工具层
 │       ├── index.js         #   命名空间引导
-│       ├── i18n.js          #   国际化（chrome.i18n 优先，内置字典回退）
+│       ├── i18n.js          #   国际化（内置 zh-CN/en 字典，navigator.language 决定）
 │       ├── extract.js       #   商品基础字段提取（多态兼容）
 │       ├── price.js         #   价格解析（分单位归一/文本解析）
 │       ├── format.js        #   文本格式化（HTML 转义/价格格式化）
 │       ├── transform.js     #   响应转换（提取数组/去重）
-│       └── ui-shared.js     #   Toast/样式注入/Shadow DOM 查询
+│       └── ui-shared.js     #   Toast 样式内联注入 / Shadow DOM 查询
 └── openspec/                # 本文档集
     ├── spec.md              #   项目规范
     ├── tasks.md             #   任务清单
     └── check_list.md        #   验收清单
 ```
 
+**命名空间约定**：每个模块 IIFE 形如 `(function (global) { ... })(window.__JDS__ || (window.__JDS__ = {}));`，页面只暴露一个 `window.__JDS__`；模块内部裸引用一律走 `global.X`，避免依赖全局污染。
+
 ---
 
 ## 3. 架构与数据流
 
 ```
-页面加载
-  └─ content.js → enhancer.init()
-       ├─ api/interceptor 包裹 fetch/XHR，捕获夺宝列表请求
+页面加载（document-start）
+  └─ content.js → enhancer.hook()（幂等）
+       ├─ 油猴路径：直接包裹页面 window.fetch / XMLHttpRequest（页面主世界，@grant none）
+       └─ 扩展路径：监听 bridge.js 的 postMessage 回传（主世界旁路观测，只读响应）
+  └─ DOMContentLoaded → enhancer.init()
        ├─ dom/observer 监听列表变化
        └─ ui/toolbar 注入搜索栏（Shadow DOM）
                     │
@@ -112,7 +135,8 @@ JD-Auction-Search/
        ├─ 后台：api/paginator 重放分页 → 跨页聚合；每翻完一页 onPage 回调
        │        增量合并新命中并刷新结果面板（边搜边显、计数实时增长）
        ├─ 深搜：排序维度深搜 + 候选模板回退，聚合更多不同分页/维度的商品
-       ├─ 分片续搜：单片 20 页，翻满未到末页则继续下一片，直到末页或 200 页上限
+       ├─ 分片续搜：单片 20 页，翻满未到末页则继续下一片，直到末页或全局 120 页上限
+       ├─ 预算：单次搜索最多 300 次请求（串行 + 220ms 间隔），触顶即停并提示
        ├─ 过滤：关键词匹配（name/id/category/shop/subtitle）
        ├─ 兜底：api 不可用时 dom/extract 从页面 DOM 提取
        └─ ui/results 展示结果面板（fixed 覆盖层遮挡原生列表，原生列表始终存活）
@@ -120,6 +144,11 @@ JD-Auction-Search/
 清空搜索
   └─ 隐藏结果面板，原生列表（始终未被 display:none）天然恢复显示
 ```
+
+**双运行形态与拦截可靠性**
+- 油猴脚本以 `@grant none` 运行在页面主世界，看到的 `fetch` / `XMLHttpRequest` 就是页面自己的，捕获到的模板与真实请求完全一致——这是跨页聚合生效的前提。
+- MV3 扩展的 content script 处在隔离世界（isolated world），改写的是自己的包装副本，页面请求不经过它。因此扩展改为在主世界注入 `src/platform/bridge.js`（`world: "MAIN"`、`run_at: document_start`），只**旁路观测**响应体，用 `postMessage` 把 `{ type:'capture', url, template, data }` 回传给 content 侧；content 侧再用 `_isAuctionUrl` / `_isListResponse` 二次校验后才采用。
+- 桥接只读不写：不修改页面响应，不注入远程代码。
 
 **样式隔离策略**
 - 工具栏：Shadow DOM（`:host`），由 `ui/styles.js` 组合令牌+组件样式注入
@@ -135,27 +164,34 @@ JD-Auction-Search/
 | 实时关键词搜索 | 输入即过滤，覆盖 name/id/分类/店铺/副标题 | ✅ |
 | 跨页聚合 | api/paginator 重放分页，汇总全部分页 | ✅ |
 | 接口兜底 | api 失败时降级 dom/extract DOM 提取 | ✅ |
-| 搜索历史持久化 | chrome.storage.local，刷新保留，上限 10 | ✅ |
+| 搜索历史持久化 | `JDSPlatform.storage`（油猴=localStorage，扩展同实现），刷新保留，上限 10 | ✅ |
 | 历史下拉交互 | 聚焦显示、单条删除、一键清空、focusout 收起 | ✅ |
 | 结果面板 | 覆盖层、骨架屏、空状态、加载更多 | ✅ |
 | 原生列表遮挡 | 搜索态用结果面板覆盖层遮挡，原生列表始终存活，清除即恢复 | ✅ |
-| 深度后台搜索 | 边搜边显 + 分片续搜（单片 20 页，续搜至末页/200 页上限） | ✅ |
-| 排序维度深搜 | 翻完默认维度后尝试其它排序值，聚合不同商品 | ✅ |
+| 深度后台搜索 | 边搜边显 + 分片续搜（单片 20 页，续搜至末页/全局 120 页上限） | ✅ |
+| 排序维度深搜 | 含默认维度（null）+ 最多 3 个排序轴，聚合不同商品 | ✅ |
 | 候选模板回退 | 最优模板失败则遍历候选模板聚合最多者 | ✅ |
+| 请求预算 | 串行 + 220ms 间隔 + 单次 300 次上限，触顶停止 | ✅ |
 | 加载进度提示 | 全量未完成时显示「（已聚合 N 条，继续加载中）」 | ✅ |
-| 多语言 | 简体中文 / 英文（chrome.i18n + 内置字典） | ✅ |
+| 双产物 | 同一 src → `.user.js` 单文件 + MV3 扩展 zip | ✅ |
+| 多语言 | 简体中文 / 英文（内置字典 + `navigator.language`） | ✅ |
 | 设计令牌 | 中性灰 + 京东红，Shadow/浅 DOM 双 scope | ✅ |
 
 ---
 
 ## 5. 技术约定
 
-- **Manifest V3**：Service Worker 后台，content script `run_at: document_idle`
-- **权限最小化**：仅 `storage` + host_permissions（`*.jd.com`，拦截器按路径含 auction/paimai/paipai 过滤）
+- **一份源码，两种产物**：`build.js --target=all` 同时产出 `releases/jd-auction-search.user.js`（元数据头 + 按 `manifest.content_scripts[0].js` 顺序拼接、IIFE 包裹）与 `releases/jd-auction-search-v<ver>.zip`
+- **环境差异收敛**：只有 `src/platform/` 知道自己在哪种宿主里；其余模块一律通过 `window.__JDS__.JDSPlatform` 取存储 / 样式注入 / 桥接能力。新增宿主只需实现 `kind` / `storage` / `injectCss` / `onBridgeMessage`
+- **Manifest V3（仅扩展）**：无 background、无 `permissions` / `host_permissions` / `web_accessible_resources`；入口脚本首位 `platform/adapter.js`；第二个 content_scripts 挂 `platform/bridge.js`（`world: "MAIN"`、`document_start`）；`minimum_chrome_version: "111"`
+- **油猴元数据**：`@match *://1paipai.jd.com/*`、`@run-at document-start`、`@noframes`、`@grant none`、`@updateURL`/`@downloadURL` 指向本仓库 `main` 的 `releases/jd-auction-search.user.js`
+- **请求纪律**：重放串行，固定 `REQUEST_INTERVAL_MS = 220`；`MAX_REQUESTS_PER_RUN = 300`；全局页数 `GLOBAL_MAX = 120`；排序轴 `MAX_SORT_AXES = 3`（含默认维度）
 - **选择器集中**：所有京东 DOM 依赖集中在 `dom/selectors.js`，改版只改一处
-- **模块命名空间**：各层 `index.js` 作为引导聚合，避免 content_script 注入顺序混乱
-- **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求
-- **版本一致**：manifest / metadata / package / 各文件头 / 文档统一同步
+- **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」
+- **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
+- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 41 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步
+- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（125 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 
 ---
 
@@ -163,7 +199,7 @@ JD-Auction-Search/
 
 `prototype/index.html` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.13`）。每次发布 bump 版本时，原型版本号随文档一并更新。
+- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.15`）。每次发布 bump 版本时，原型版本号随文档一并更新。
 - **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `:root` 令牌与之对齐；改动令牌需两处同改，并补注释说明维护约定。
 - **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；原型改动后需回写本约定说明。
 - **交互行为对齐**：搜索防抖、历史下拉（工具栏 focusout 收起）、分页「加载更多」（首屏 60 + 追加）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
@@ -171,7 +207,49 @@ JD-Auction-Search/
 
 ---
 
+## 5.2 语义化 ID 约定
+
+为便于调试定位（DevTools 选择器、自动化脚本、问题复现），原型与运行代码的可交互结构一律带语义化 id，命名规则固定为 `<前缀>-<区域>-<角色>`，用小写 kebab-case。
+
+**运行代码（`src/`）以 `jds-` 为前缀**：
+
+| ID | 位置 | 含义 |
+|----|------|------|
+| `jds-search-wrapper` | `ui/toolbar.js` | 工具栏宿主（页面级，浅 DOM） |
+| `jds-toolbar` / `jds-search-box` | `ui/toolbar.js` | 工具栏区域 / 搜索框容器（Shadow DOM） |
+| `jds-search-input` / `jds-search-clear` / `jds-search-btn` | `ui/toolbar.js` | 输入框 / 清除 / 提交 |
+| `jds-count` / `jds-loading-hint` | `ui/toolbar.js` | 命中计数 / 聚合中提示 |
+| `jds-history` / `jds-history-head` / `jds-history-title` / `jds-history-list` / `jds-history-empty` / `jds-history-clear` | `ui/toolbar.js` | 历史下拉各部件 |
+| `jds-results-host` / `jds-results-panel` / `jds-results-style` | `ui/results/host.js` | 结果面板宿主 / 面板 / 样式表 |
+| `jds-product-grid` / `jds-empty-overlay` / `jds-empty-title` / `jds-empty-desc` / `jds-empty-action` / `jds-load-more` | `ui/results*`、`ui/products.js` | 网格、空态、加载更多 |
+| `jds-card-<productId>` | `ui/products.js` | 单个商品卡（商品 id 规整为 `[A-Za-z0-9_-]`，原值存 `data-jds-card-id`） |
+| `jds-countdown-<seq>` | `ui/price-render.js` | 倒计时元素 |
+
+- 同一角色在页面上有多份（如每张卡的价格行）时，**不使用重复 id**，改用 `data-jds-role="..."` 属性；id 只用于唯一节点。
+- 内部模块取节点优先用 id 查询（`#jds-*`），类名只用于样式，避免样式重命名打断逻辑。
+
+**原型（`prototype/index.html`）以 `proto-` 为前缀**，与代码一一对应：`proto-toolbar`、`proto-search-input`、`proto-search-clear`、`proto-search-submit`、`proto-result-count`、`proto-history-panel`、`proto-history-list`、`proto-history-clear`、`proto-history-empty`、`proto-product-grid`、`proto-card-<id>`、`proto-toast-stack` 等；商品卡内重复节点同样用 `data-proto-role`。页内锚点（`#top` / `#demo` / `#tokens` / `#components` / `#patterns` / `#mobile`）保持语义名不变，避免破坏外链深链接。
+
+---
+
 ## 6. 版本历史
+
+### v1.6.15
+- **代码审查与缺陷修复**：候选模板遍历短路（`finished=true` 的首页候选会阻断可分页候选）、排序轴收敛（含默认维度共 3 轴）、`MutationObserver` 非法 `data-*` 通配、结果面板滚动帧逐帧 `querySelector` + 重复写宽、商品详情链接主机白名单（拒绝 `//evil.com` 跳出站）、中文输入法组字期触发全量过滤、历史项点击双次刷新、后台翻页逐页重建网格（改为 180ms 尾随节流）、首屏盲目预热（改为等首次搜索按需触发）、定时器/样式残留泄漏
+- **语义化 ID 规范化**：运行代码补齐 `jds-toolbar` / `jds-search-box` / `jds-search-clear` / `jds-history-*` / `jds-empty-*` / `jds-loading-hint` 等 id，内部查询改 id 优先；商品卡 id 规整为合法标识符并保留 `data-jds-card-id`；原型统一改 `proto-*` 前缀，修复 `renderHistory` 重写 `innerHTML` 导致列表引用游离与 id 重复、历史关键词 `innerHTML` 注入风险
+- **模块拆分**：`build.js`（212 行）拆为 `scripts/build/{config,fs-utils,userscript,extension}.js` + 薄入口；`scripts/smoke.js`（486 行）拆为 `scripts/smoke/{harness,static-checks,dom-env,suites/*}.js`；lint 覆盖 `scripts/**/*.js`，断言 121→125
+- **版本同步扩展**：`bump-version.js` 现覆盖 src + scripts + build.js + 两个 HTML 入口，`version:sync` 一并校验
+
+### v1.6.14
+- **迁移为油猴脚本**：同一份 src 新增 `userscript` 产物（`releases/jd-auction-search.user.js`，`@grant none` 页面上下文），扩展形态保留；`build.js` 支持 `--target=userscript|extension|all`
+- **修复隔离世界导致拦截失效（P0）**：扩展 content script 包裹不到页面自身请求 → 新增 `src/platform/bridge.js` 主世界旁路观测 + `postMessage` 回传，content 侧二次校验；油猴路径直接在主世界包裹，从机制上绕开该缺陷
+- **修复默认排序商品永不聚合**：`_collectSortAxes` 识别到 sort 参数时丢弃了 `null` 默认维度 → 改为 `[null].concat(...)` 并保留最多 3 个排序轴
+- **新增请求刹车（P1）**：`REQUEST_INTERVAL_MS=220` 串行间隔 + `MAX_REQUESTS_PER_RUN=300` 单次预算；全局页数上限 200→120；顺带修复 `rawFetch` 未绑定的 Illegal invocation
+- **平台适配层**：`src/platform/adapter.js` 统一 `kind` / `storage` / `injectCss` / `onBridgeMessage`；历史改用 `JDSPlatform.storage`，i18n 去掉 chrome.i18n 依赖，样式改内联注入（删除 `src/styles.css`、`src/background.js`，manifest 去掉 storage/permissions/web_accessible_resources）
+- **命名空间收敛**：38 个模块 IIFE 统一挂 `window.__JDS__`，页面不再暴露多个全局；模块内裸引用全部走 `global.X`
+- **修复既有语法污染**：`src/ui/results/styles.js` 首行混入中文说明，导致整文件语法错误、结果面板样式从未生效
+- **测试夹具重写**：从 `vm.createContext` 改为 jsdom `runScripts: 'outside-only'` + `window.eval`，与真实页面上下文一致；断言 108→121（平台层 / 桥接 / 预算 / 排序轴 / localStorage）
+- **工程**：新增 `.github/workflows/ci.yml`（npm ci → lint → test → build → check-userscript）、`scripts/check-userscript.js`（构建产物 19 项断言）、`package-lock.json` 入库
 
 ### v1.6.7
 - 重构构建脚本 build.js：模块化拆分、zip 打包 Promise 化、构建失败设置退出码；版本号全量同步至 v1.6.7

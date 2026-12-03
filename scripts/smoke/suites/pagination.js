@@ -1,0 +1,97 @@
+// JD-Auction-Search/scripts/smoke/suites/pagination.js v1.6.15
+// 4.7.0–4.7.2：候选模板回退、深度后台搜索（边搜边显/排序维度）、分片续搜
+const H = require('../harness');
+
+module.exports = async function runPaginationSuite(env) {
+  const { window, NS } = env;
+  const { ok } = H;
+  const JDSApi = NS.JDSApi;
+
+  // 候选模板回退 + 深度后台搜索（边搜边显 / 排序维度深搜）串行执行，避免并发覆盖拦截状态
+  // 分页重放使用 _origFetch（绕过拦截器），故桩需覆盖 _origFetch 而非 window.fetch
+  const origOrigFetch = JDSApi._origFetch;
+  {
+    // --- 4.7 候选模板回退：无最优模板时，loadAllProducts 应回退遍历候选模板聚合 ---
+    JDSApi._requestTemplate = null;
+    JDSApi._requestTemplateLocked = false;
+    JDSApi._candidateTemplates = [
+      { url: 'https://api.jd.com/auction/list?page=1', method: 'GET', body: null, headers: null, _score: 10 },
+      { url: 'https://wq.jd.com/auction/list?page=1', method: 'GET', body: null, headers: null, _score: 8 }
+    ];
+    JDSApi._origFetch = async (url) => {
+      const u = String(url);
+      const m = u.match(/page=(\d+)/);
+      const page = m ? Number(m[1]) : 1;
+      const list = page === 1
+        ? [{ id: 1001, name: 'A' }, { id: 1002, name: 'B' }]
+        : page === 2 ? [{ id: 1003, name: 'C' }] : [];
+      return { ok: true, json: async () => ({ data: { list } }) };
+    };
+    const agg = await JDSApi.loadAllProducts();
+    ok('候选模板回退聚合到全部页: ' + (agg && agg.items && agg.items.length === 3 && agg.finished === true));
+    // 回归：当首个候选（无最优模板）只返回首页就 finished=true 时，不得短路后续可分页候选
+    JDSApi._candidateTemplates = null;
+
+    // --- 4.7.1 深度后台搜索：onPage 边搜边显 + 排序维度深搜 ---
+    console.log('\n[4.7.1] 深度后台搜索（边搜边显/排序维度/分片续搜）');
+    // 桩 fetch：不同排序维度暴露不同商品（模拟不同排序下才出现的商品），page1 即达末页
+    // 当前模板 sort=default，_collectSortAxes 会枚举非 default 的排序值（受 MAX_SORT_AXES 限制），
+    // 每个排序维度 page1 暴露 1 条该维度专属商品 → 聚合数 = MAX_SORT_AXES
+    JDSApi._origFetch = async (url) => {
+      const u = String(url);
+      const pm = u.match(/page=(\d+)/);
+      const page = pm ? Number(pm[1]) : 1;
+      const sortM = u.match(/sort=(\w+)/);
+      const sort = sortM ? sortM[1] : 'default';
+      // 非默认排序维度：page1 暴露 1 条该排序专属商品（id 随排序值变化）；page2 为空(末页)
+      const list = sort === 'default'
+        ? (page === 1 ? [{ id: 1001, name: 'A' }, { id: 1002, name: 'B' }] : page === 2 ? [{ id: 1003, name: 'C' }] : [])
+        : (page === 1 ? [{ id: 2000 + (sort.charCodeAt(0) % 10) + 1, name: 'S' + sort }] : []);
+      return { ok: true, json: async () => ({ data: { list } }) };
+    };
+    JDSApi._requestTemplate = {
+      url: 'https://api.jd.com/auction/list?page=1&sort=default',
+      method: 'GET', body: null, headers: null, _score: 10
+    };
+    JDSApi._requestTemplateLocked = false;
+    JDSApi._candidateTemplates = null;
+    const pagesSeen = [];
+    const agg2 = await JDSApi.loadAllProducts({
+      deep: true,
+      onPage: (p) => { pagesSeen.push(p.page); }
+    });
+    // 默认维度 3 条 + 每个排序维度 page1 各 1 条（MAX_SORT_AXES=3），跨维度去重后应多于默认维度
+    ok('排序维度深搜聚合更多不同商品: ' + (agg2.items.length > 3) + ' (实际 ' + agg2.items.length + ')');
+    ok('onPage 进度回调已触发(边搜边显): ' + (pagesSeen.length >= 2));
+
+    // --- 4.7.2 分片续搜：从 fromPage 继续翻页，触顶返回 finished=false 供外层续搜 ---
+    console.log('\n[4.7.2] 分片续搜（fromPage/finished）');
+    JDSApi._origFetch = async (url) => {
+      const u = String(url);
+      const pm = u.match(/page=(\d+)/);
+      const page = pm ? Number(pm[1]) : 1;
+      // 仅首页返回 1 条；此后每页返回不同商品但永不达末页（模拟大量商品需续搜）
+      const list = page === 1 ? [{ id: 3001, name: 'P1' }] : [{ id: 3000 + page, name: 'P' + page }];
+      return { ok: true, json: async () => ({ data: { list } }) };
+    };
+    JDSApi._requestTemplate = {
+      url: 'https://api.jd.com/auction/list?page=1',
+      method: 'GET', body: null, headers: null, _score: 10
+    };
+    JDSApi._requestTemplateLocked = false;
+    JDSApi._candidateTemplates = null;
+    // 单片 2 页，触顶返回 finished=false
+    const chunk1 = await JDSApi.loadAllProducts({ deep: false, fromPage: 1 }, 2);
+    ok('单片翻满未到末页(finished=false): ' + (chunk1.finished === false));
+    ok('单片返回该片聚合商品: ' + (chunk1.items && chunk1.items.length === 2));
+    // 从第 3 页续搜一片 2 页，继续聚合新商品
+    const chunk2 = await JDSApi.loadAllProducts({ deep: false, fromPage: chunk1.page + 1 }, 2);
+    ok('续搜片从正确起始页聚合: ' + (chunk2.items && chunk2.items.length === 2 && chunk2.page === 4));
+
+    // 还原全局状态
+    window.fetch = env.ctx.origFetch;
+    JDSApi._origFetch = origOrigFetch;
+    JDSApi._requestTemplate = null;
+    JDSApi._requestTemplateLocked = false;
+  }
+};

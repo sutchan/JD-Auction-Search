@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/ui/toolbar.js v1.6.11
+// JD-Auction-Search/src/ui/toolbar.js v1.6.15
 // 工具栏外壳：Shadow DOM 注入、嵌入页头（auction_head_right 左侧）与挂载重试
 // 事件绑定见 toolbar/events.js，搜索历史见 toolbar/history.js
 
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
 
   // 挂载重试：京东 header 有时渲染较慢，最多 20×200ms(~4s) 后回退浮动条
@@ -18,7 +18,7 @@
    * @param {Object} handlers - 事件处理函数
    * @returns {HTMLElement} 工具栏根容器
    */
-  JDSUI.renderSearchUI = function renderSearchUI(state, handlers) {
+  global.JDSUI.renderSearchUI = function renderSearchUI(state, handlers) {
     const wrapper = document.createElement('div');
     wrapper.id = 'jds-search-wrapper';
 
@@ -53,8 +53,8 @@
    * @private
    * @returns {HTMLElement|null}
    */
-  JDSUI._getMountContainer = function _getMountContainer() {
-    // 选择器集中维护在 src/dom/selectors.js（JDSDom.SELECTORS.MOUNT）
+  global.JDSUI._getMountContainer = function _getMountContainer() {
+    // 选择器集中维护在 src/dom/selectors.js（global.JDSDom.SELECTORS.MOUNT）
     return global.JDSDom.queryFirst(global.JDSDom.SELECTORS.MOUNT);
   };
 
@@ -65,7 +65,7 @@
    * @param {HTMLStyleElement} styleEl - 内联样式节点（用于切换嵌入/浮动样式）
    * @param {number} attempt - 当前尝试次数
    */
-  JDSUI._mountWithRetry = function _mountWithRetry(wrapper, styleEl, attempt) {
+  global.JDSUI._mountWithRetry = function _mountWithRetry(wrapper, styleEl, attempt) {
     const target = this._getMountContainer();
     if (target) {
       // 找到页头右侧区（auction_head_right），将工具栏插入到它的左侧（内联），更贴合页面布局。
@@ -107,10 +107,10 @@
    * @private
    * @returns {string}
    */
-  JDSUI._getUIMarkup = function _getUIMarkup() {
+  global.JDSUI._getUIMarkup = function _getUIMarkup() {
     return `
-      <div class="jds-toolbar" role="region" aria-label="${getMessage('a11yToolbar')}">
-        <div class="jds-search">
+      <div id="jds-toolbar" class="jds-toolbar" role="region" aria-label="${getMessage('a11yToolbar')}">
+        <div id="jds-search-box" class="jds-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8"/>
@@ -118,7 +118,7 @@
           </svg>
           <input type="text" id="jds-search-input" class="jds-search-input"
             placeholder="${getMessage('searchPlaceholder')}" aria-label="${getMessage('a11ySearchInput')}" />
-          <button class="jds-clear" aria-label="${getMessage('a11yClearSearch')}">
+          <button id="jds-search-clear" class="jds-clear" aria-label="${getMessage('a11yClearSearch')}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2.5" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12"/>
@@ -126,16 +126,16 @@
           </button>
           <button id="jds-search-btn" class="jds-search-btn">${getMessage('searchButton')}</button>
           <div id="jds-history" class="jds-history" role="listbox" aria-label="${getMessage('historyTitle')}" hidden>
-            <div class="jds-history-head">
-              <span class="jds-history-title">${getMessage('historyTitle')}</span>
-              <button type="button" class="jds-history-clear"
+            <div id="jds-history-head" class="jds-history-head">
+              <span id="jds-history-title" class="jds-history-title">${getMessage('historyTitle')}</span>
+              <button type="button" id="jds-history-clear" class="jds-history-clear"
                 aria-label="${getMessage('a11yHistoryClear')}">${getMessage('historyClear')}</button>
             </div>
-            <ul class="jds-history-list"></ul>
-            <div class="jds-history-empty" hidden>${getMessage('historyEmpty')}</div>
+            <ul id="jds-history-list" class="jds-history-list"></ul>
+            <div id="jds-history-empty" class="jds-history-empty" hidden>${getMessage('historyEmpty')}</div>
           </div>
         </div>
-        <span id="jds-count" class="jds-count" aria-live="polite">${getMessage('countPrefix')}<strong class="jds-count-num">0</strong>${getMessage('countSuffix')}<span class="jds-loading-hint" hidden></span></span>
+        <span id="jds-count" class="jds-count" aria-live="polite">${getMessage('countPrefix')}<strong class="jds-count-num">0</strong>${getMessage('countSuffix')}<span id="jds-loading-hint" class="jds-loading-hint" hidden></span></span>
       </div>
     `;
   };
@@ -144,7 +144,7 @@
    * 更新工具栏匹配计数 — 搜索态实时刷新命中件数
    * @param {number} n - 匹配商品数量
    */
-  JDSUI.updateResultCount = function updateResultCount(n) {
+  global.JDSUI.updateResultCount = function updateResultCount(n) {
     const num = this.shadowRoot && this.shadowRoot.querySelector('.jds-count-num');
     if (num) num.textContent = String(n);
   };
@@ -155,11 +155,11 @@
    * @param {boolean} visible - 是否显示加载提示
    * @param {number} [loaded] - 已聚合商品总数（提示文案用）
    */
-  JDSUI.setLoadingHint = function setLoadingHint(visible, loaded) {
-    const hint = this.shadowRoot && this.shadowRoot.querySelector('.jds-loading-hint');
+  global.JDSUI.setLoadingHint = function setLoadingHint(visible, loaded) {
+    const hint = this.shadowRoot && this.shadowRoot.querySelector('#jds-loading-hint');
     if (!hint) return;
     if (!visible) { hint.hidden = true; hint.textContent = ''; return; }
     hint.hidden = false;
     hint.textContent = getMessage('loadingMore', [String(loaded || 0)]);
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

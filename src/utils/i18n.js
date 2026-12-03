@@ -1,10 +1,10 @@
-// JD-Auction-Search/src/utils/i18n.js v1.6.11
-// 国际化：优先 chrome.i18n（_locales 多语言），回退内置 zh-CN/en 字典
+// JD-Auction-Search/src/utils/i18n.js v1.6.15
+// 国际化：内置 zh-CN/en 字典（单一来源，按浏览器语言选择）
 
 (function(global) {
   'use strict';
 
-  const JDSUtils = global.JDSUtils = global.JDSUtils || {};
+  global.JDSUtils = global.JDSUtils || {};
 
   // 内置双语兜底字典（简体中文 + 英文）
   const translations = {
@@ -93,31 +93,22 @@
   }
 
   /**
-   * 获取文案：优先 chrome.i18n，回退内置双语字典
+   * 获取文案：内置双语字典（单一来源，按浏览器语言选择 zh-CN / en）
+   * 说明：不走 chrome.i18n —— 油猴无该 API；扩展下 default_locale 为 zh_CN，
+   * 英文浏览器会被回落成中文，反而不如字典可靠
    * @param {string} key - 文案键
    * @param {Array<string|number>} [substitutions] - 占位符替换值（对应 $1/$2…）
    * @returns {string}
    */
-  JDSUtils.getMessage = function getMessage(key, substitutions) {
+  global.JDSUtils.getMessage = function getMessage(key, substitutions) {
     const subs = Array.isArray(substitutions) ? substitutions
       : (substitutions == null ? [] : [substitutions]);
 
-    // 1) 优先使用扩展原生 i18n（_locales 多语言）
-    try {
-      if (typeof chrome !== 'undefined' && chrome.i18n && typeof chrome.i18n.getMessage === 'function') {
-        const fromApi = subs.length
-          ? chrome.i18n.getMessage(key, subs.map(String))
-          : chrome.i18n.getMessage(key);
-        if (fromApi) return fromApi;
-      }
-    } catch (e) { /* 忽略，走兜底 */ }
-
-    // 2) 回退内置字典（按当前语言）
     const lang = detectLang();
     const dict = translations[lang] || translations['en'];
     if (dict && dict[key] != null) return applySubs(dict[key], subs);
 
-    // 3) 未知键兜底为键名（避免空串）
+    // 未知键兜底为键名（避免空串）
     return key;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

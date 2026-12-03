@@ -1,30 +1,64 @@
-// JD-Auction-Search/src/api/interceptor.js v1.6.11
+// JD-Auction-Search/src/api/interceptor.js v1.6.15
 // API 拦截器：包裹 fetch / XHR 捕获页面真实列表请求与响应
 // 模板打分与首页缓存见 ./template.js，分页重放见 ./paginator.js
 
 (function(global) {
   'use strict';
 
-  const JDSApi = global.JDSApi = global.JDSApi || {};
+  global.JDSApi = global.JDSApi || {};
 
   /**
    * 初始化API拦截器
    * @param {Object} state - 应用状态
    * @param {Function} handleResponse - 处理API响应的回调
    */
-  JDSApi.interceptApi = function interceptApi(state, handleResponse) {
+  global.JDSApi.interceptApi = function interceptApi(state, handleResponse) {
     // 幂等：已注入过则不重复包裹 fetch/XHR，避免 SPA 重渲染导致拦截逻辑嵌套执行两次
     if (this._intercepted) return;
     this._intercepted = true;
+
+    // 扩展 content script 运行在 isolated world，改写本世界的 window.fetch
+    // 看不到页面自身发出的列表请求；改由 MAIN world 桥接脚本（src/platform/bridge.js）
+    // 通过 postMessage 回传模板与响应，这里只负责接收。
+    const platform = global.JDSPlatform;
+    if (platform && platform.kind === 'extension' && typeof platform.onBridgeMessage === 'function') {
+      this._bridgeOff = platform.onBridgeMessage((payload) => {
+        this._handleBridgeCapture(payload, handleResponse);
+      });
+      // 补发：桥接与 content 同处 document_start，先后无保证；主动索取一次可拿到
+      // content 挂监听之前就已捕获的首屏列表请求，避免「模板为空」的旧问题重现
+      if (typeof platform.requestBridgeSnapshot === 'function') platform.requestBridgeSnapshot();
+      return;
+    }
+
     this._interceptFetch(state, handleResponse);
     this._interceptXHR(state, handleResponse);
+  };
+
+  /**
+   * 处理 MAIN world 桥接回传的捕获数据（扩展专用）
+   * 桥接脚本已按「像列表接口」粗筛，这里再做一次评分与商品提取校验
+   * @private
+   * @param {Object} payload - { url, template, data }
+   * @param {Function} handleResponse - 响应回调
+   */
+  global.JDSApi._handleBridgeCapture = function _handleBridgeCapture(payload, handleResponse) {
+    if (!payload || typeof payload.url !== 'string') return;
+    const url = payload.url;
+    if (!this._isAuctionUrl(url)) return;
+    this._captureRequestTemplate(url, payload.template);
+    // 非列表响应不当作商品数据解析，避免把推荐/广告接口误判成列表
+    if (!this._isListResponse(url)) return;
+    this._captureFirstPage(url, payload.data);
+    if (typeof handleResponse === 'function') handleResponse(payload.data, url);
   };
 
   /**
    * 还原原生 fetch / XHR，解除扩展注入（destroy 时调用，避免 content script 卸载/重渲染后
    * 仍残留被包裹的全局方法，造成重复捕获或与其他扩展冲突）
    */
-  JDSApi.restoreApi = function restoreApi() {
+  global.JDSApi.restoreApi = function restoreApi() {
+    if (this._bridgeOff) { this._bridgeOff(); this._bridgeOff = null; }
     if (this._origFetch) window.fetch = this._origFetch;
     if (this._origXHROpen) XMLHttpRequest.prototype.open = this._origXHROpen;
     if (this._origXHRSend) XMLHttpRequest.prototype.send = this._origXHRSend;
@@ -39,7 +73,7 @@
    * @param {Object} state - 应用状态
    * @param {Function} handleResponse - 响应回调
    */
-  JDSApi._interceptFetch = function _interceptFetch(state, handleResponse) {
+  global.JDSApi._interceptFetch = function _interceptFetch(state, handleResponse) {
     this._origFetch = window.fetch;
     const origFetch = this._origFetch;
     const self = this;
@@ -79,7 +113,7 @@
    * @param {Object} state - 应用状态
    * @param {Function} handleResponse - 响应回调
    */
-  JDSApi._interceptXHR = function _interceptXHR(state, handleResponse) {
+  global.JDSApi._interceptXHR = function _interceptXHR(state, handleResponse) {
     this._origXHROpen = XMLHttpRequest.prototype.open;
     this._origXHRSend = XMLHttpRequest.prototype.send;
     this._origXHRSetHeader = XMLHttpRequest.prototype.setRequestHeader;
@@ -129,4 +163,4 @@
       return origXHRSend.apply(this, args);
     };
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

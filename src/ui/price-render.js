@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/ui/price-render.js v1.6.11
+// JD-Auction-Search/src/ui/price-render.js v1.6.15
 // 商品卡价格区渲染：主价格行（起拍标签/货币符号/整数.小数）与划线原价行
 // 卡片整体构建见 ./products.js
 
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
 
   /**
@@ -19,7 +19,7 @@
    * @returns {{isStarting:boolean, current:number|null, priceText:string|null,
    *   origPrice:number|null, hasCurrent:boolean, rawCurrent:number|null, priceEqualsOrig:boolean}}
    */
-  JDSUI._resolvePriceModel = function _resolvePriceModel(p, name) {
+  global.JDSUI._resolvePriceModel = function _resolvePriceModel(p, name) {
     const U = global.JDSUtils;
     const rawCurrent = (p && p.currentPrice != null) ? Number(p.currentPrice) : null;
     const hasCurrent = rawCurrent != null;
@@ -52,7 +52,7 @@
    * @param {Object} model - _resolvePriceModel 的返回值
    * @returns {HTMLElement}
    */
-  JDSUI._buildPriceRow = function _buildPriceRow(model) {
+  global.JDSUI._buildPriceRow = function _buildPriceRow(model) {
     const U = global.JDSUtils;
     const priceEl = document.createElement('div');
     // 起拍价/现价：对齐京东原生语义 class .p-price（作用域隔离在 #jds-results-host 内，不污染页面）
@@ -100,7 +100,7 @@
    * @param {Object} model - _resolvePriceModel 的返回值
    * @returns {HTMLElement}
    */
-  JDSUI._buildOrigPriceRow = function _buildOrigPriceRow(model) {
+  global.JDSUI._buildOrigPriceRow = function _buildOrigPriceRow(model) {
     const U = global.JDSUtils;
     const sub = document.createElement('div');
     // 原价（封顶/参考价）：对齐京东原生语义 class .origin-price
@@ -120,7 +120,7 @@
    * @param {HTMLElement} body - 卡片正文容器
    * @param {Object} p - 商品对象
    */
-  JDSUI._renderTimeSection = function _renderTimeSection(body, p) {
+  global.JDSUI._renderTimeSection = function _renderTimeSection(body, p) {
     const timeText = (p.timeText != null && String(p.timeText).trim()) ? String(p.timeText).trim()
       : (p.endTime != null ? String(p.endTime) : '');
     if (!timeText) return;
@@ -133,7 +133,7 @@
     const timeEl = document.createElement('div');
     // 拍卖时间：对齐京东原生语义 class .p-time
     timeEl.className = 'p-time ' + typeCls;
-    timeEl.id = 'jds-countdown-' + JDSUI._countdownSeq();
+    timeEl.id = 'jds-countdown-' + global.JDSUI._countdownSeq();
     const inner = document.createElement('span');
     inner.className = 'jds-product-time';
     inner.textContent = timeText;
@@ -153,7 +153,7 @@
    * @param {Object} p - 商品对象
    * @param {string} name - 商品名称
    */
-  JDSUI._renderPriceSection = function _renderPriceSection(body, p, name) {
+  global.JDSUI._renderPriceSection = function _renderPriceSection(body, p, name) {
     const U = global.JDSUtils;
     const model = this._resolvePriceModel(p, name);
 
@@ -191,4 +191,4 @@
       body.appendChild(meta);
     }
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

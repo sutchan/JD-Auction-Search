@@ -1,13 +1,13 @@
-// JD-Auction-Search/src/content/search.js v1.6.11
+// JD-Auction-Search/src/content/search.js v1.6.15
 // 搜索编排：API 响应处理、过滤与跨页自动加载
 
 (function (global) {
   'use strict';
 
-  const JDSContent = global.JDSContent = global.JDSContent || {};
-  // 判空：enhancer.js 未加载时 JDSContent.AuctionSearchEnhancer 为 undefined，
+  global.JDSContent = global.JDSContent || {};
+  // 判空：enhancer.js 未加载时 global.JDSContent.AuctionSearchEnhancer 为 undefined，
   // 直接挂载方法会抛 TypeError；判空后本模块保持无害（后续 init 时由 content.js 兜底告警）
-  const enhancer = JDSContent.AuctionSearchEnhancer;
+  const enhancer = global.JDSContent.AuctionSearchEnhancer;
   if (!enhancer) return;
 
   /**
@@ -15,12 +15,12 @@
    * @private
    */
   enhancer._handleApiResponse = function (data) {
-    const products = JDSUtils.extractProductsFromResponse(data);
+    const products = global.JDSUtils.extractProductsFromResponse(data);
 
     if (products.length > 0) {
       // 拦截器增量捕获到数据：清除先前的「加载失败」标记，恢复正常展示
       this.state._apiFailed = false;
-      this.state.products = JDSUtils.deduplicateProducts([
+      this.state.products = global.JDSUtils.deduplicateProducts([
         ...this.state.products,
         ...products
       ]);
@@ -34,13 +34,15 @@
    * @private
    */
   enhancer._applyFilterAndUpdate = function () {
+    // 手动/最终刷新优先：取消可能排队的增量刷新，避免同一状态渲染两次
+    if (this._filterTimer) { clearTimeout(this._filterTimer); this._filterTimer = null; }
     // 兜底：搜索时若尚无商品数据，先尝试从当前 DOM 提取，确保有结果可搜
     // 商品详情页（/auction-detail）不做当前页 DOM 兜底，避免“只搜当前页”，
     // 详情页搜索统一基于全局聚合数据 state.products，保持与列表页一致的全局搜索
     if (this.state.products.length === 0 && !this._isDetailPage()) {
-      const domProducts = JDSDom.extractProductsFromDOM();
+      const domProducts = global.JDSDom.extractProductsFromDOM();
       if (domProducts.length) {
-        this.state.products = JDSUtils.deduplicateProducts(domProducts);
+        this.state.products = global.JDSUtils.deduplicateProducts(domProducts);
         // DOM 兜底成功拿到数据：清除先前的「加载失败」标记，恢复正常展示
         this.state._apiFailed = false;
       }
@@ -50,7 +52,7 @@
     const filtered = this.state.filteredProducts;
 
     // 实时刷新工具栏匹配计数（浏览态归零）
-    JDSUI.updateResultCount(filtered.length);
+    global.JDSUI.updateResultCount(filtered.length);
 
     // 是否处于筛选态（有搜索关键词即进入搜索模式）
     const hasFilter = !!this.state.keyword;
@@ -67,21 +69,21 @@
       // 避免卡在骨架屏等待全量分页加载完成才显示，导致接口慢/失败时结果长期不显示。
       // 全量加载完成后会重新进入本函数刷新为完整命中结果。
       if (this.state.products.length > 0) {
-        JDSUI.showResults(filtered);
+        global.JDSUI.showResults(filtered);
         // 全量分页仍在进行（尚未成功聚合全部）：提示当前展示的是部分结果，
         // 后续页还在加载，避免用户误以为「已全部搜完」而漏看更多命中
         if (!this.state._allLoaded) {
-          JDSUI.setLoadingHint(true, this.state.products.length);
+          global.JDSUI.setLoadingHint(true, this.state.products.length);
         } else {
-          JDSUI.setLoadingHint(false);
+          global.JDSUI.setLoadingHint(false);
         }
       } else {
         // 无商品数据可渲染：若此前接口已彻底失败（重试耗尽且无任何数据），
         // 展示失败空态而非一直挂骨架屏；否则展示骨架屏等待后续接口恢复。
         if (this.state._apiFailed) {
-          JDSUI.showEmptyState();
+          global.JDSUI.showEmptyState();
         } else {
-          JDSUI.showLoading();
+          global.JDSUI.showLoading();
         }
       }
 
@@ -102,8 +104,26 @@
       // 隐藏面板后即天然恢复显示，无需额外 showNativeProducts，彻底规避
       // 「清除搜索后原生列表空白/不恢复」的虚拟列表卸载问题。
       this.state.searchMode = false;
-      JDSUI.hideResults();
+      global.JDSUI.hideResults();
+      // 退出搜索态：清空一次性状态，下次搜索可重新走详情页延时重试
+      this._detailRetry = false;
     }
+  };
+
+  /**
+   * 合并高频增量刷新（后台每翻一页都会产生新商品）
+   * 直接把每页都 _applyFilterAndUpdate 会在几十页时反复重建结果网格，
+   * 这里用尾随节流把连续翻页合并成一次渲染；最终状态由调用方显式刷新兜底
+   * @private
+   * @param {number} [ms] - 合并窗口（默认 180ms）
+   */
+  enhancer._scheduleFilterUpdate = function (ms) {
+    const wait = typeof ms === 'number' ? ms : 180;
+    if (this._filterTimer) return;
+    this._filterTimer = setTimeout(() => {
+      this._filterTimer = null;
+      this._applyFilterAndUpdate();
+    }, wait);
   };
 
   /**
@@ -116,8 +136,8 @@
     if (this.state.keyword) {
       const kw = this.state.keyword.toLowerCase();
       filtered = filtered.filter(p => {
-        const name = JDSUtils.getProductName(p).toLowerCase();
-        const id = String(JDSUtils.getProductId(p) || '');
+        const name = global.JDSUtils.getProductName(p).toLowerCase();
+        const id = String(global.JDSUtils.getProductId(p) || '');
         // 扩展匹配字段：名称/ID/分类名/店铺名/副标题，提升搜索召回（如搜"数码""某店铺"）
         const category = String(p.categoryName || p.catName || p.category || '').toLowerCase();
         const shop = String(p.shopName || p.storeName || p.shop || '').toLowerCase();
@@ -131,4 +151,4 @@
   };
 
   // 深度后台搜索（合并/自动加载/边搜边显）见 ./deep-search.js
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/utils/price.js v1.6.11
+// JD-Auction-Search/src/utils/price.js v1.6.15
 // 价格解析与提取：现价/原价/出价人数的多态字段兼容、分单位归一与文本解析
 // 商品基础字段（id/name/image/url）提取见 ./extract.js
 
 (function(global) {
   'use strict';
 
-  const JDSUtils = global.JDSUtils = global.JDSUtils || {};
+  global.JDSUtils = global.JDSUtils || {};
 
   // 疑似「分」单位阈值：无小数且大于该值的整数视为分，÷100 还原为元
   const CENT_THRESHOLD = 100000;
@@ -60,7 +60,7 @@
    * @param {Object} product - 商品对象
    * @returns {number}
    */
-  JDSUtils.getProductPrice = function getProductPrice(product) {
+  global.JDSUtils.getProductPrice = function getProductPrice(product) {
     if (!product || typeof product !== 'object') return 0;
     const flat = [
       product.price, product.currentPrice, product.startPrice,
@@ -93,7 +93,7 @@
    * @param {Object} product - 商品对象
    * @returns {number}
    */
-  JDSUtils.getProductOriginalPrice = function getProductOriginalPrice(product) {
+  global.JDSUtils.getProductOriginalPrice = function getProductOriginalPrice(product) {
     if (!product || typeof product !== 'object') return 0;
     // 原价(划线参考价)：京东拍拍接口对应 cappedPrice(页面 class=origin-price)；
     // 其次 maxPrice、以及常见多态字段作为兼容兜底。startPrice 起拍价不作原价。
@@ -121,7 +121,7 @@
    * @param {Object} product - 商品对象
    * @returns {number}
    */
-  JDSUtils.getProductBidCount = function getProductBidCount(product) {
+  global.JDSUtils.getProductBidCount = function getProductBidCount(product) {
     if (!product || typeof product !== 'object') return 0;
     // 出价人数：京东拍拍接口对应 recordCount(出价记录数)；其余为兼容多态兜底
     const flat = [
@@ -144,7 +144,7 @@
    * @param {string|number} raw - 原始价格文本或数值
    * @returns {number} 解析后的元单位数值，无法解析返回 0
    */
-  JDSUtils.parsePrice = function parsePrice(raw) {
+  global.JDSUtils.parsePrice = function parsePrice(raw) {
     if (typeof raw === 'number') {
       if (!isFinite(raw) || raw <= 0) return 0;
       return (Number.isInteger(raw) && raw > CENT_THRESHOLD) ? raw / 100 : raw;
@@ -165,4 +165,4 @@
     // 疑似分单位：无小数且 >100000 的整数视为「分」→ 还原为元
     return (decPart === '' && Number.isInteger(n) && n > CENT_THRESHOLD) ? n / 100 : n;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

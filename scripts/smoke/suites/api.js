@@ -1,0 +1,81 @@
+// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.15
+// 4.7：接口拦截评分、主机白名单、请求预算、桥接载荷与桥接脚本本身
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+const H = require('../harness');
+
+module.exports = async function runApiSuite(env) {
+  const { window, NS } = env;
+  const { ok, ROOT } = H;
+  const JDSApi = NS.JDSApi;
+
+  console.log('\n[4.7] API 拦截器');
+  ok('functionId 列表接口高分: ' + (JDSApi._listScore('https://api.m.jd.com?functionId=paipai.auction.list') >= 20));
+  ok('非列表接口低分: ' + (JDSApi._listScore('https://1paipai.jd.com/other') < JDSApi.LIST_SCORE_MIN));
+  ok('_isAuctionUrl 命中: ' + (JDSApi._isAuctionUrl('https://api.m.jd.com/auction/list') === true));
+  // 主机白名单放宽：列表请求常发往这些子域，拦截器必须能捕获，否则全量分页失败→结果不全
+  ok('_isAuctionUrl 命中 auction.jd.com: ' + (JDSApi._isAuctionUrl('https://auction.jd.com/auction/list') === true));
+  ok('_isAuctionUrl 命中 wq.jd.com: ' + (JDSApi._isAuctionUrl('https://wq.jd.com/auction/list') === true));
+  ok('_isAuctionUrl 命中 api.jd.com: ' + (JDSApi._isAuctionUrl('https://api.jd.com/auction/list') === true));
+  ok('_isAuctionUrl 命中 search.jd.com: ' + (JDSApi._isAuctionUrl('https://search.jd.com/paipai/list') === true));
+  ok('_isAuctionUrl 拒绝外站: ' + (JDSApi._isAuctionUrl('https://evil.com/auction') === false));
+
+  // 分页节奏与预算（P1）：默认必须有间隔与总量上限，避免 6 轴 × 200 页打爆接口
+  ok('默认分页请求间隔 > 0: ' + (JDSApi.REQUEST_INTERVAL_MS > 0));
+  ok('单次聚合请求预算上限存在: ' + (JDSApi.MAX_REQUESTS_PER_RUN === 300));
+  ok('排序维度已收敛到 3: ' + (JDSApi.MAX_SORT_AXES === 3));
+  JDSApi.REQUEST_INTERVAL_MS = 0; // 测试桩无真实网络，关闭节流加速
+
+  // 桥接链路（扩展 MAIN world 回传）：直接喂 payload，验证模板/首页捕获与搜索层回调
+  let bridgeResp = null;
+  let bridgeIgnored = null;
+  JDSApi._requestTemplate = null;
+  JDSApi._requestTemplateLocked = false;
+  JDSApi._firstPageProducts = null;
+  JDSApi._handleBridgeCapture({
+    url: 'https://api.m.jd.com/?functionId=paipai.auction.list&page=1',
+    template: { url: 'https://api.m.jd.com/?functionId=paipai.auction.list&page=1', method: 'GET', body: null, headers: {} },
+    data: { data: { list: [{ id: 9001, name: 'Bridge A' }] } }
+  }, (data) => { bridgeResp = data; });
+  ok('桥接载荷写入请求模板: ' + (!!JDSApi._requestTemplate && JDSApi._requestTemplate._score >= 20));
+  ok('桥接载荷回调给搜索层: ' + (!!bridgeResp));
+  ok('桥接首页缓存写入: ' + (!!JDSApi._firstPageProducts && JDSApi._firstPageProducts.length === 1));
+  // 非京东域 / 非列表载荷应被静默丢弃，不污染模板
+  JDSApi._candidateTemplates = null;
+  JDSApi._handleBridgeCapture({ url: 'https://evil.com/auction/list', template: {}, data: {} }, (d) => { bridgeIgnored = d; });
+  ok('桥接拒绝外站载荷: ' + (bridgeIgnored === null));
+  JDSApi._requestTemplate = null;
+  JDSApi._requestTemplateLocked = false;
+  JDSApi._firstPageProducts = null;
+
+  // 桥接脚本独立行为（扩展 MAIN world）：观测页面 fetch + 缓冲重放
+  // 背景：桥接与 content script 同在 document_start，执行先后无保证，
+  // 首屏列表请求可能先被桥接捕获而 content 尚未挂监听 → 必须支持 request-snapshot 补发。
+  {
+    const bdom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
+      url: 'https://1paipai.jd.com/auction-list', runScripts: 'outside-only'
+    });
+    const bw = bdom.window;
+    const captured = [];
+    bw.addEventListener('message', (ev) => {
+      const d = ev.data;
+      if (d && d.__jdsBridge === 1 && d.type === 'capture') captured.push(d.url);
+    });
+    bw.fetch = async () => ({ clone: () => ({ text: async () => JSON.stringify({ data: { list: [{ id: 1 }] } }) }) });
+    bw.eval(`${fs.readFileSync(path.join(ROOT, 'src/platform/bridge.js'), 'utf8')}\n//# sourceURL=src/platform/bridge.js`);
+    await bw.fetch('https://api.m.jd.com/?functionId=paipai.auction.list&page=1');
+    await new Promise((r) => setTimeout(r, 30));
+    ok('桥接观测页面 fetch 并回传捕获: ' + (captured.length >= 1));
+    const before = captured.length;
+    bw.postMessage({ __jdsBridge: 1, type: 'request-snapshot' }, bw.location.origin);
+    await new Promise((r) => setTimeout(r, 30));
+    ok('桥接快照补发可重放缓冲捕获: ' + (captured.length > before));
+    ok('桥接回传的是京东列表接口: ' + (captured[0].indexOf('paipai.auction.list') >= 0));
+    bdom.window.close();
+  }
+
+  // 还原拦截器状态，交给分页用例
+  env.ctx.origFetch = window.fetch;
+  JDSApi._candidateTemplates = null;
+};

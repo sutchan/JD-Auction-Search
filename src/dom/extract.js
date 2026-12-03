@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/dom/extract.js v1.6.11
+// JD-Auction-Search/src/dom/extract.js v1.6.15
 // DOM 提取：从真实商品卡片提取完整字段（id/name/price/image/url）
 // 价格文本回查见 ./price-text.js，原生列表显隐见 ./native-list.js
 
 (function(global) {
   'use strict';
 
-  const JDSDom = global.JDSDom = global.JDSDom || {};
+  global.JDSDom = global.JDSDom || {};
 
   // 名称长度合理区间（过短为图标/标签，过长为整卡文本污染）
   const NAME_MIN = 2;
@@ -19,7 +19,7 @@
    * @param {HTMLElement} card - 商品卡片
    * @returns {string} 未通过长度校验时返回空串
    */
-  JDSDom._extractName = function _extractName(card) {
+  global.JDSDom._extractName = function _extractName(card) {
     let nameRaw = '';
     for (const sel of this.SELECTORS.NAME) {
       const el = card.querySelector(sel);
@@ -41,7 +41,7 @@
    * @param {HTMLElement} card - 商品卡片
    * @returns {{price:number, priceText:string, originalPrice:number, bidCount:number}}
    */
-  JDSDom._extractPrices = function _extractPrices(card) {
+  global.JDSDom._extractPrices = function _extractPrices(card) {
     // 现价：优先京东精确现价元素 .p-price（页面实际显示现价），
     // 其次取其它 class 含 price 且非 origin(划线原价) 的元素，保证价格等于 span.p-price
     const pPriceEl = card.querySelector('.p-price, [class*="p-price" i]');
@@ -89,7 +89,7 @@
    * @param {HTMLElement} card - 商品卡片
    * @returns {Object|null} 非商品项返回 null
    */
-  JDSDom._buildProductFromCard = function _buildProductFromCard(card) {
+  global.JDSDom._buildProductFromCard = function _buildProductFromCard(card) {
     const nameRaw = this._extractName(card);
     if (!nameRaw) return null;
 
@@ -146,7 +146,7 @@
    * 使 API 拦截失败时的搜索兜底也能渲染真实主图/价格/链接，而非仅文本
    * @returns {Array} 商品数组
    */
-  JDSDom.extractProductsFromDOM = function extractProductsFromDOM() {
+  global.JDSDom.extractProductsFromDOM = function extractProductsFromDOM() {
     const containers = this._getProductContainers();
     const products = [];
 
@@ -171,7 +171,7 @@
    * @param {string} name - 商品名称
    * @returns {string}
    */
-  JDSDom._cardIdFallback = function _cardIdFallback(card, name) {
+  global.JDSDom._cardIdFallback = function _cardIdFallback(card, name) {
     const ds = card.getAttribute && (
       card.getAttribute('data-id') ||
       card.getAttribute('data-sku') ||
@@ -184,4 +184,4 @@
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
     return 'dom-' + (h >>> 0);
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

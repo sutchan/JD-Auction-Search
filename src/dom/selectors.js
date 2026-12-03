@@ -1,14 +1,14 @@
-// JD-Auction-Search/src/dom/selectors.js v1.6.11
+// JD-Auction-Search/src/dom/selectors.js v1.6.15
 // 京东页面 DOM 选择器集中配置：所有依赖京东结构的class匹配都在此维护，
 // 改版时只需在此一处调整，避免散落在 toolbar/filter/observer/extract 多处。
 
 (function (global) {
   'use strict';
 
-  const JDSDom = global.JDSDom = global.JDSDom || {};
+  global.JDSDom = global.JDSDom || {};
 
   // 工具栏挂载容器（优先夺宝岛页头 auction_head）
-  JDSDom.SELECTORS = {
+  global.JDSDom.SELECTORS = {
     MOUNT: [
       'div.auction_head',
       '[class*="auction_head" i]',
@@ -57,7 +57,7 @@
   };
 
   // 全局回退卡片选择器（列表容器未命中时），排除明显非商品项
-  JDSDom.FALLBACK_CARD = '[class*="item" i]' +
+  global.JDSDom.FALLBACK_CARD = '[class*="item" i]' +
     ':not([class*="nav" i]):not([class*="menu" i]):not([class*="page" i])' +
     ':not([class*="breadcrumb" i]):not([class*="tab" i]):not([class*="step" i])' +
     ':not([class*="option" i]):not([class*="cart" i]):not([class*="order" i])';
@@ -67,7 +67,7 @@
    * @param {string[]} sels
    * @returns {Element|null}
    */
-  JDSDom.queryFirst = function queryFirst(sels) {
+  global.JDSDom.queryFirst = function queryFirst(sels) {
     for (const sel of sels) {
       const el = document.querySelector(sel);
       if (el) return el;
@@ -81,7 +81,7 @@
    * @param {string[]} cardSels
    * @returns {Element[]}
    */
-  JDSDom.queryCards = function queryCards(containerSels, cardSels) {
+  global.JDSDom.queryCards = function queryCards(containerSels, cardSels) {
     for (const sel of containerSels) {
       const container = document.querySelector(sel);
       if (container) {
@@ -93,4 +93,4 @@
     }
     return [];
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

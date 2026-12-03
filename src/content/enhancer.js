@@ -1,10 +1,10 @@
-// JD-Auction-Search/src/content/enhancer.js v1.6.11
+// JD-Auction-Search/src/content/enhancer.js v1.6.15
 // 主增强器：状态、初始化、生命周期与页面类型判断
 
 (function (global) {
   'use strict';
 
-  const JDSContent = global.JDSContent = global.JDSContent || {};
+  global.JDSContent = global.JDSContent || {};
 
   const AuctionSearchEnhancer = {
     state: {
@@ -13,6 +13,19 @@
       keyword: '',
       isLoading: false,
       searchMode: false
+    },
+
+    /**
+     * 接口挂钩（可在 DOM 就绪前调用，油猴 document-start 下越早越好）
+     * 与 init 分离：挂钩只依赖 api 层，UI/观察器依赖 DOM
+     */
+    hook() {
+      if (this._hooked) return;
+      // 依赖 _handleApiResponse（由 content/search.js 注入），缺失时跳过，
+      // 避免初始化 UI 时捕获到响应却无处理函数而崩溃
+      if (typeof this._handleApiResponse !== 'function') return;
+      this._hooked = true;
+      global.JDSApi.interceptApi(this.state, (data) => this._handleApiResponse(data));
     },
 
     /**
@@ -49,34 +62,40 @@
       this._loadRetries = 0;
       this._detailRetry = false;
 
-      // 注入样式（injectStyles 内部幂等，这里置于守卫内避免重复注入）
-      JDSUtils.injectStyles('src/styles.css');
+      // 注入 Toast 样式（内联，两环境通用；幂等）
+      global.JDSUtils.injectToastStyles();
 
       // 渲染UI
-      JDSUI.renderSearchUI(this.state, {
+      global.JDSUI.renderSearchUI(this.state, {
         onInput: () => this._applyFilterAndUpdate(),
         onSearch: () => this._applyFilterAndUpdate(),
         onClear: () => this._applyFilterAndUpdate()
       });
 
-      // 拦截API
-      JDSApi.interceptApi(this.state, (data) => this._handleApiResponse(data));
+      // 接口挂钩（幂等；content.js 已在 document-start 调过一次）
+      this.hook();
 
       // 观察DOM变化
-      JDSDom.observeDOM(this.state, () => {
+      global.JDSDom.observeDOM(this.state, () => {
         // 搜索模式下原生列表已隐藏，结果由面板渲染，跳过原生显示更新
         if (this.state.searchMode) return;
         // 原生列表变化（DOM 提取价格缓存基于页面结构）需失效缓存，下次渲染重新构建
         global.JDSDom._priceTextCache = null;
-        JDSDom.updateProductDisplay(this.state);
+        global.JDSDom.updateProductDisplay(this.state);
       });
 
       // 标记全局加载中：加载完成前进入搜索态展示骨架屏（见 _autoLoadProducts）
       this.state.isLoading = true;
 
-      // 自动加载商品：延迟 2000ms 等待页面列表接口就绪后再做分页重放
-      // （页面初始脚本较慢，过早请求可能拿不到真实请求模板）
-      this._autoLoadTimer = setTimeout(() => this._autoLoadProducts(), 2000);
+      // 首屏预热：仅有真实请求模板时才做后台聚合，否则空跑一遍 120 页预算纯属浪费，
+      // 等首次搜索时由 _applyFilterAndUpdate 按需触发（用户不搜索就不发重放请求）
+      this._autoLoadTimer = setTimeout(() => {
+        if (!global.JDSApi._requestTemplate) {
+          this.state.isLoading = false;
+          return;
+        }
+        this._autoLoadProducts();
+      }, 2000);
     },
 
     /**
@@ -94,13 +113,16 @@
      */
     destroy() {
       this._inited = false;
+      this._hooked = false;
       if (this._autoLoadTimer) { clearTimeout(this._autoLoadTimer); this._autoLoadTimer = null; }
+      if (this._filterTimer) { clearTimeout(this._filterTimer); this._filterTimer = null; }
+      if (this._detailRetryTimer) { clearTimeout(this._detailRetryTimer); this._detailRetryTimer = null; }
       this._loadPromise = null;
-      JDSDom.stopObservation();
-      JDSUI.destroy();
-      JDSApi.restoreApi();
+      global.JDSDom.stopObservation();
+      global.JDSUI.destroy();
+      global.JDSApi.restoreApi();
     }
   };
 
-  JDSContent.AuctionSearchEnhancer = AuctionSearchEnhancer;
-})(window);
+  global.JDSContent.AuctionSearchEnhancer = AuctionSearchEnhancer;
+})(window.__JDS__ || (window.__JDS__ = {}));

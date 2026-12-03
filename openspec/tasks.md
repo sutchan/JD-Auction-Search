@@ -8,6 +8,37 @@ _（当前无进行中任务）_
 
 ## 已完成任务
 
+### v1.6.15
+- [x] 全量代码审查（src 41 文件 + build.js + smoke.js）：逐文件通读，确认命名空间/增量合并/价格模型/桥接只读等既有设计无问题
+- [x] 修复分页候选模板短路（`finished=true` 的首页候选阻断可分页候选），改为 `bestFinished` + 仅最优模板提前返回
+- [x] 修复排序轴预算翻倍（含默认维度共 4 维 → 收敛为 3 轴）
+- [x] 修复 `MutationObserver` 非法 `data-*` 通配过滤（懒加载 `data-src→src` 漏观察）
+- [x] 修复中文输入法组字期触发全量过滤（`isComposing` 跳过 + `compositionend` 补一次）
+- [x] 修复历史项点击双次刷新、后台翻页逐页重建网格（180ms 尾随节流）、结果面板滚动帧逐帧查询与写样式
+- [x] 修复定时器/样式残留（`destroy` 补过滤/详情重试定时器、`#jds-results-style`、导航缓存）；首屏无模板不预热
+- [x] 安全：`getProductUrl` 增加详情链接主机白名单（拒绝 `//evil.com` 跳出站）；原型历史关键词改 `textContent` 防注入
+- [x] 语义化 ID：代码补 `jds-toolbar` / `jds-search-box` / `jds-search-clear` / `jds-history-*` / `jds-empty-*` / `jds-loading-hint`，内部查询 id 优先；卡片 id 规整 + `data-jds-card-id`
+- [x] 语义化 ID：原型统一 `proto-*` 前缀并同步 JS 引用；修复 `renderHistory` 破坏性重建导致的节点游离、重复 id、重复绑定
+- [x] 拆分 `build.js`（212 行 → 33 行入口 + `scripts/build/*`四模块）与 `scripts/smoke.js`（486 行 → 35 行入口 + `scripts/smoke/{harness,static-checks,dom-env,suites/*}`）
+- [x] lint 覆盖 `scripts/**/*.js`；`bump-version.js` 扩展至 src + scripts + build.js + 两个 HTML 入口
+- [x] 测试：断言 121→125（站外链接、卡片 id、空态 id、样式随销毁移除）；`npm run verify` 全绿
+- [x] 文档同步：README / README_EN / openspec 三文档 / CHANGELOG 补 v1.6.15，版本号全量同步 1.6.15
+
+### v1.6.14
+- [x] 审查项目并评估迁移可行性：确认只有 `chrome.storage.local` / `chrome.runtime.getURL` / `chrome.i18n` 三处外部 API 绑定，其余为纯 DOM 逻辑；同时定位隔离世界导致接口拦截对页面请求无效（P0）、请求量无刹车（P1）
+- [x] 平台适配层：新增 `src/platform/adapter.js`（`kind` / `storage` / `injectCss` / `onBridgeMessage`），历史与 i18n 去掉 chrome 依赖，样式改内联注入
+- [x] 修复 P0 拦截失效：新增 `src/platform/bridge.js` 主世界旁路观测 + `postMessage` 回传（仅扩展）；油猴以 `@grant none` 直接在页面主世界包裹
+- [x] 修复 P1 请求量：`REQUEST_INTERVAL_MS=220`、`MAX_REQUESTS_PER_RUN=300`、`GLOBAL_MAX` 200→120；修 `rawFetch` 未绑定导致 Illegal invocation
+- [x] 修复 `_collectSortAxes` 丢弃默认维度（默认排序商品永不聚合），`MAX_SORT_AXES` 收敛为 3
+- [x] 命名空间收敛至 `window.__JDS__`（38 个模块 footer + 内部裸引用改 `global.X`），页面不再暴露多个全局
+- [x] 修复 `src/ui/results/styles.js` 首行混入中文说明导致整文件语法错误（结果面板样式此前从未生效）
+- [x] 重建构建流程：`build.js --target=userscript|extension|all`，生成元数据头 + 按 manifest 顺序拼接 + 校验脚本登记完整性
+- [x] 清理技术债：删除 `src/styles.css` / `src/background.js`，manifest 去掉 permissions / host_permissions / web_accessible_resources
+- [x] 测试夹具重写（jsdom `runScripts: 'outside-only'` + `window.eval`），断言 108→121，新增平台层/桥接/预算/排序轴/localStorage 覆盖
+- [x] 新增 `scripts/check-userscript.js`（构建产物 19 项断言）与 `npm run verify` 一键门禁
+- [x] 新增 `.github/workflows/ci.yml`（npm ci → lint → test → build → check → 产物上传）；`package-lock.json` 入库
+- [x] 文档同步：README / README_EN / openspec 三文档 / CHANGELOG 更新为双产物口径；版本号全量同步 v1.6.14
+
 ### v1.6.13
 - [x] 完善工作区配置：补充 `JD-Auction-Search.code-workspace`（Chrome 调试 launch、`files.associations` 关联 jsonc、`files.exclude` 增加 `smoke.out.txt`）；版本号全量同步 v1.6.13
 

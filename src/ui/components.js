@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/components.js v1.6.11
+// JD-Auction-Search/src/ui/components.js v1.6.15
 // 组件样式：仅包含 Shadow DOM 工具栏所需的 SearchBar 与响应式
 // 商品卡片 / 骨架屏 / 空状态 / 网格等组件样式已迁至 results/host.js 的 RESULTS_COMPONENT_CSS（注入浅 DOM 结果面板）
 // 由 ui/styles.js 的 _getInlineStyles 组合注入 Shadow DOM（工具栏样式由 _getInlineStyles 动态拼入）
@@ -6,13 +6,13 @@
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
 
   /**
    * 获取组件样式 CSS（不含工具栏 .jds-toolbar，该部分由 _getInlineStyles 按嵌入/浮动态动态拼入）
    * @returns {string}
    */
-  JDSUI._getComponentsCss = function _getComponentsCss() {
+  global.JDSUI._getComponentsCss = function _getComponentsCss() {
     return `
       /* Search bar */
       .jds-search {
@@ -118,4 +118,4 @@
       }
     `;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/api/paginator.js v1.6.11
+// JD-Auction-Search/src/api/paginator.js v1.6.15
 // 分页重放编排：基于候选请求模板逐页重放，聚合全部分页商品（多页面搜索的数据基础）
 // 辅助函数（URL 绝对化/分页参数识别/单页请求构建）见 ./paginator-rules.js
 
 (function(global) {
   'use strict';
 
-  const JDSApi = global.JDSApi = global.JDSApi || {};
+  global.JDSApi = global.JDSApi || {};
 
   /**
    * 分页加载全部商品（多页面搜索）— 支持分片续搜
@@ -20,10 +20,19 @@
    * @returns {Promise<{items:Array|null, finished:boolean, page:number}>} finished=true 表示已到达末页（或接口失败）；
    *   调用方据此判断是否需继续下一片深搜
    */
-  JDSApi.loadAllProducts = async function loadAllProducts(opts = {}, maxPages = 30) {
+  global.JDSApi.loadAllProducts = async function loadAllProducts(opts = {}, maxPages = 30) {
     const onPage = typeof opts === 'function' ? opts : (opts && opts.onPage);
     const deep = !(opts && opts.deep === false);
     const fromPage = (opts && opts.fromPage) || 1;
+
+    // 每次聚合会话重置请求预算（跨排序轴、跨分片共享，防止无限翻页打爆接口）；
+    // 分片续搜（fromPage > 1）不重置，否则每片都能重新领满 300 次预算
+    if (fromPage <= 1) {
+      this._reqCount = 0;
+      this._budgetHit = false;
+    } else if (this._reqCount == null) {
+      this._reqCount = 0;
+    }
 
     // 候选模板顺序：最优模板优先，其次拦截过程中缓存的候选（按分数降序）。
     // 最优模板无法分页重放（无分页参数/接口异常）时回退尝试候选，提升全量召回，
@@ -39,6 +48,7 @@
 
     let bestAll = [];
     let bestTpl = null;
+    let bestFinished = false;
     const seen = new Set();
     for (const tpl of candidates) {
       let result;
@@ -50,15 +60,19 @@
         global.JDSUtils.log('候选模板分页重放失败: ' + tpl.url, e);
         continue;
       }
-      if (result && result.items && result.items.length > bestAll.length) {
+      if (!result || !result.items) continue;
+      // 记录当前最优结果；finished 跟随「最优模板」的真实翻页状态，
+      // 不能因为某个无分页参数的候选返回首页(finished=true) 就提前结束整轮聚合
+      if (result.items.length > bestAll.length) {
         bestAll = result.items;
         bestTpl = tpl;
-        if (result.finished) return { items: bestAll, finished: true, page: fromPage };
+        bestFinished = !!result.finished;
       }
-      // 最优模板成功聚合到数据即锁定，无需继续尝试更低分候选
-      if (tpl === this._requestTemplate && result && result.items && result.items.length > 0) {
-        bestTpl = tpl;
-        break;
+      // 最优模板已聚合到数据：锁定它，不再消耗预算尝试更低分候选；
+      // 是否到末页由 finished 如实上报，调用方据此决定续搜。
+      // 注意：仅当确实拿到商品时才提前返回，否则继续尝试候选模板（候选回退的意义所在）
+      if (tpl === this._requestTemplate && result.items.length > 0) {
+        return { items: bestAll, finished: bestFinished, page: fromPage + maxPages - 1 };
       }
     }
 
@@ -67,8 +81,9 @@
       this._requestTemplate = bestTpl;
       this._lockRequestTemplate();
     }
-    // 是否已到末页：本次未翻满 maxPages（触顶即未到末页），则由调用方决定是否续搜
-    return { items: bestAll.length ? bestAll : null, finished: false, page: fromPage + maxPages - 1 };
+    // 是否已到末页：跟随最优模板的实际翻页结果；未翻满 maxPages 时 bestFinished=false，
+    // 由调用方按 page 继续下一片续搜
+    return { items: bestAll.length ? bestAll : null, finished: bestFinished, page: fromPage + maxPages - 1 };
   };
 
   /**
@@ -81,7 +96,7 @@
    * @param {number} [fromPage] - 起始页（分片续搜，默认 1）
    * @returns {Promise<{items:Array|null, finished:boolean}>} 无法分页时 items 为 null（交由调用方回退）
    */
-  JDSApi._replayTemplate = async function _replayTemplate(tpl, maxPages, onPage, seen, fromPage) {
+  global.JDSApi._replayTemplate = async function _replayTemplate(tpl, maxPages, onPage, seen, fromPage) {
     const absUrl = this._absUrl(tpl.url);
     const pageParam = this._findPageParam(absUrl, tpl);
     // 无法识别分页参数：退化为已捕获的首页数据（无首页则无法分页，返回 null）
@@ -96,11 +111,23 @@
     const start = fromPage || 1;
     // 分页重放须使用「未被拦截器包裹」的原始 fetch：否则分页请求会被自身拦截器二次捕获
     // （覆盖模板/误把分页响应当首页缓存），且拦截器 clone 响应可能拖慢/报错。
-    const rawFetch = this._origFetch || window.fetch;
+    // bind(window)：直接取出 window.fetch 引用后裸调用会丢失 this，Chrome 下抛 Illegal invocation
+    const rawFetch = (this._origFetch || window.fetch).bind(window);
     let pageSize = 0; // 以首页实际条数作为页大小基准，避免硬编码阈值误判末页
     let total = 0;
     let finished = false;
     for (let page = start; page < start + maxPages; page++) {
+      // 请求预算：跨排序轴累计，用完即停（视为末页，外层不再续搜）
+      if (this._reqCount >= this.MAX_REQUESTS_PER_RUN) {
+        this._budgetHit = true;
+        finished = true;
+        break;
+      }
+      // 请求节奏：除首个请求外每页间隔，避免高频串行请求被夺宝接口限流
+      if (this._reqCount > 0 && this.REQUEST_INTERVAL_MS > 0) {
+        await this._sleep(this.REQUEST_INTERVAL_MS);
+      }
+      this._reqCount++;
       const req = this._buildPageRequest(absUrl, tpl, pageParam, page);
       let data;
       try {
@@ -140,4 +167,14 @@
     }
     return { items: all, finished };
   };
-})(window);
+
+  /**
+   * 延时工具（请求节奏控制）
+   * @private
+   * @param {number} ms - 毫秒
+   * @returns {Promise<void>}
+   */
+  global.JDSApi._sleep = function _sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  };
+})(window.__JDS__ || (window.__JDS__ = {}));

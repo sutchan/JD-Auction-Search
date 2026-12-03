@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/tokens.js v1.6.11
+// JD-Auction-Search/src/ui/tokens.js v1.6.15
 // 设计令牌：shadcn 语义令牌（zinc 中性灰阶 + 京东红强调）
 // 与 prototype/index.html 设计系统（浅色令牌）保持一致；支持按 scope 注入：
 //   - Shadow DOM 工具栏：_getTokensCss(':host')
@@ -7,14 +7,14 @@
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
 
   /**
    * 获取设计令牌 CSS — 全部声明在给定作用域内，确保样式隔离且不泄漏到页面
    * @param {string} [scope=':host'] - 令牌声明作用域选择器
    * @returns {string}
    */
-  JDSUI._getTokensCss = function _getTokensCss(scope = ':host') {
+  global.JDSUI._getTokensCss = function _getTokensCss(scope = ':host') {
     return `
       ${scope} {
         /* ===== DESIGN TOKENS (shadcn-inspired, zinc + JD red) — 对齐 prototype 浅色令牌 ===== */
@@ -73,4 +73,4 @@
       }
     `;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

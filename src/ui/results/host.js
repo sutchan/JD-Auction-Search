@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/ui/results/host.js v1.6.11
+// JD-Auction-Search/src/ui/results/host.js v1.6.15
 // 结果面板宿主：覆盖层外壳、面板定位、显隐前置与网格容器
 // 面板样式见 ./styles.js，商品渲染见 ../products.js，骨架屏见 ../skeleton.js
 
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
 
   // 结果面板固定宽度（px），保证每行 5 个结果的稳定布局
@@ -16,7 +16,7 @@
    * 面板以 fixed 定位在嵌入工具栏下方，覆盖内容区展示跨页搜索结果
    * @private
    */
-  JDSUI._initResultsHost = function _initResultsHost() {
+  global.JDSUI._initResultsHost = function _initResultsHost() {
     if (this.resultsHost) return;
     const host = document.createElement('div');
     host.id = 'jds-results-host';
@@ -37,6 +37,11 @@
     panel.className = 'jds-results-panel';
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-label', getMessage('a11yResultsPanel'));
+    // 结果面板固定宽度并居中（由 CSS width/max-width + left:50%/translateX 控制），
+    // 不随原生列表宽度变化，保证每行 5 个结果的稳定布局。宽度是常量，只在初始化时写一次，
+    // 滚动帧内只更新 top，避免每帧写样式触发额外重排
+    panel.style.maxWidth = PANEL_WIDTH + 'px';
+    panel.style.width = PANEL_WIDTH + 'px';
     host.appendChild(panel);
 
     this._positionResultsPanel();
@@ -44,12 +49,24 @@
   };
 
   /**
+   * 获取京东原生导航栏（缓存结果，元素失效后重查）
+   * 面板定位在滚动帧内执行，不能每帧跑一次 document.querySelector
+   * @private
+   * @returns {HTMLElement|null}
+   */
+  global.JDSUI._getAuctionNav = function _getAuctionNav() {
+    if (this._navEl && this._navEl.isConnected) return this._navEl;
+    this._navEl = document.querySelector('#auction_nav, [class*="auction_nav" i], [class*="auction-nav" i]');
+    return this._navEl;
+  };
+
+  /**
    * 根据嵌入工具栏底部位置定位结果面板顶部
    * @private
    */
-  JDSUI._positionResultsPanel = function _positionResultsPanel() {
+  global.JDSUI._positionResultsPanel = function _positionResultsPanel() {
     if (!this.resultsRoot) return;
-    const panel = this.resultsRoot.querySelector('.jds-results-panel');
+    const panel = this.resultsRoot.querySelector('#jds-results-panel');
     if (!panel) return;
     const wrapper = document.getElementById('jds-search-wrapper');
     let top = 0;
@@ -59,17 +76,12 @@
     }
     // 避免遮挡页面原生导航 auction_nav：若其位于工具栏之下，面板顶部下移到导航底部，
     // 保证导航始终可见可点击（否则 fixed 覆盖层会盖住整页导航）
-    const navEl = document.querySelector('#auction_nav, [class*="auction_nav" i], [class*="auction-nav" i]');
+    const navEl = this._getAuctionNav();
     if (navEl) {
       const navRect = navEl.getBoundingClientRect();
       if (navRect.bottom > top) top = Math.round(navRect.bottom);
     }
     panel.style.top = top + 'px';
-
-    // 结果面板固定宽度并居中（由 CSS width/max-width + left:50%/translateX 控制），
-    // 不随原生列表宽度变化，保证每行 5 个结果的稳定布局
-    panel.style.maxWidth = PANEL_WIDTH + 'px';
-    panel.style.width = PANEL_WIDTH + 'px';
   };
 
   /**
@@ -78,7 +90,7 @@
    * 避免每个滚动事件都执行 getBoundingClientRect 造成强制同步布局抖动
    * @private
    */
-  JDSUI._bindResultsPosition = function _bindResultsPosition() {
+  global.JDSUI._bindResultsPosition = function _bindResultsPosition() {
     if (this._positionBound) return;
     this._positionBound = true;
     let rafId = 0;
@@ -99,7 +111,7 @@
    * 解绑面板定位监听（destroy 时调用，避免 window 监听泄漏）
    * @private
    */
-  JDSUI._unbindResultsPosition = function _unbindResultsPosition() {
+  global.JDSUI._unbindResultsPosition = function _unbindResultsPosition() {
     if (!this._positionBound) return;
     const update = this._positionHandler;
     if (update) {
@@ -116,9 +128,10 @@
    * 初始化结果面板宿主并使其可见（showResults/showLoading 的公共前置逻辑）
    * @private
    */
-  JDSUI._revealPanel = function _revealPanel() {
+  global.JDSUI._revealPanel = function _revealPanel() {
     this._initResultsHost();
-    const panel = this.resultsRoot.querySelector('.jds-results-panel');
+    const panel = this.resultsRoot && this.resultsRoot.querySelector('#jds-results-panel');
+    if (!panel) return;
     panel.classList.add('is-visible');
     this._positionResultsPanel();
   };
@@ -130,7 +143,7 @@
    * @param {HTMLElement} panel - 结果面板容器
    * @returns {HTMLElement}
    */
-  JDSUI._createGrid = function _createGrid(panel) {
+  global.JDSUI._createGrid = function _createGrid(panel) {
     const grid = document.createElement('div');
     grid.id = 'jds-product-grid';
     grid.className = 'jds-product-grid';
@@ -139,4 +152,4 @@
     panel.appendChild(grid);
     return grid;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

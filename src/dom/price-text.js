@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/dom/price-text.js v1.6.11
+// JD-Auction-Search/src/dom/price-text.js v1.6.15
 // 原生卡片价格文本回查：按商品名从页面 .p-price 取实际显示价（带缓存）
 // 商品字段提取见 ./extract.js
 
 (function(global) {
   'use strict';
 
-  const JDSDom = global.JDSDom = global.JDSDom || {};
+  global.JDSDom = global.JDSDom || {};
 
   /**
    * 从单张原生卡片提取商品名（按 SELECTORS.NAME 优先级）
@@ -13,7 +13,7 @@
    * @param {HTMLElement} card - 原生商品卡片
    * @returns {string}
    */
-  JDSDom._cardName = function _cardName(card) {
+  global.JDSDom._cardName = function _cardName(card) {
     for (const sel of this.SELECTORS.NAME) {
       const el = card.querySelector(sel);
       const t = el ? (el.textContent || '').trim() : '';
@@ -28,7 +28,7 @@
    * @param {HTMLElement} card - 原生商品卡片
    * @returns {string} 如 "¥1,288.00"，无则空串
    */
-  JDSDom._cardPriceText = function _cardPriceText(card) {
+  global.JDSDom._cardPriceText = function _cardPriceText(card) {
     const pEl = card.querySelector('.p-price, [class*="p-price" i]');
     const priceEl = pEl || (Array.from(card.querySelectorAll(this.SELECTORS.PRICE))
       .find(e => !/origin/i.test(e.className))) || null;
@@ -47,7 +47,7 @@
    * @param {string} name - 商品名称
    * @returns {string|null} 如 "¥1,288.00"，无匹配返回 null
    */
-  JDSDom.getProductPriceText = function getProductPriceText(name) {
+  global.JDSDom.getProductPriceText = function getProductPriceText(name) {
     if (!name || typeof name !== 'string') return null;
     const target = name.trim();
     if (target.length < 2) return null;
@@ -91,4 +91,4 @@
     }
     return null;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

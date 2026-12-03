@@ -1,11 +1,11 @@
-清理根目录下的冗余/重复/无效/临时文件，让根目录保持整洁。// JD-Auction-Search/src/ui/results/styles.js v1.6.10
+// JD-Auction-Search/src/ui/results/styles.js v1.6.15
 // 结果面板样式：覆盖层外壳 CSS 与浅 DOM 组件 CSS（骨架屏/空状态/商品卡/网格）
 // 面板宿主与定位逻辑见 ./host.js
 
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
 
   // 结果面板宿主（真实 DOM，非 Shadow）的覆盖层外壳样式
   const RESULTS_HOST_CSS = `
@@ -184,9 +184,9 @@
    * @private
    * @returns {string}
    */
-  JDSUI._getResultsCss = function _getResultsCss() {
+  global.JDSUI._getResultsCss = function _getResultsCss() {
     return RESULTS_HOST_CSS + '\n' +
       this._getTokensCss('#jds-results-host') + '\n' +
       RESULTS_COMPONENT_CSS;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

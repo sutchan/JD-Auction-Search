@@ -1,18 +1,18 @@
-// JD-Auction-Search/src/api/template.js v1.6.11
+// JD-Auction-Search/src/api/template.js v1.6.15
 // 列表请求模板管理：URL 打分选优、模板捕获/锁定、首页数据缓存与拍卖 URL 判定
 // 网络拦截见 ./interceptor.js，分页重放见 ./paginator.js
 
 (function(global) {
   'use strict';
 
-  const JDSApi = global.JDSApi = global.JDSApi || {};
+  global.JDSApi = global.JDSApi || {};
 
   // 判定为「列表接口」的最低分数：低于该分数的响应不做商品提取，
   // 避免路径恰含 auction 的非列表接口（订单/促销等）被误当商品响应解析
-  JDSApi.LIST_SCORE_MIN = 6;
+  global.JDSApi.LIST_SCORE_MIN = 6;
   // 候选模板上限：拦截过程中按分数缓存若干「像列表接口」的请求，
   // 当最优模板无法分页重放时，依次回退尝试，提升全量聚合召回
-  JDSApi.MAX_CANDIDATE_TPL = 5;
+  global.JDSApi.MAX_CANDIDATE_TPL = 5;
 
   /**
    * 给请求 URL 打分，越像"列表接口"分数越高，用于挑出最佳模板
@@ -21,7 +21,7 @@
    * @param {string} url - 请求 URL
    * @returns {number} 分数，0 表示完全不像列表接口
    */
-  JDSApi._listScore = function _listScore(url) {
+  global.JDSApi._listScore = function _listScore(url) {
     if (!url || typeof url !== 'string') return 0;
     const u = url.toLowerCase();
     let s = 0;
@@ -41,7 +41,7 @@
    * @param {string} url - 请求 URL
    * @returns {boolean}
    */
-  JDSApi._isListResponse = function _isListResponse(url) {
+  global.JDSApi._isListResponse = function _isListResponse(url) {
     return this._listScore(url) >= this.LIST_SCORE_MIN;
   };
 
@@ -52,7 +52,7 @@
    * @param {string} url - 请求 URL
    * @param {Object} [options] - 请求配置（method/body/headers）
    */
-  JDSApi._captureRequestTemplate = function _captureRequestTemplate(url, options) {
+  global.JDSApi._captureRequestTemplate = function _captureRequestTemplate(url, options) {
     if (!url || typeof url !== 'string') return;
     const score = this._listScore(url);
     if (score === 0) return;
@@ -77,7 +77,7 @@
    * @private
    * @param {Object} tpl - 请求模板
    */
-  JDSApi._pushCandidateTemplate = function _pushCandidateTemplate(tpl) {
+  global.JDSApi._pushCandidateTemplate = function _pushCandidateTemplate(tpl) {
     if (!this._candidateTemplates) this._candidateTemplates = [];
     const exists = this._candidateTemplates.some(t => t.url === tpl.url && t._score === tpl._score);
     if (exists) return;
@@ -92,7 +92,7 @@
    * 锁定当前列表模板（在 loadAllProducts 首次成功聚合后调用）
    * @private
    */
-  JDSApi._lockRequestTemplate = function _lockRequestTemplate() {
+  global.JDSApi._lockRequestTemplate = function _lockRequestTemplate() {
     this._requestTemplateLocked = true;
   };
 
@@ -103,7 +103,7 @@
    * @param {string} url - 请求 URL
    * @param {Object} data - 响应数据
    */
-  JDSApi._captureFirstPage = function _captureFirstPage(url, data) {
+  global.JDSApi._captureFirstPage = function _captureFirstPage(url, data) {
     if (!data || !this._isListResponse(url)) return;
     if (this._firstPageProducts && this._firstPageProducts.length) return;
     const products = global.JDSUtils.extractProductsFromResponse(data);
@@ -120,7 +120,7 @@
    * @param {string} url - 请求 URL
    * @returns {boolean}
    */
-  JDSApi._isAuctionUrl = function _isAuctionUrl(url) {
+  global.JDSApi._isAuctionUrl = function _isAuctionUrl(url) {
     if (!url || typeof url !== 'string') return false;
     const lower = url.toLowerCase();
     // 主机：仅京东域（*.jd.com），排除明显第三方（如 ali/alimama/bdimg 等广告/统计站）
@@ -131,4 +131,4 @@
                    lower.includes('paipai');
     return hostOk && pathOk;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

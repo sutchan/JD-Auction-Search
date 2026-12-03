@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/products.js v1.6.11
+// JD-Auction-Search/src/ui/products.js v1.6.15
 // 商品渲染：统一使用扩展自带的内联样式卡片（图片+标题+价格），彻底摆脱对京东原生 DOM/CSS 的依赖，
 // 保证跨页搜索结果在任意京东页面都稳定可见。
 // 价格区渲染见 ./price-render.js，面板生命周期见 ./results.js，骨架屏见 ./skeleton.js
@@ -6,7 +6,7 @@
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
 
   // 首屏渲染条数：超出部分由「加载更多」按需追加，
@@ -24,7 +24,7 @@
    * 避免京东页面 CSS 导致克隆卡片在结果面板中不可见（显示空白）。
    * @param {Array} products - 商品数组
    */
-  JDSUI.renderProducts = function renderProducts(products) {
+  global.JDSUI.renderProducts = function renderProducts(products) {
     const panel = this.resultsRoot && this.resultsRoot.querySelector('.jds-results-panel');
     if (!panel) return;
     this.gridElement = null;
@@ -50,7 +50,7 @@
    * @param {HTMLElement} grid - 网格容器
    * @param {Array} products - 完整商品数组
    */
-  JDSUI._appendPage = function _appendPage(grid, products) {
+  global.JDSUI._appendPage = function _appendPage(grid, products) {
     const start = (this._renderPage - 1) * PAGE_SIZE;
     const slice = products.slice(start, start + PAGE_SIZE);
 
@@ -89,7 +89,7 @@
    * @param {string} name - 商品名称（作为 alt）
    * @returns {HTMLElement}
    */
-  JDSUI._buildCardImage = function _buildCardImage(image, name) {
+  global.JDSUI._buildCardImage = function _buildCardImage(image, name) {
     const imgWrap = document.createElement('div');
     imgWrap.className = 'jds-product-img';
     if (!image) {
@@ -115,7 +115,7 @@
    * @param {Object} p - 商品对象
    * @returns {HTMLElement}
    */
-  JDSUI._buildOwnCard = function _buildOwnCard(p) {
+  global.JDSUI._buildOwnCard = function _buildOwnCard(p) {
     const U = global.JDSUtils;
     // 注：标题经 textContent 赋值（不会被解析为 HTML，本身防 XSS），无需 escapeHtml，
     // 否则已转义的 &amp;/&lt; 会被原样显示成乱码
@@ -126,8 +126,13 @@
     const card = document.createElement('a');
     card.className = 'jds-product-card';
     // 语义化 id：优先用商品 id；无 id 时用稳定自增序号（避免用标题 encodeURIComponent 产生非法/重复 id）
+    // 商品 id 可能含空格/点号等，id 属性要求合法标识符，统一规整为 [A-Za-z0-9_-]，原值保留在 data 属性便于排查
     const cardId = (p && (p.id != null ? p.id : p.productId));
-    card.id = 'jds-card-' + (cardId != null ? String(cardId) : 'n' + (JDSUI._cardSeq = (JDSUI._cardSeq || 0) + 1));
+    const rawId = cardId != null
+      ? String(cardId)
+      : 'n' + (global.JDSUI._cardSeq = (global.JDSUI._cardSeq || 0) + 1);
+    card.id = 'jds-card-' + rawId.replace(/[^A-Za-z0-9_-]/g, '_');
+    card.setAttribute('data-jds-card-id', rawId);
 
     // 安全：仅在有合法 http(s) 链接时设置 href；无链接时不写 javascript: 伪协议
     // （MV3 CSP 与安全审计均不建议），改为可聚焦的 button 语义
@@ -157,4 +162,4 @@
     card.appendChild(body);
     return card;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

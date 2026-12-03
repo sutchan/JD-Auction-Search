@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/countdown.js v1.6.11
+// JD-Auction-Search/src/ui/countdown.js v1.6.15
 // 客户端拍卖倒计时：解析京东时间文案（距结束 HH:MM:SS / N天HH:MM:SS），
 // 以单例 setInterval 每秒驱动所有结果面板内已注册的倒计时元素递减，实现「跳动」。
 // 时间行渲染见 ./price-render.js
@@ -6,14 +6,14 @@
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
 
   // 活跃倒计时元素集合与单例计时器：批量驱动，避免每卡各自 setInterval 造成大量定时器
   let _els = [];
   let _timer = null;
   // 倒计时元素自增序号：为每个 .p-time 生成唯一语义化 id（jds-countdown-N），避免重复 id 冲突
   let _seq = 0;
-  JDSUI._countdownSeq = function _countdownSeq() {
+  global.JDSUI._countdownSeq = function _countdownSeq() {
     return ++_seq;
   };
 
@@ -23,7 +23,7 @@
    * @param {string} text
    * @returns {number|null}
    */
-  JDSUI.Countdown = {
+  global.JDSUI.Countdown = {
     parseRemainSeconds: function parseRemainSeconds(text) {
       if (!text) return null;
       const dayM = /(\d+)\s*天/.exec(text);
@@ -122,7 +122,7 @@
   };
 
   // 兼容既有调用点（renderProducts / destroy 中 this.clearCountdowns()）
-  JDSUI.clearCountdowns = function clearCountdowns() {
-    JDSUI.Countdown.clear();
+  global.JDSUI.clearCountdowns = function clearCountdowns() {
+    global.JDSUI.Countdown.clear();
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Lint · Test · Build · Verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # 锁文件入库 → 用 npm ci 保证可复现（不要回退成 npm install）
+      - name: Install
+        run: npm ci
+
+      - name: Version consistency
+        run: npm run version:sync
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Smoke tests (jsdom)
+        run: npm test
+
+      - name: Build (userscript + extension)
+        run: npm run build:all
+
+      - name: Verify userscript artifact
+        run: npm run check:userscript
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jd-auction-search-build
+          path: |
+            releases/jd-auction-search.user.js
+            releases/jd-auction-search-v*.zip
+          if-no-files-found: error
+          retention-days: 14

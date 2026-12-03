@@ -1,9 +1,76 @@
 # Changelog
 
-## v1.6.14 (docs: 新增项目介绍页)
-- 新增 `index.html`：项目介绍着陆页（深/浅色主题、响应式、引用 docs/banner.png 与 screenshots 真实截图，承接 README 内容）
-- README 导航栏补充「项目主页」链接
-- 版本号全量同步至 v1.6.14
+## v1.6.15 (fix: 全量代码审查 + 语义化 ID + 模块拆分)
+
+### 修复（功能与稳定性）
+- **候选模板遍历短路**：`paginator.loadAllProducts` 在任一候选返回 `finished=true` 就提前 `return`，而「无分页参数」的候选只给首页数据也标 `finished` → 最优模板缺失时后续可分页候选永不尝试（表现为仍只能搜当前页）。改为维护 `bestFinished`，仅当命中最优模板且拿到数据才提前返回
+- **排序轴预算翻倍**：`_collectSortAxes` 实际跑「1 默认 + 3 排序」共 4 维，与「最多 3 轴」不符 → 收敛为含默认维度共 3 轴
+- **`MutationObserver` 非法 `attributeFilter`**：`data-*` 不支持通配，懒加载图片 `data-src→src` 反而漏观察 → 改为 `['class','style','src','href']`
+- **中文输入法打字触发全量过滤**：`input` 事件未判 `e.isComposing`，拼音每个字母都进防抖队列 → 组字期跳过，`compositionend` 补一次最终过滤
+- **历史项点击重复刷新**：同时调用 `onInput()` 与 `onSearch()`，同一次点击走两遍全量过滤+重渲染 → 优先 `onSearch`
+- **结果面板滚动逐帧查询与写样式**：滚动帧内每帧 `querySelector('#auction_nav…')` 并重复写 `width/maxWidth` → 新增 `_getAuctionNav()` 缓存（`isConnected` 失效后重查），宽度只在初始化写一次，帧内只更新 `top`
+- **定时器/样式残留**：`destroy` 只清预热定时器 → 补齐过滤节流、详情重试定时器、`#jds-results-style`、导航缓存；详情页 1.5s 重试回调先判 `_inited`
+- **首屏盲目预热**：`init` 后 2s 无条件触发全量加载（最多 120 页 / 300 请求）→ 改为无请求模板时不预热，等首次搜索按需触发
+
+### 修复（安全）
+- **商品详情链接主机白名单**：`getProductUrl` 原仅用 `SAFE_URL_RE`（放行 `//`），接口若返回 `//evil.com` 会把卡片 href 指向站外 → 新增 `isSafeDetailUrl()`，要求 `http(s)` 且 host 为 `*.jd.com` 或同源
+- **原型历史关键词注入**：`prototype` 的历史列表用 `innerHTML` 拼接 `localStorage` 里的关键词 → 改为 `textContent` 构建节点
+
+### 语义化 ID
+- 运行代码补齐并统一 `jds-<区域>-<角色>`：`jds-toolbar`、`jds-search-box`、`jds-search-clear`、`jds-history-head/title/list/empty/clear`、`jds-empty-title/desc/action`、`jds-loading-hint`；内部查询由类名改为 id 优先（类名只服务样式）
+- 商品卡 id 规整为合法标识符（`jds-card-<id>`，非法字符转 `_`），原始 id 保留在 `data-jds-card-id`；重复节点（价格行等）改用 `data-jds-role`
+- 原型统一 `proto-` 前缀（`proto-toolbar` / `proto-search-*` / `proto-history-*` / `proto-product-grid` / `proto-card-<id>` / `proto-toast-stack` 等），修复 `renderHistory()` 重写 `historyEl.innerHTML` 导致 `#proto-history-list` 引用游离、`#proto-history-clear` 重复 id、清空按钮重复绑定的原型 bug
+
+### 重构
+- `build.js`（212 行）拆为 `scripts/build/{config,fs-utils,userscript,extension}.js` + 33 行入口
+- `scripts/smoke.js`（486 行）拆为 `scripts/smoke/{harness,static-checks,dom-env}.js` + `suites/{core,api,pagination,ui}.js`，入口 35 行
+- lint 覆盖范围扩至 `scripts/**/*.js`；`bump-version.js` 覆盖 src + scripts + build.js + 两个 HTML 入口
+- 所有源码/脚本单文件均 ≤ 200 行（`npm test` 静态检查）
+
+### 测试
+- 断言 121→125：新增「拒绝站外详情链接」「卡片 id 语义化且合法」「空态带语义化 id」「结果面板样式随销毁移除」
+- `npm run verify` 全绿：lint 0 error 0 warning、125/0、`build:all`、`check:userscript` 19/0
+
+## v1.6.14 (feat: 迁移为油猴脚本 + 修复拦截失效与请求失控)
+
+### 迁移（新增油猴产物，扩展形态保留）
+- 新增 `src/platform/adapter.js` 平台适配层：`kind`（`extension` / `userscript`）、`storage.get/set/remove`、`injectCss`、`onBridgeMessage`；其余模块一律经 `window.__JDS__.JDSPlatform` 取能力，环境差异只此一处
+- `build.js` 重写，支持 `--target=userscript|extension|all`（默认 userscript）：
+  - 油猴：生成 `// ==UserScript==` 元数据头（`@match *://1paipai.jd.com/*`、`@run-at document-start`、`@noframes`、`@grant none`、`@updateURL`/`@downloadURL` 指向 `main` 分支）→ 按 `manifest.content_scripts[0].js` 顺序拼接 → IIFE 包裹 → `releases/jd-auction-search.user.js`
+  - 扩展：`releases/jd-auction-search-v<ver>.zip`
+  - 构建时校验「src 下每个 js 都已登记 manifest」，漏登记直接失败
+- `@grant none` 使脚本运行在页面主世界：可直接包裹页面自身的 `fetch` / `XMLHttpRequest`，捕获的模板即真实请求模板
+
+### 修复
+- **P0 隔离世界导致拦截失效**：MV3 content script 改写的只是自己的包装副本，页面请求不经过它，`_requestTemplate` 长期为空、跨页聚合形同虚设 → 新增 `src/platform/bridge.js`，在主世界（`world: "MAIN"` + `document_start`）旁路观测响应并 `postMessage` 回传 `{ url, template, data }`；content 侧 `_handleBridgeCapture` 再做 `_isAuctionUrl` / `_isListResponse` 二次校验。桥接只读，不改写页面响应
+- **桥接时序竞态**：桥接与 content script 同在 `document_start`，执行先后无保证，首屏列表请求可能先被捕获而 content 还没挂监听 → 桥接缓存最近 3 条捕获，content 就绪后发 `request-snapshot` 触发补发（`JDSPlatform.requestBridgeSnapshot()`）；扩展第一个 content_scripts 的 `run_at` 由 `document_idle` 提前到 `document_start`
+- **桥接消息被判丢**：`event.source !== window` 在隔离世界恒成立（跨 realm 代理不是同一引用），会丢弃全部桥接消息 → 两侧改为只校验 `event.origin` + `__jdsBridge` 标记，载荷另由 interceptor 按域名与响应结构二次校验
+- **默认排序商品永不聚合**：`paginator-deep._collectSortAxes` 识别到 sort 参数时直接 `return axes.slice(...)`，丢掉默认维度（`null`）→ 改为 `[null].concat(axes.slice(0, MAX_SORT_AXES || 3))`，并把 `MAX_SORT_AXES` 从 6 收敛到 3
+- **P1 请求无刹车**：重放请求改为串行 + 固定间隔 `REQUEST_INTERVAL_MS = 220`，单次搜索预算 `MAX_REQUESTS_PER_RUN = 300`，触顶即停并提示；全局页数上限 200→120（`deep-search.GLOBAL_MAX`）
+- **`rawFetch` Illegal invocation**：脱离 window 上下文调用导致部分浏览器报错 → `rawFetch.bind(window)`
+- **既有语法污染**：`src/ui/results/styles.js` 首行混入中文说明文字，整文件非法 JS（`Invalid or unexpected token`），结果面板样式从未生效 → 清理为标准文件头
+- **命名空间**：38 个模块 IIFE footer 统一为 `(function (global) {...})(window.__JDS__ || (window.__JDS__ = {}))`，模块内裸引用改走 `global.X`，页面只暴露一个全局；`api` / `ui` / `dom` 等不再互相污染
+
+### 变更
+- 历史持久化由 `chrome.storage.local` 改为 `JDSPlatform.storage`（`localStorage`，key `jds_search_history`，JSON 字符串，同步读写）；回退内存存储
+- i18n 去掉 `chrome.i18n` 优先逻辑，仅内置 zh-CN / en 字典，按 `navigator.language` 选择
+- 样式注入改为内联 `<style>`（`JDSUtils.injectToastStyles()` / `JDSPlatform.injectCss`），删除 `src/styles.css`；删除空壳 `src/background.js`
+- `manifest.json` 去掉 `permissions` / `host_permissions` / `web_accessible_resources` / `background`；新增第二个 content_scripts 挂 `platform/bridge.js`（`world: "MAIN"`、`document_start`）；`minimum_chrome_version: "111"`
+- `content.js` 改为「document-start 先 `enhancer.hook()`，`DOMContentLoaded` 再 `init()`」，只暴露 `window.__JDS__.public`
+- 恢复误删的 `_locales/en/messages.json`（仅商店展示用，运行时不再依赖）
+
+### 工程与测试
+- 测试夹具从 `vm.createContext` 改为 jsdom `runScripts: 'outside-only'` + `window.eval`（与油猴页面上下文一致，也修掉跨 context 导致的 `EventTarget` 报错）；断言 108→121，新增平台层 / 桥接链路 / 请求预算 / 排序轴 / localStorage 持久化
+- 新增 `scripts/check-userscript.js` + `npm run check:userscript`：把构建出的 `.user.js` 当真脚本在 jsdom 里执行，断言 19 项（元数据、无 chrome.* 调用、单命名空间、平台识别、拦截挂钩、fetch 已包裹、工具栏挂载、中文文案、DOM 兜底）
+- 新增 `npm run verify`（lint → test → build → check）与 `.github/workflows/ci.yml`（npm ci → lint → test → build → check → 产物上传）
+- `package-lock.json` 入库（移除 `.gitignore` 忽略行），CI 用 `npm ci`
+- 删除 `src/ui/toolbar/events.js` 文件头中被插入的版本号残片（`ev1.6.9ents.js`）
+
+### 文档
+- README / README_EN 改为双产物口径：油猴优先安装、扩展 111+、原理图区分两种运行形态、FAQ 增加预算上限与更新方式、贡献章节改为 `npm run verify`
+- openspec 三文档同步：spec 目录树 / 数据流 / 功能表 / 技术约定 / 版本历史，tasks 补 v1.6.14 任务，check_list 重写为双产物验收
+- 新增 `index.html` 项目介绍页（深/浅色主题、响应式，承接 README 内容），README 导航补「项目主页」
+- 版本号全量同步至 v1.6.14（package / manifest / metadata / 41 个 src 文件头）
 
 ## v1.6.13 (chore: 完善工作区配置)
 - 补充 `JD-Auction-Search.code-workspace`：`launch` 扩展调试配置（Chrome 加载已解压的 src/）、`files.associations` 将 `.code-workspace` 关联为 jsonc、`files.exclude` 增加 `smoke.out.txt`

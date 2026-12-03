@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/ui/styles.js v1.6.11
+// JD-Auction-Search/src/ui/styles.js v1.6.15
 // 内联样式聚合：组合 设计令牌(_getTokensCss) + 工具栏(动态) + 组件样式(_getComponentsCss)
 // 全部注入 Shadow DOM（:host）确保样式隔离
 
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
 
   /**
    * 获取内联样式 — shadcn 语义令牌 + 组件样式，全部注入 Shadow DOM
@@ -15,7 +15,7 @@
    * @param {boolean} inline - 是否内联在 auction_head_right 左侧（true 时不占满整行）
    * @returns {string}
    */
-  JDSUI._getInlineStyles = function _getInlineStyles(embedded, inline = false) {
+  global.JDSUI._getInlineStyles = function _getInlineStyles(embedded, inline = false) {
     // 工具栏布局：嵌入 auction_head 时为静态内联卡片（去浮动/去底栏/去重影）；
     // 回退浮动条时恢复 fixed + 底部分隔 + 阴影，保持与原行为一致
     const toolbarCss = embedded ? `
@@ -57,4 +57,4 @@
       toolbarCss + '\n' +
       this._getComponentsCss();
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

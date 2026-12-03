@@ -1,11 +1,11 @@
-// JD-Auction-Search/src/ui/toolbar/history-item.js v1.6.11
+// JD-Auction-Search/src/ui/toolbar/history-item.js v1.6.15
 // 搜索历史单条项构建：文本 + 删除按钮 + 交互事件
 // 历史列表渲染/显隐与持久化见 ./history.js
 
 (function(global) {
   'use strict';
 
-  const JDSUI = global.JDSUI = global.JDSUI || {};
+  global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
 
   /**
@@ -13,7 +13,7 @@
    * @private
    * @returns {HTMLElement}
    */
-  JDSUI._buildHistoryItem = function _buildHistoryItem(kw, i, listEl, emptyEl, input) {
+  global.JDSUI._buildHistoryItem = function _buildHistoryItem(kw, i, listEl, emptyEl, input) {
     const li = document.createElement('li');
     li.className = 'jds-history-item';
     li.setAttribute('role', 'option');
@@ -48,12 +48,11 @@
       if (ctx.clearBtn) ctx.clearBtn.classList.add('is-visible');
       if (ctx.state) ctx.state.keyword = kw;
       this._hideHistory();
-      // 触发外层搜索（已在历史中，无需重复记录）；同步刷新过滤/计数
-      if (ctx.handlers) {
-        if (ctx.handlers.onInput) ctx.handlers.onInput();
-        ctx.handlers.onSearch();
-      }
+      // 触发外层搜索（已在历史中，无需重复记录）；只调 onSearch，
+      // 不再叠加 onInput —— 二者都会走 _applyFilterAndUpdate，重复调用属无谓重渲染
+      if (ctx.handlers && ctx.handlers.onSearch) ctx.handlers.onSearch();
+      else if (ctx.handlers && ctx.handlers.onInput) ctx.handlers.onInput();
     });
     return li;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

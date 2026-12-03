@@ -1,12 +1,12 @@
-// JD-Auction-Search/src/content/deep-search.js v1.6.11
+// JD-Auction-Search/src/content/deep-search.js v1.6.15
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
 (function (global) {
   'use strict';
 
-  const JDSContent = global.JDSContent = global.JDSContent || {};
-  const enhancer = JDSContent.AuctionSearchEnhancer;
+  global.JDSContent = global.JDSContent || {};
+  const enhancer = global.JDSContent.AuctionSearchEnhancer;
   if (!enhancer) return;
 
   /**
@@ -16,7 +16,7 @@
    */
   enhancer._mergeProducts = function (products) {
     if (!products || !products.length) return;
-    this.state.products = JDSUtils.deduplicateProducts([
+    this.state.products = global.JDSUtils.deduplicateProducts([
       ...this.state.products,
       ...products
     ]);
@@ -36,25 +36,27 @@
     this.state.isLoading = true;
     this.state._loadingAll = true;
     const pageProgress = (prog) => {
-      // 本页新商品增量合并到全局数据，并即时刷新结果面板（当前搜索结果持续显示、数量增长）
+      // 本页新商品增量合并到全局数据，并按节流合并刷新（几十页连翻时避免每页重建整张网格）
       if (prog.items && prog.items.length) this._mergeProducts(prog.items);
       if (this.state.searchMode) {
-        this._applyFilterAndUpdate();
+        this._scheduleFilterUpdate();
       } else {
-        // 浏览态：更新工具栏计数（无需重渲染结果面板）
-        JDSUI.updateResultCount(this.state.products.length);
+        // 浏览态：只更新工具栏计数，无需重渲染结果面板
+        global.JDSUI.updateResultCount(this.state.products.length);
       }
     };
     try {
       // 分片续搜：每片最多 CHUNK 页；一片翻满未到末页则继续下一片，直到末页或全局上限
       const CHUNK = 20;        // 单片最大翻页次数（减少单次循环占用）
-      const GLOBAL_MAX = 200;  // 全局续搜上限（防止接口无末页标记时无限续搜）
+      // 全局续搜上限（防止接口无末页标记时无限续搜）；实际还受 api/index.js 的
+      // MAX_REQUESTS_PER_RUN（跨排序轴累计 300 次）约束，二者取先到者
+      const GLOBAL_MAX = 120;
       let fromPage = 1;
       let finished = false;
       let items = null;
       while (!finished && fromPage <= GLOBAL_MAX) {
         // 优先用页面真实请求做分页重放（多页面搜索的数据基础）
-        const res = await JDSApi.loadAllProducts({ deep: true, fromPage, onPage: pageProgress }, CHUNK);
+        const res = await global.JDSApi.loadAllProducts({ deep: true, fromPage, onPage: pageProgress }, CHUNK);
         items = res.items;
         finished = res.finished;
         fromPage = res.page + 1;
@@ -67,12 +69,12 @@
       if (items && items.length > 0) {
         // 接口成功聚合到数据：清除先前的「加载失败」标记，恢复正常展示
         this.state._apiFailed = false;
-        this.state.products = JDSUtils.deduplicateProducts(items);
+        this.state.products = global.JDSUtils.deduplicateProducts(items);
         // 真正到达末页才标记全量就绪（finished）；否则保留「加载中」提示由外层刷新
         if (finished) {
           this.state._allLoaded = true;
           this.state.isLoading = false;
-          JDSUI.setLoadingHint(false);
+          global.JDSUI.setLoadingHint(false);
         }
         this._applyFilterAndUpdate();
         return;
@@ -92,7 +94,12 @@
         if (!this._detailRetry) {
           this._detailRetry = true;
           // 详情页相关拍卖列表接口可能较晚到达：延时 1500ms 重试一次以拿到全局数据
-          setTimeout(() => this._autoLoadProducts(), 1500);
+          // 定时器句柄保存下来，destroy 时清理，避免销毁后回调仍执行
+          this._detailRetryTimer = setTimeout(() => {
+            this._detailRetryTimer = null;
+            if (!this._inited) return;
+            this._autoLoadProducts();
+          }, 1500);
           // 重试进行中：保持 isLoading=true（搜索态将看到骨架屏），先刷新一次展示
           this._applyFilterAndUpdate();
           return;
@@ -110,10 +117,10 @@
       // - DOM 提取结果作为「补充合并」而非「覆盖替换」；
       // - DOM 也为空且尚无任何数据时：只要未达重试上限，保持加载态等待后续接口恢复
       //   （_handleApiResponse 会在模板/首页数据抵达时重新触发全量重放），而非永久白屏。
-      const domProducts = JDSDom.extractProductsFromDOM();
+      const domProducts = global.JDSDom.extractProductsFromDOM();
       if (domProducts.length > 0) {
         // 合并 DOM 提取结果（含拦截器已捕获数据），去重避免重复计数
-        this.state.products = JDSUtils.deduplicateProducts([
+        this.state.products = global.JDSUtils.deduplicateProducts([
           ...this.state.products,
           ...domProducts
         ]);
@@ -133,7 +140,7 @@
       if ((this._loadRetries || 0) >= 3) {
         // 重试已耗尽且仍无任何数据：明确标记接口加载失败（不再期待恢复），
         // 由 _applyFilterAndUpdate 在搜索态展示失败空态，而非一直挂骨架屏白等。
-        JDSUtils.showToast('toastApiFailed');
+        global.JDSUtils.showToast('toastApiFailed');
         this.state._apiFailed = true;
         this.state.isLoading = false;
       }
@@ -156,4 +163,4 @@
       }
     }
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

@@ -1,16 +1,16 @@
-// JD-Auction-Search/src/dom/filter.js v1.6.11
+// JD-Auction-Search/src/dom/filter.js v1.6.15
 // 原生列表过滤：根据关键词更新页面商品显隐（浏览态）；产品容器精确定位
 
 (function(global) {
   'use strict';
 
-  const JDSDom = global.JDSDom = global.JDSDom || {};
+  global.JDSDom = global.JDSDom || {};
 
   /**
    * 更新页面上的商品展示
    * @param {Object} state - 应用状态
    */
-  JDSDom.updateProductDisplay = function updateProductDisplay(state) {
+  global.JDSDom.updateProductDisplay = function updateProductDisplay(state) {
     const productContainers = this._getProductContainers();
 
     if (!state.keyword) {
@@ -55,7 +55,7 @@
    * @private
    * @returns {Array<HTMLElement>}
    */
-  JDSDom._getProductContainers = function _getProductContainers() {
+  global.JDSDom._getProductContainers = function _getProductContainers() {
     let cards = this.queryCards(this.SELECTORS.LIST_CONTAINER, this.SELECTORS.CARD);
 
     // 列表容器未命中时，全局回退（仍排除明显非商品项，缓解过宽匹配）
@@ -71,7 +71,7 @@
    * 逻辑与 _getProductContainers 一致，但返回容器本身而非卡片
    * @returns {HTMLElement|null}
    */
-  JDSDom.getProductListContainer = function getProductListContainer() {
+  global.JDSDom.getProductListContainer = function getProductListContainer() {
     let container = null;
     for (const sel of this.SELECTORS.LIST_CONTAINER) {
       const el = document.querySelector(sel);
@@ -89,4 +89,4 @@
 
     return container;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));

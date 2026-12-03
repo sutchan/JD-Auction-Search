@@ -1,18 +1,18 @@
-// JD-Auction-Search/src/utils/extract.js v1.6.11
+// JD-Auction-Search/src/utils/extract.js v1.6.15
 // 商品基础字段提取：从多态 API 对象中兼容取 id / name / 主图 / 详情链接
 // 价格与出价人数相关提取见 ./price.js
 
 (function(global) {
   'use strict';
 
-  const JDSUtils = global.JDSUtils = global.JDSUtils || {};
+  global.JDSUtils = global.JDSUtils || {};
 
   /**
    * 轻量日志：仅在扩展开发/调试态(JDS_DEBUG 或 ?jdsDebug=1)输出，生产环境静默，避免噪音
    * @param {string} msg - 日志消息
    * @param {...*} args - 附加参数
    */
-  JDSUtils.log = function log(msg, ...args) {
+  global.JDSUtils.log = function log(msg, ...args) {
     if (global.JDS_DEBUG || /[?&]jdsDebug=1/.test((global.location && global.location.search) || '')) {
       // eslint-disable-next-line no-console
       console.log('[JD-Auction-Search] ' + msg, ...args);
@@ -37,11 +37,31 @@
   }
 
   /**
+   * 校验是否为可信商品详情链接：协议 http(s)，且主机属于 jd.com 或当前站点
+   * 说明：接口返回的 url 可能被污染为 //evil.com 之类的协议相对跳转，
+   * SAFE_URL_RE 单独放行 '//'，对「点击即跳转」的详情链接还需收紧主机范围
+   * @private
+   * @param {*} v - 待校验值
+   * @returns {boolean}
+   */
+  function isSafeDetailUrl(v) {
+    if (!isSafeUrl(v)) return false;
+    try {
+      const u = new URL(v.trim(), (typeof location !== 'undefined' && location.origin) || 'https://1paipai.jd.com');
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      if (/^([\w-]+\.)*jd\.com$/i.test(u.hostname)) return true;
+      return typeof location !== 'undefined' && u.origin === location.origin;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
    * 从多个可能的字段中获取商品ID
    * @param {Object} product - 商品对象
    * @returns {string|number|null} 商品ID
    */
-  JDSUtils.getProductId = function getProductId(product) {
+  global.JDSUtils.getProductId = function getProductId(product) {
     return product.id || product.skuId || product.productId || product.auctionId || null;
   };
 
@@ -50,7 +70,7 @@
    * @param {Object} product - 商品对象
    * @returns {string} 商品名称
    */
-  JDSUtils.getProductName = function getProductName(product) {
+  global.JDSUtils.getProductName = function getProductName(product) {
     return product.name || product.title || product.productName || '';
   };
 
@@ -60,7 +80,7 @@
    * @param {Object} product - 商品对象
    * @returns {string|null}
    */
-  JDSUtils.getProductImage = function getProductImage(product) {
+  global.JDSUtils.getProductImage = function getProductImage(product) {
     if (!product || typeof product !== 'object') return null;
     const candidates = [
       product.imageUrl, product.imgUrl, product.picUrl, product.image,
@@ -89,14 +109,15 @@
    * @param {Object} product - 商品对象
    * @returns {string|null}
    */
-  JDSUtils.getProductUrl = function getProductUrl(product) {
+  global.JDSUtils.getProductUrl = function getProductUrl(product) {
     if (!product || typeof product !== 'object') return null;
     const candidates = [
       product.url, product.link, product.detailUrl, product.href,
       product.productUrl, product.itemUrl, product.jumpUrl
     ];
     for (const c of candidates) {
-      if (isSafeUrl(c)) return c.trim();
+      // 详情链接会直接作为卡片 href：除协议白名单外还需主机白名单（仅 jd.com / 当前站点）
+      if (isSafeDetailUrl(c)) return c.trim();
     }
     const id = this.getProductId(product);
     if (id) {
@@ -106,4 +127,4 @@
     }
     return null;
   };
-})(window);
+})(window.__JDS__ || (window.__JDS__ = {}));
