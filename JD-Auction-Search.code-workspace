@@ -115,5 +115,8 @@
 				"userDataDir": "${workspaceFolder}/.vscode/chrome-debug-profile"
 			}
 		]
+	},
+	"trae": {
+		"workspaceId": "e54a3cc56bca1fd89e8ffd2411f065fc"
 	}
 }

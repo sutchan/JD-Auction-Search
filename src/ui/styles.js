@@ -26,7 +26,6 @@
         align-items: center;
         gap: var(--space-3);
         flex-wrap: wrap;
-        position: relative;
         padding: var(--space-3) var(--space-4);
         background: var(--card);
         border-radius: var(--radius-lg);
@@ -42,7 +41,6 @@
         align-items: center;
         gap: var(--space-3);
         flex-wrap: wrap;
-        position: relative;
         padding: var(--space-3) var(--space-6);
         background: var(--card);
         box-shadow: var(--shadow-sm);

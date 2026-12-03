@@ -98,7 +98,10 @@
     }
     // 京东拍拍列表接口常校验 Referer，缺失会返回 403/空导致翻页失败；
     // 模板 headers 未含 Referer 时，用当前页面地址兜底（同源重放必带）
-    if (!('Referer' in headers) && typeof location !== 'undefined') {
+    // Headers 遍历给出的键可能是小写 referer：忽略大小写判断是否已存在，
+    // 避免同时带上 referer 与 Referer 两个头（部分服务端会拒绝重复头）。
+    const hasReferer = Object.keys(headers).some((k) => k.toLowerCase() === 'referer');
+    if (!hasReferer && typeof location !== 'undefined') {
       headers.Referer = location.href;
     }
     const options = {

@@ -52,7 +52,6 @@
     if ((this._resumeFromPage || 1) > GLOBAL_HARD_MAX) return false;
 
     const CHUNK = 20;
-    const GLOBAL_MAX = 120;
     // 每开一轮重置请求预算：首轮 300 次用尽后，后续页面仍有额度继续聚合
     global.JDSApi.beginRun();
 
@@ -60,7 +59,9 @@
     let items = null;
     let madeRequest = false;
     let fromPage = this._resumeFromPage || 1;
-    while (!finished && fromPage <= GLOBAL_MAX) {
+    // 后台续搜的轮内上界必须与跨轮硬刹车一致：首轮已翻至 120 页时，
+    // 后续轮仍应从 121 页继续，直到 GLOBAL_HARD_MAX；旧值 120 会让续搜链直接停摆。
+    while (!finished && fromPage <= GLOBAL_HARD_MAX) {
       // 轮内被销毁（用户清空/切页）：立刻收手，不再发起后续分片请求
       if (!this._inited) return false;
       const res = await global.JDSApi.loadAllProducts(

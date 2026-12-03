@@ -22,6 +22,7 @@
     const all = [];
     let finished = true;
     let paginated = false;
+    let lastFetchedPage = (fromPage || 1) - 1;
     // 排序维度：若模板含常见排序参数，则在翻完默认维度后，逐一尝试其它排序值，
     // 聚合「不同排序下暴露的不同商品」，进一步加深搜索深度（如价格升序才会展示的尾页商品）
     const sortAxes = deep ? this._collectSortAxes(tpl) : [null];
@@ -32,6 +33,9 @@
       const pageResult = await this._replayTemplate(tplForAxis, maxPages, onPage, seen, fromPage);
       if (!pageResult) continue;
       if (pageResult.paginated) paginated = true;
+      if (typeof pageResult.lastFetchedPage === 'number') {
+        lastFetchedPage = Math.max(lastFetchedPage, pageResult.lastFetchedPage);
+      }
       // 注意：_replayTemplate 内部已用共享 seen 去重并 add，返回的 items 即为本维度「无重复的新增项」，
       // 此处直接累加即可，不能再用 seen 二次判断，否则本维度全部被误判为重复而丢空。
       if (pageResult.items && pageResult.items.length) {
@@ -40,7 +44,7 @@
       // 任一排序维度触顶（未到末页）说明默认维度可能还有更多页，finished 取「所有维度均到末页」才为 true
       if (!pageResult.finished) finished = false;
     }
-    return { items: all.length ? all : null, finished, paginated };
+    return { items: all.length ? all : null, finished, paginated, lastFetchedPage };
   };
 
   /**
@@ -52,12 +56,18 @@
    */
   global.JDSApi._collectSortAxes = function _collectSortAxes(tpl) {
     const axes = [];
+    const foundKeys = new Set();
     const keys = ['sort', 'sortType', 'sortBy', 'orderBy', 'order', 'rank', 'sortField'];
     const tryIn = (str) => {
       if (!str || typeof str !== 'string') return;
       for (const key of keys) {
+        // URL 与 body 可能各带一个排序参数：全部收集后再由 MAX_SORT_AXES 截断，
+        // 旧逻辑命中首个 key 就 return，会漏掉其它排序维度。
+        const k = key.toLowerCase();
+        if (foundKeys.has(k)) continue;
         const m = str.match(new RegExp('[?&]' + key + '=([^&]*)', 'i'));
         if (m) {
+          foundKeys.add(k);
           // 已知该排序参数存在，则枚举若干常见排序值（升/降/热度/最新/价格），
           // 过滤掉与当前值相同者，避免重复重放
           // decodeURIComponent 对含非法 % 编码的参数值会抛 URIError，需保护以免中断整个排序轴收集
@@ -66,7 +76,6 @@
           for (const v of ['0', '1', '2', '3', '4', '5', 'desc', 'asc', 'price', 'new', 'hot', 'default']) {
             if (v !== cur) axes.push({ key, value: v });
           }
-          return;
         }
       }
     };

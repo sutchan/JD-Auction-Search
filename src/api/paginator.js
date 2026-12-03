@@ -50,8 +50,11 @@
     let bestTpl = null;
     let bestFinished = false;
     let bestPaginated = false;
-    const seen = new Set();
+    let bestLastPage = fromPage - 1;
     for (const tpl of candidates) {
+      // 每个候选模板独立去重：若跨候选共享 seen，后一个候选只能拿到「相对前一个候选的新增项」，
+      // 既扭曲「取聚合最多者」的比较，也会在更优候选胜出时丢掉前一个候选独有的商品。
+      const seen = new Set();
       // 请求预算已耗尽且已有结果：继续尝试只会空跑，直接收尾（保留已聚合数据）
       if (this._budgetHit && bestAll.length) break;
       let result;
@@ -74,11 +77,12 @@
         bestTpl = tpl;
         bestFinished = !!result.finished;
         bestPaginated = paged;
+        bestLastPage = typeof result.lastFetchedPage === 'number' ? result.lastFetchedPage : bestLastPage;
       }
       // 快路径：只有「已证明可分页」的最优模板聚合到数据才提前返回；
       // 仅拿到首页的模板不短路，否则会跳过其它候选 → 结果不全
       if (tpl === this._requestTemplate && result.items.length > 0 && paged) {
-        return { items: bestAll, finished: bestFinished, page: fromPage + maxPages - 1 };
+        return { items: bestAll, finished: bestFinished, page: Math.max(fromPage - 1, bestLastPage) };
       }
     }
 
@@ -91,7 +95,7 @@
     }
     // 是否已到末页：跟随最优模板的实际翻页结果；未翻满 maxPages 时 bestFinished=false，
     // 由调用方按 page 继续下一片续搜
-    return { items: bestAll.length ? bestAll : null, finished: bestFinished, page: fromPage + maxPages - 1 };
+    return { items: bestAll.length ? bestAll : null, finished: bestFinished, page: Math.max(fromPage - 1, bestLastPage) };
   };
 
   /**
@@ -110,8 +114,8 @@
     // 无法识别分页参数：退化为已捕获的首页数据（无首页则无法分页，返回 null）
     if (!pageParam) {
       return this._firstPageProducts
-        ? { items: [...this._firstPageProducts], finished: true, paginated: false }
-        : { items: null, finished: true, paginated: false };
+        ? { items: [...this._firstPageProducts], finished: true, paginated: false, lastFetchedPage: (fromPage || 1) - 1 }
+        : { items: null, finished: true, paginated: false, lastFetchedPage: (fromPage || 1) - 1 };
     }
     // injected=true 表示「服务端本无分页参数、试探注入 page」：默认不视为真分页；
     // 真正是否生效在聚合结束后按「是否翻出首页之外的新商品」判定（见 return 处）
@@ -127,6 +131,9 @@
     const rawFetch = (this._origFetch || window.fetch).bind(window);
     let total = 0;
     let finished = false;
+    // 实际抓到的最后一页：预算触顶/失败提前 break 时不能按 maxPages 虚报，
+    // 否则续搜会从「未抓过的页」之后开始，中间商品永久丢失。
+    let lastFetchedPage = start - 1;
     for (let page = start; page < start + maxPages; page++) {
       // 请求预算：跨排序轴累计，用完即停（视为末页，外层不再续搜）
       if (this._reqCount >= this.MAX_REQUESTS_PER_RUN) {
@@ -156,6 +163,7 @@
       }
       const items = global.JDSUtils.extractProductsFromResponse(data);
       if (!items.length) { finished = true; break; }
+      lastFetchedPage = page;
       if (page === start) firstPageCount = items.length;
       let added = 0;
       for (const it of items) {
@@ -178,7 +186,7 @@
     }
     // 试探注入的 page 若确实翻出首页之外的新商品 → 视为分页生效
     const paginated = !injected || all.length > firstPageCount;
-    return { items: all, finished, paginated };
+    return { items: all, finished, paginated, lastFetchedPage };
   };
 
   /**
