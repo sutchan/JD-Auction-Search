@@ -14,6 +14,8 @@ _（当前无进行中任务）_
 - [x] 后台续搜单轮只翻一个分片（移除轮内 while），恢复「间隔续翻、边搜边显」节奏
 - [x] 修复 `deep-search.js` finally 早退 lint 错误；`styles.js` 拆分宿主 CSS 到 `host.js` 保持单文件 ≤200 行
 - [x] 测试：断言 156→176（提示结构/重建保留/单轮单分片/预算真实最后页）；`npm run verify` 全绿
+- [x] 工作流审查：`ci.yml` 增加只读权限/15 分钟超时，actions 升级 v6；新增 `release.yml`（`v*` 标签校验版本→完整门禁→创建 Release 并上传双产物）
+- [x] 构建可复现：扩展 zip 固定条目时间戳，连续构建 SHA256 一致
 - [x] 版本 1.6.20 全链同步；CHANGELOG / spec / check_list / README / README_EN / 原型更新
 
 ### v1.6.19

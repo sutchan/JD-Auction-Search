@@ -16,6 +16,11 @@
 - 断言 156→176：提示在面板内/吸顶结构、结果集重建后提示保留且仍可见、续搜单轮只翻一个分片、预算触顶回传真实最后页
 - `npm run verify` 全绿：lint 0/0、176/0、`build:all`、`check:userscript` 19/0
 
+### 工程
+- `ci.yml`：补充只读 `contents` 权限与 15 分钟超时，`checkout` / `setup-node` / `upload-artifact` 升级到 v6，消除 Node 20 弃用告警
+- 新增 `release.yml`：推送 `v*` 标签时校验标签与 `package.json` 版本一致，跑完整门禁后创建 GitHub Release，并上传 `.user.js` 与 `v*.zip`；Release 说明取自 CHANGELOG 当前版本段
+- 扩展 zip 固定条目时间戳，重复构建 SHA256 一致，避免 Release 资产随构建时间产生二进制漂移
+
 ## v1.6.19 (feat: 后台持续续搜后续页面商品)
 
 ### 行为

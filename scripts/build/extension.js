@@ -58,7 +58,8 @@ function buildZip() {
     archive.on('error', reject);
 
     archive.pipe(output);
-    archive.directory(C.DIST_DIR, false);
+    // 固定条目时间戳：避免每次构建 zip 因 mtime 不同而产生二进制漂移（Release 资产不可复现）
+    archive.directory(C.DIST_DIR, false, { date: new Date('1980-01-01T00:00:00Z') });
     archive.finalize().catch(reject);
   });
 }

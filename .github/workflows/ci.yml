@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# 只读权限：CI 只校验与构建，不写入仓库（发布由 release.yml 负责）
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -15,10 +19,11 @@ jobs:
   build:
     name: Lint · Test · Build · Verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: 'npm'
@@ -43,7 +48,7 @@ jobs:
         run: npm run check:userscript
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: jd-auction-search-build
           path: |

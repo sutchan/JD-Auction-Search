@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+# 发布需要创建 Release 并上传双产物，仅授予仓库内容写权限
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build · Verify · Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # 标签必须与 package.json 版本一致，避免发错产物
+      - name: Verify tag matches package version
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      - name: Install
+        run: npm ci
+
+      - name: Version consistency
+        run: npm run version:sync
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Smoke tests (jsdom)
+        run: npm test
+
+      - name: Build (userscript + extension)
+        run: npm run build:all
+
+      - name: Verify userscript artifact
+        run: npm run check:userscript
+
+      # 取 CHANGELOG 顶部当前版本段落作为 Release 说明
+      - name: Prepare release notes
+        run: awk 'BEGIN{p=0} /^## v/{p++} p==1{print}' CHANGELOG.md > release-notes.md
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            releases/jd-auction-search.user.js \
+            releases/jd-auction-search-v*.zip

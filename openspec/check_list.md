@@ -31,6 +31,8 @@
 - [x] ESLint（`npm run lint`）0 error 0 warning
 - [x] 版本号一致：package / manifest / metadata / 43 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口（`npm run version:sync`）
 - [x] 单文件规模：全部源码与脚本 ≤ 200 行（`npm test` 静态检查），构建/测试已按目录拆分
+- [x] 工作流：`ci.yml` 只读权限 + 15 分钟超时 + actions v6；`release.yml` 由 `v*` 标签触发，校验标签版本并跑完整门禁后发布双产物
+- [x] 构建可复现：扩展 zip 固定条目时间戳，连续两次 `build:all` 产物 SHA256 一致
 - [x] 语义化 ID：运行代码 `jds-*`、原型 `proto-*`，内部查询 id 优先；重复节点用 `data-jds-role` / `data-proto-role`，无重复 id
 - [x] 命名空间收敛：页面只暴露 `window.__JDS__`，无遗留 `JDSUtils` 等全局
 - [x] 名称统一为「京东夺宝岛」（无「京东夺宝」旧称残留）

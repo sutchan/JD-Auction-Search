@@ -36,7 +36,7 @@ JD-Auction-Search/
 ├── metadata.json            # 扩展元数据（名称/描述/关键词）
 ├── package.json             # 工程配置（lint/test/build/check/verify/clean）
 ├── package-lock.json        # 依赖锁文件（入库，CI 用 npm ci）
-├── .github/workflows/ci.yml # CI：npm ci → lint → test → build → check-userscript → 产物上传
+├── .github/workflows/       # ci.yml：PR/main 校验与产物上传；release.yml：v* 标签构建并发布 Release
 ├── CHANGELOG.md             # 版本变更日志
 ├── README.md / README_EN.md # 使用文档
 ├── releases/                # 构建产物（jd-auction-search.user.js / jd-auction-search-v*.zip）
@@ -195,6 +195,8 @@ JD-Auction-Search/
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
 - **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 43 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步（仅接受 `x.y.z` 且禁止降级/同版本空跑）
 - **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（176 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与 `package.json` 版本一致并跑完整门禁，再创建 GitHub Release 并上传 `.user.js` 与 `v*.zip`，Release 说明取自 CHANGELOG 当前版本段
+- **构建可复现**：扩展 zip 打包时固定条目时间戳，同一源码连续构建 SHA256 一致（便于 Release 资产校验）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 
 ---
