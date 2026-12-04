@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/build/userscript.js v1.6.22
+// JD-Auction-Search/scripts/build/userscript.js v1.6.23
 // 油猴单文件构建：manifest 脚本顺序校验 + 元数据头 + IIFE 拼接
 const fs = require('fs');
 const path = require('path');
@@ -56,6 +56,8 @@ function verifyManifestScripts() {
 function userScriptHeader() {
   const matches = (pageContentScript() && pageContentScript().matches) || ['*://1paipai.jd.com/*'];
   const matchLines = matches.map((m) => `// @match        ${m}`).join('\n');
+  const excludes = (pageContentScript() && pageContentScript().exclude_matches) || [];
+  const excludeLines = excludes.length ? excludes.map((m) => `// @exclude      ${m}`).join('\n') + '\n' : '';
   return `// ==UserScript==
 // @name         京东夺宝岛搜索增强
 // @name:en      JD Auction Search
@@ -66,7 +68,7 @@ function userScriptHeader() {
 // @author       ${C.metadata.author || 'Developer'}
 // @license      ${C.metadata.license || 'MIT'}
 ${matchLines}
-// @run-at       document-start
+${excludeLines}// @run-at       document-start
 // @noframes
 // @grant        none
 // @homepageURL  ${C.REPO_URL}

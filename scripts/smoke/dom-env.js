@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/dom-env.js v1.6.22
+// JD-Auction-Search/scripts/smoke/dom-env.js v1.6.23
 // jsdom 运行环境：模拟京东列表页结构与工具栏挂载点，按 manifest 顺序加载源码
 const fs = require('fs');
 const path = require('path');
@@ -22,11 +22,13 @@ const PAGE_HTML = `<!DOCTYPE html><html><head></head><body>
 
 /**
  * 创建并加载页面环境
+ * @param {Object} [opts] - 可选配置
+ * @param {string} [opts.url] - 页面 URL（默认夺宝岛列表页，用于验证页面类型守卫）
  * @returns {{dom:JSDOM, window:Window, document:Document, NS:Object, bad:Function, ok:Function}}
  */
-function createEnv() {
+function createEnv(opts = {}) {
   const dom = new JSDOM(PAGE_HTML, {
-    url: 'https://1paipai.jd.com/auction-list',
+    url: opts.url || 'https://1paipai.jd.com/auction-list',
     pretendToBeVisual: true,
     runScripts: 'outside-only'
   });

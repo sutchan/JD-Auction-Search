@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/enhancer.js v1.6.22
+// JD-Auction-Search/src/content/enhancer.js v1.6.23
 // 主增强器：状态、初始化、生命周期与页面类型判断
 
 (function (global) {
@@ -29,9 +29,26 @@
     },
 
     /**
+     * 是否允许注入：仅夺宝岛/拍拍列表相关页面。
+     * 普通京东搜索结果页（search.jd.com）及站点内 /search 路径不注入，
+     * 避免脚本工具栏/覆盖层出现在非目标页面（旧版宽匹配安装也受此守卫保护）。
+     * @private
+     * @returns {boolean}
+     */
+    _isSupportedPage() {
+      const loc = (typeof document !== 'undefined' && document.location) || {};
+      const host = String(loc.hostname || '').toLowerCase();
+      if (host !== '1paipai.jd.com') return false;
+      const path = String(loc.pathname || '').toLowerCase();
+      return !/^\/search(?:[./]|$)/.test(path);
+    },
+
+    /**
      * 初始化应用
      */
     init() {
+      // 页面类型守卫：普通京东搜索页不注入 UI / 拦截器
+      if (!this._isSupportedPage()) return;
       // 幂等守卫：SPA 局部刷新或重复调用时避免重复挂载 UI / 重复包裹 fetch，
       // 否则拦截逻辑会嵌套执行两次（重复捕获、双份 _handleApiResponse）
       if (this._inited) {

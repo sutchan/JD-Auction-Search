@@ -1,7 +1,8 @@
-// JD-Auction-Search/scripts/smoke/suites/core.js v1.6.22
+// JD-Auction-Search/scripts/smoke/suites/core.js v1.6.23
 // 4.1–4.6：命名空间、i18n、价格、安全、DOM 提取、响应解析与去重
 const fs = require('fs');
 const H = require('../harness');
+const { createEnv } = require('../dom-env');
 
 module.exports = function runCoreSuite(env) {
   const { window, NS } = env;
@@ -104,4 +105,14 @@ module.exports = function runCoreSuite(env) {
 
   // 供后续 UI 用例复用的引用
   env.ctx = { JDSUtils, JDSDom, JDSUI, JDSApi, document: env.document };
+
+  console.log('\n[4.11] 页面类型守卫（搜索页不注入）');
+  const enhancer = NS.JDSContent.AuctionSearchEnhancer;
+  ok('夺宝岛列表页允许注入: ' + (enhancer._isSupportedPage() === true));
+  const searchEnv = createEnv({ url: 'https://search.jd.com/Search?keyword=手机' });
+  searchEnv.NS.JDSContent.AuctionSearchEnhancer.init();
+  ok('京东普通搜索页不注入工具栏: ' + (!searchEnv.document.getElementById('jds-search-wrapper')));
+  const siteSearchEnv = createEnv({ url: 'https://1paipai.jd.com/search?keyword=手机' });
+  siteSearchEnv.NS.JDSContent.AuctionSearchEnhancer.init();
+  ok('夺宝岛站内搜索路径不注入: ' + (!siteSearchEnv.document.getElementById('jds-search-wrapper')));
 };

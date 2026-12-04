@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/build/fs-utils.js v1.6.22
+// JD-Auction-Search/scripts/build/fs-utils.js v1.6.23
 // 文件系统工具：文件头版本同步、目录递归复制、文件清单、产物预览
 const fs = require('fs');
 const path = require('path');

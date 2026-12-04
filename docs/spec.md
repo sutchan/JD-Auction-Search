@@ -185,7 +185,8 @@ JD-Auction-Search/
 - **一份源码，两种产物**：`build.js --target=all` 同时产出 `releases/jd-auction-search.user.js`（元数据头 + 按 `manifest.content_scripts[0].js` 顺序拼接、IIFE 包裹）与 `releases/jd-auction-search-v<ver>.zip`
 - **环境差异收敛**：只有 `src/platform/` 知道自己在哪种宿主里；其余模块一律通过 `window.__JDS__.JDSPlatform` 取存储 / 样式注入 / 桥接能力。新增宿主只需实现 `kind` / `storage` / `injectCss` / `onBridgeMessage`
 - **Manifest V3（仅扩展）**：无 background、无 `permissions` / `host_permissions` / `web_accessible_resources`；入口脚本首位 `platform/adapter.js`；第二个 content_scripts 挂 `platform/bridge.js`（`world: "MAIN"`、`document_start`）；`minimum_chrome_version: "111"`
-- **油猴元数据**：`@match *://1paipai.jd.com/*`、`@run-at document-start`、`@noframes`、`@grant none`、`@updateURL`/`@downloadURL` 指向本仓库 `main` 的 `releases/jd-auction-search.user.js`
+- **油猴元数据**：`@match *://1paipai.jd.com/*`、`@exclude *://1paipai.jd.com/search*`、`@run-at document-start`、`@noframes`、`@grant none`、`@updateURL`/`@downloadURL` 指向本仓库 `main` 的 `releases/jd-auction-search.user.js`
+- **注入范围**：manifest 的页面脚本与 MAIN world 桥接均排除 `*://1paipai.jd.com/search*`；运行时 `_isSupportedPage()` 再按 `hostname === 1paipai.jd.com` 且路径非 `/search` 兜底，普通京东搜索页（`search.jd.com`）或旧版宽匹配加载时不挂钩接口、不注入 UI
 - **请求纪律**：重放串行，固定 `REQUEST_INTERVAL_MS = 220`；`MAX_REQUESTS_PER_RUN = 300`；全局页数 `GLOBAL_MAX = 120`；排序轴 `MAX_SORT_AXES = 3`（含默认维度）；后台续搜轮间隔 `RESUME_INTERVAL_MS = 1500`，跨轮硬刹车 `GLOBAL_HARD_MAX = 200` 页
 - **选择器集中**：所有京东 DOM 依赖集中在 `dom/selectors.js`，改版只改一处
 - **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」「无重复登记」「MAIN world 桥接不得混入页面序列」

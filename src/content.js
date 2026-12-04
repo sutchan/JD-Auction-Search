@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content.js v1.6.22
+// JD-Auction-Search/src/content.js v1.6.23
 // 主模块入口：尽早挂钩接口拦截，DOM 就绪后再初始化 UI
 
 (function (global) {
@@ -12,6 +12,11 @@
     if (typeof console !== 'undefined' && console.error) {
       console.error('[JD-Auction-Search] 模块加载失败：global.JDSContent.AuctionSearchEnhancer 不可用');
     }
+    return;
+  }
+
+  // 非目标页面（普通京东搜索结果页等）直接退出：不挂钩接口、不注入 UI
+  if (typeof enhancer._isSupportedPage === 'function' && !enhancer._isSupportedPage()) {
     return;
   }
 

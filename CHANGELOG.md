@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.6.23 (fix: 收窄脚本注入范围，京东搜索页不再注入)
+
+### 修复
+- **页面类型守卫**：`AuctionSearchEnhancer._isSupportedPage()` 仅允许 `1paipai.jd.com` 的非 `/search` 路径；`content.js` 在挂钩接口前先行判断，普通京东搜索页（`search.jd.com`）即使因旧版宽匹配被加载，也不会挂钩 fetch/XHR、不注入工具栏与结果面板
+- **manifest 排除**：页面脚本与 MAIN world 桥接脚本新增 `exclude_matches: *://1paipai.jd.com/search*`；油猴元数据头从 manifest 同步生成 `@exclude`，避免夺宝岛站内搜索路径注入
+- 结果面板背景与商品卡样式未改动，仍保持原有视觉
+
+### 测试
+- 新增 3 条页面类型断言：列表页允许注入、`search.jd.com` 搜索页不注入、`1paipai.jd.com/search` 不注入；断言 176→179
+
 ## v1.6.22 (docs: openspec 合并到 docs)
 
 ### 文档治理

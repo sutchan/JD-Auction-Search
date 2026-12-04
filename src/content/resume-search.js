@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/resume-search.js v1.6.22
+// JD-Auction-Search/src/content/resume-search.js v1.6.23
 // 后台持续续搜：一轮聚合未达真正末页时，按间隔在后台继续翻后续页面商品（边搜边显）
 // 首轮分片续搜见 ./deep-search.js，搜索编排（过滤/渲染/状态切换）见 ./search.js
 
