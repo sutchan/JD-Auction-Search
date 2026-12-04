@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.6.21 (docs: 任务记录统一到 docs/tasks.md)
+
+### 文档治理
+- 新增 `docs/tasks.md` 作为项目**唯一任务来源**，集中记录全部未完成 / 剩余任务（发布运营 5 项、功能增强 3 项），并归档历史已完成任务
+- `openspec/check_list.md`「发布前」未完成任务迁移到 `docs/tasks.md`（T-RELEASE-01~05），原位置仅保留指向；删除冗余的 `openspec/tasks.md`
+- `openspec/spec.md` 新增 §5.3「任务记录唯一来源」，目录树同步；README / README_EN 任务链接、`docs/README.md` 素材说明、PR 模板与 CONTRIBUTING 均改指 `docs/tasks.md`
+- 规范明确：其他文档只保留问题证据与方案正文，不再维护第二份任务清单
+
 ## v1.6.20 (fix: 继续加载提示改为结果面板吸顶状态条)
 
 ### 体验修复

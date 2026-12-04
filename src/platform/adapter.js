@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/platform/adapter.js v1.6.20
+// JD-Auction-Search/src/platform/adapter.js v1.6.21
 // 平台适配层：运行环境识别、存储、样式注入、扩展桥接
 // 油猴（@grant none）直接运行在页面上下文，可改写页面 fetch/XHR；
 // 扩展 content script 在隔离世界，页面请求由 src/platform/bridge.js（MAIN world）回传。

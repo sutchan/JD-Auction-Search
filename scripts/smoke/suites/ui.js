@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.20
+// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.21
 // 4.8–4.10：UI 渲染与搜索编排、倒计时、搜索历史持久化、生命周期清理
 const H = require('../harness');
 

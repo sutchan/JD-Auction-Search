@@ -5,14 +5,14 @@
 ## 开始之前
 
 - 阅读 [README.md](./README.md) 了解项目背景与功能。
-- 设计类变更请先查阅 [openspec/spec.md](./openspec/spec.md) 与 [openspec/tasks.md](./openspec/tasks.md)。
-- 重要功能或破坏性变更，建议先在 Issue 中讨论，或更新 `openspec/` 三件套文档（spec / tasks / check_list）后再实现。
+- 设计类变更请先查阅 [openspec/spec.md](./openspec/spec.md)、[openspec/check_list.md](./openspec/check_list.md) 与唯一任务来源 [docs/tasks.md](../docs/tasks.md)。
+- 重要功能或破坏性变更，建议先在 Issue 中讨论，或先更新 `docs/tasks.md` 与对应的规范/验收文档后再实现。
 
 ## 开发环境
 
 ```bash
 npm install        # 安装依赖（仅开发期，如 jsdom 用于冒烟测试）
-npm test           # 运行 jsdom 全链路冒烟测试（node scripts/smoke.js，约 108 断言）
+npm test           # 运行 jsdom 全链路冒烟测试（node scripts/smoke.js，176 断言）
 npm run build      # 构建扩展产物至 releases/jd-auction-search-vX.Y.Z.zip
 npm run version:sync   # 从 manifest.json 全量同步版本号（node scripts/bump-version.js）
 ```

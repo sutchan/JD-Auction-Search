@@ -5,7 +5,7 @@
 # 京东夺宝岛搜索增强（JD Auction Search）
 
 <p align="center">
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.20-blue.svg" alt="version"></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.21-blue.svg" alt="version"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="license"></a>
   <a href="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml"><img src="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/userscript-Tampermonkey%20%7C%20Violentmonkey-orange.svg" alt="userscript">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="./README_EN.md">English</a> · <a href="./index.html">项目主页</a> · <a href="./CHANGELOG.md">更新日志</a> · <a href="./openspec/spec.md">项目规范</a> · <a href="./openspec/tasks.md">任务</a> · <a href="./openspec/check_list.md">验收清单</a> · <a href="./.github/CONTRIBUTING.md">贡献指南</a> · <a href="./.github/SECURITY.md">安全</a>
+  <a href="./README_EN.md">English</a> · <a href="./index.html">项目主页</a> · <a href="./CHANGELOG.md">更新日志</a> · <a href="./openspec/spec.md">项目规范</a> · <a href="./docs/tasks.md">任务</a> · <a href="./openspec/check_list.md">验收清单</a> · <a href="./.github/CONTRIBUTING.md">贡献指南</a> · <a href="./.github/SECURITY.md">安全</a>
 </p>
 
 ---
@@ -144,7 +144,7 @@
 
 ### 方式二：浏览器扩展
 
-- **Chrome / Edge（111+）**：打开 `chrome://extensions/` → 开启「开发者模式」→「加载已解压的扩展程序」→ 选择本项目文件夹（或解压 `releases/jd-auction-search-v1.6.20.zip`）。
+- **Chrome / Edge（111+）**：打开 `chrome://extensions/` → 开启「开发者模式」→「加载已解压的扩展程序」→ 选择本项目文件夹（或解压 `releases/jd-auction-search-v1.6.21.zip`）。
 - **Firefox**：建议直接用上面的油猴脚本；扩展形态依赖 `world: "MAIN"` 声明，仅在支持该字段的浏览器上完整生效。
 
 > 扩展不再申请 `permissions` / `host_permissions`：接口捕获由页面主世界的桥接脚本旁路观测后回传，不注入远程代码、不读写站点 Cookie。

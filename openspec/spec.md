@@ -1,7 +1,7 @@
 # 京东夺宝岛搜索增强 — 项目规范（Spec）
 
 **项目名称**: JD-Auction-Search
-**版本**: 1.6.20
+**版本**: 1.6.21
 **类型**: 油猴脚本（Tampermonkey / Violentmonkey）+ 浏览器扩展（Manifest V3）双产物，同一份 `src` 产出
 **适用浏览器**: Chrome / Edge（扩展 111+）/ Firefox（推荐油猴脚本）
 **目标站点**: 京东夺宝岛 / 拍拍列表页（`1paipai.jd.com`；接口捕获按路径含 auction/paimai/paipai 过滤）
@@ -41,7 +41,7 @@ JD-Auction-Search/
 ├── README.md / README_EN.md # 使用文档
 ├── releases/                # 构建产物（jd-auction-search.user.js / jd-auction-search-v*.zip）
 ├── prototype/               # 设计原型（index.html 设计系统）
-├── docs/                    # 仓库展示素材（banner.png / screenshots/）
+├── docs/                    # 展示素材（banner.png / screenshots/）与 tasks.md（唯一任务来源）
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
@@ -109,9 +109,8 @@ JD-Auction-Search/
 │       ├── format.js        #   文本格式化（HTML 转义/价格格式化）
 │       ├── transform.js     #   响应转换（提取数组/去重）
 │       └── ui-shared.js     #   Toast 样式内联注入 / Shadow DOM 查询
-└── openspec/                # 本文档集
+└── openspec/                # 本文档集（任务清单已迁至 docs/tasks.md）
     ├── spec.md              #   项目规范
-    ├── tasks.md             #   任务清单
     └── check_list.md        #   验收清单
 ```
 
@@ -193,7 +192,7 @@ JD-Auction-Search/
 - **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」「无重复登记」「MAIN world 桥接不得混入页面序列」
 - **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
-- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 43 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步（仅接受 `x.y.z` 且禁止降级/同版本空跑）
+- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 45 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步（仅接受 `x.y.z` 且禁止降级/同版本空跑）
 - **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（176 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与 `package.json` 版本一致并跑完整门禁，再创建 GitHub Release 并上传 `.user.js` 与 `v*.zip`，Release 说明取自 CHANGELOG 当前版本段
 - **构建可复现**：扩展 zip 打包时固定条目时间戳，同一源码连续构建 SHA256 一致（便于 Release 资产校验）
@@ -205,7 +204,7 @@ JD-Auction-Search/
 
 `prototype/index.html` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.20`）。每次发布 bump 版本时，原型版本号随文档一并更新。
+- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.21`）。每次发布 bump 版本时，原型版本号随文档一并更新。
 - **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `:root` 令牌与之对齐；改动令牌需两处同改，并补注释说明维护约定。
 - **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；原型改动后需回写本约定说明。
 - **交互行为对齐**：搜索防抖、历史下拉（工具栏 focusout 收起）、分页「加载更多」（首屏 60 + 追加）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
@@ -240,7 +239,21 @@ JD-Auction-Search/
 
 ---
 
+## 5.3 任务记录唯一来源
+
+`docs/tasks.md` 是本项目**唯一**的未完成 / 剩余任务来源（single source of truth），涵盖功能、发布、文档、运维等所有待办。
+
+- 新增任务、待办、Backlog 只写入 `docs/tasks.md`；原任务完成后从待办区移入同文件的「已完成任务（归档）」。
+- 其他文档（README / README_EN / CHANGELOG / `openspec/spec.md` / `openspec/check_list.md` / `docs/README.md` / 源码注释等）发现「待办 / TODO / 待验证 / 未实施 / 未闭环」等任务型表述时，先登记到 `docs/tasks.md`，原位置只保留问题证据或方案正文，并链接到任务文件。
+- 禁止新建第二份任务清单；`openspec/check_list.md` 的验收项与 `.github/PULL_REQUEST_TEMPLATE.md` 的提交前检查属于流程模板，不维护项目任务状态。
+
+---
+
 ## 6. 版本历史
+
+### v1.6.21
+- **任务治理**：`docs/tasks.md` 成为唯一任务来源；`openspec/check_list.md` 发布前待办与旧 `openspec/tasks.md` Backlog 全部迁入，删除冗余任务文档
+- **规范**：新增 §5.3「任务记录唯一来源」，README / README_EN / docs/README / PR 模板引用同步
 
 ### v1.6.20
 - **加载提示改吸顶状态条**：`#jds-loading-hint` 从 Shadow DOM 工具栏下方（绝对定位锚到视口角落，窄屏/滚动后难发现）迁入结果面板内部顶端，`position: sticky; top: 0` 随面板滚动常驻；白底 + 细边 + 轻阴影 + 红点呼吸动画，`role=status` / `aria-live=polite`

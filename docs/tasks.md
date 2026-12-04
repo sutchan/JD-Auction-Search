@@ -1,12 +1,38 @@
-# 京东夺宝岛搜索增强 — 任务清单（Tasks）
+# 京东夺宝岛搜索增强 — 任务唯一来源（Tasks）
+
+> **规则（永久生效）**：本项目所有未完成 / 剩余任务（含功能、发布、文档、运维事项）只记录在本文件。
+> 其他文档（README、openspec/spec.md、openspec/check_list.md、docs/README.md、CHANGELOG 等）只保留问题描述与指向本文件的链接，不再维护第二份任务清单。新增任务先写入本文件，完成后移入下方“已完成任务（归档）”。
 
 ## 进行中
 
 _（当前无进行中任务）_
 
+## 待办（Backlog）
+
+### 发布与运营（来源：openspec/check_list.md「发布前」）
+
+- [ ] T-RELEASE-01 仓库 About 描述与 Topics 设置（jd-auction-search / 油猴脚本 / 浏览器扩展 / 京东夺宝岛）
+- [ ] T-RELEASE-02 Social Preview 封面图上传（GitHub Settings → General → Social preview；素材见 docs/social-preview.png）
+- [ ] T-RELEASE-03 真实运行截图替换 AI 演示图（docs/screenshots：search.png / empty.png / history.png）
+- [ ] T-RELEASE-04 推送后确认 CI 首次全绿，再打 Release 并附 .user.js + zip
+- [ ] T-RELEASE-05 Chrome 商店 / Firefox 附加组件上架或内部分发（Firefox 优先分发脚本）
+
+### 功能增强（来源：openspec/tasks.md「待规划」）
+
+- [ ] T-FEAT-01 Firefox 官方商店发布流水线（--firefox 构建已支持，待上架）
+- [ ] T-FEAT-02 搜索结果按价格 / 热度排序选项
+- [ ] T-FEAT-03 关键词高亮与命中字段提示
+
 ---
 
-## 已完成任务
+## 已完成任务（归档）
+
+> 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
+
+### v1.6.21
+- [x] 迁移全部未完成任务至 `docs/tasks.md`（发布运营 5 项 + 功能增强 3 项），历史已完成任务一并归档
+- [x] 删除冗余 `openspec/tasks.md`；`openspec/check_list.md`、`docs/README.md`、README / README_EN、PR 模板、`CONTRIBUTING.md` 与 `openspec/spec.md` §5.3 同步唯一任务来源口径
+- [x] 版本 1.6.21 全链同步；CHANGELOG 新增对应小节
 
 ### v1.6.20
 - [x] 「继续加载中」提示从工具栏角落迁到结果面板顶端吸顶状态条（sticky、白底细边、红点呼吸、`role=status`）
@@ -175,10 +201,3 @@ _（当前无进行中任务）_
 - [x] 基础搜索增强与 UI 初版
 
 ---
-
-## 待规划（Backlog）
-
-- [ ] 真实运行截图替换 AI 演示图（docs/screenshots）
-- [ ] Firefox 官方商店发布流水线（`--firefox` 构建已支持，待上架）
-- [ ] 搜索结果按价格/热度排序选项
-- [ ] 关键词高亮与命中字段提示
