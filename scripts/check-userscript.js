@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/check-userscript.js v1.6.21
+// JD-Auction-Search/scripts/check-userscript.js v1.6.22
 // 交付物校验：把构建出的 releases/jd-auction-search.user.js 当成真实脚本在页面上下文执行，
 // 断言「单文件可加载、命名空间收敛、拦截已挂钩、UI 正常挂载」——避免拼接漏模块/顺序错误只在上线后暴露。
 // 用法：node build.js && node scripts/check-userscript.js

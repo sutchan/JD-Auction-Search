@@ -5,7 +5,7 @@
 # JD Auction Search Enhancer
 
 <p align="center">
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.21-blue.svg" alt="version"></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.22-blue.svg" alt="version"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="license"></a>
   <a href="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml"><img src="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/userscript-Tampermonkey%20%7C%20Violentmonkey-orange.svg" alt="userscript">
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="./README.md">中文</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="./openspec/spec.md">Spec</a> · <a href="./docs/tasks.md">Tasks</a> · <a href="./openspec/check_list.md">Checklist</a> · <a href="./.github/CONTRIBUTING.md">Contributing</a> · <a href="./.github/SECURITY.md">Security</a>
+  <a href="./README.md">中文</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="./docs/spec.md">Spec</a> · <a href="./docs/tasks.md">Tasks</a> · <a href="./docs/check_list.md">Checklist</a> · <a href="./.github/CONTRIBUTING.md">Contributing</a> · <a href="./.github/SECURITY.md">Security</a>
 </p>
 
 ---
@@ -151,7 +151,7 @@ The metadata block already declares `@updateURL` / `@downloadURL` pointing at th
 
 ### Option 2: Browser extension
 
-- **Chrome / Edge (111+)**: open `chrome://extensions/` → enable "Developer mode" → "Load unpacked" → select this project folder (or unzip `releases/jd-auction-search-v1.6.21.zip`).
+- **Chrome / Edge (111+)**: open `chrome://extensions/` → enable "Developer mode" → "Load unpacked" → select this project folder (or unzip `releases/jd-auction-search-v1.6.22.zip`).
 - **Firefox**: prefer the userscript above; the extension relies on `world: "MAIN"` in `content_scripts`, which is only fully honored by browsers supporting that field.
 
 > The extension requests no `permissions` / `host_permissions`: API capture is done by a main-world bridge that observes (never rewrites) responses and posts them back — no remote code injection, no cookie access.

@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/resume.js v1.6.21
+// JD-Auction-Search/scripts/smoke/suites/resume.js v1.6.22
 // 4.7.5：后台持续续搜（跨轮页码、自动排程链、销毁停止）
 const H = require('../harness');
 

@@ -9,7 +9,7 @@
 
 ## 自助排查
 
-- 阅读 [README.md](./README.md) 与 [openspec/spec.md](./openspec/spec.md) 了解功能与设计。
+- 阅读 [README.md](./README.md) 与 [docs/spec.md](../docs/spec.md) 了解功能与设计。
 - 确认浏览器已启用本扩展，且当前页面为京东夺宝岛（[1paipai.jd.com](https://1paipai.jd.com)）列表页。
 - 接口失效时扩展会自动兜底加载，请留意面板顶部提示。
 

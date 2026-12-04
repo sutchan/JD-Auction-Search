@@ -5,7 +5,7 @@
 ## 开始之前
 
 - 阅读 [README.md](./README.md) 了解项目背景与功能。
-- 设计类变更请先查阅 [openspec/spec.md](./openspec/spec.md)、[openspec/check_list.md](./openspec/check_list.md) 与唯一任务来源 [docs/tasks.md](../docs/tasks.md)。
+- 设计类变更请先查阅 [docs/spec.md](../docs/spec.md)、[docs/check_list.md](../docs/check_list.md) 与唯一任务来源 [docs/tasks.md](../docs/tasks.md)。
 - 重要功能或破坏性变更，建议先在 Issue 中讨论，或先更新 `docs/tasks.md` 与对应的规范/验收文档后再实现。
 
 ## 开发环境

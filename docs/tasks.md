@@ -1,7 +1,7 @@
 # 京东夺宝岛搜索增强 — 任务唯一来源（Tasks）
 
 > **规则（永久生效）**：本项目所有未完成 / 剩余任务（含功能、发布、文档、运维事项）只记录在本文件。
-> 其他文档（README、openspec/spec.md、openspec/check_list.md、docs/README.md、CHANGELOG 等）只保留问题描述与指向本文件的链接，不再维护第二份任务清单。新增任务先写入本文件，完成后移入下方“已完成任务（归档）”。
+> 其他文档（README、docs/spec.md、docs/check_list.md、docs/README.md、CHANGELOG 等）只保留问题描述与指向本文件的链接，不再维护第二份任务清单。新增任务先写入本文件，完成后移入下方“已完成任务（归档）”。
 
 ## 进行中
 
@@ -28,6 +28,11 @@ _（当前无进行中任务）_
 ## 已完成任务（归档）
 
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
+
+### v1.6.22
+- [x] `openspec/spec.md` → `docs/spec.md`、`openspec/check_list.md` → `docs/check_list.md`，删除空目录 `openspec/`
+- [x] README / README_EN / 落地页、PR 模板、CONTRIBUTING、SUPPORT、任务文档自身引用同步为新路径
+- [x] 版本 1.6.22 全链同步；CHANGELOG 新增对应小节
 
 ### v1.6.21
 - [x] 迁移全部未完成任务至 `docs/tasks.md`（发布运营 5 项 + 功能增强 3 项），历史已完成任务一并归档

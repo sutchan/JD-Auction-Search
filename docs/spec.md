@@ -1,7 +1,7 @@
 # 京东夺宝岛搜索增强 — 项目规范（Spec）
 
 **项目名称**: JD-Auction-Search
-**版本**: 1.6.21
+**版本**: 1.6.22
 **类型**: 油猴脚本（Tampermonkey / Violentmonkey）+ 浏览器扩展（Manifest V3）双产物，同一份 `src` 产出
 **适用浏览器**: Chrome / Edge（扩展 111+）/ Firefox（推荐油猴脚本）
 **目标站点**: 京东夺宝岛 / 拍拍列表页（`1paipai.jd.com`；接口捕获按路径含 auction/paimai/paipai 过滤）
@@ -41,7 +41,7 @@ JD-Auction-Search/
 ├── README.md / README_EN.md # 使用文档
 ├── releases/                # 构建产物（jd-auction-search.user.js / jd-auction-search-v*.zip）
 ├── prototype/               # 设计原型（index.html 设计系统）
-├── docs/                    # 展示素材（banner.png / screenshots/）与 tasks.md（唯一任务来源）
+├── docs/                    # 文档集：spec.md（规范）/ check_list.md（验收）/ tasks.md（唯一任务来源）+ 展示素材
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
@@ -109,10 +109,9 @@ JD-Auction-Search/
 │       ├── format.js        #   文本格式化（HTML 转义/价格格式化）
 │       ├── transform.js     #   响应转换（提取数组/去重）
 │       └── ui-shared.js     #   Toast 样式内联注入 / Shadow DOM 查询
-└── openspec/                # 本文档集（任务清单已迁至 docs/tasks.md）
-    ├── spec.md              #   项目规范
-    └── check_list.md        #   验收清单
 ```
+
+`docs/spec.md`、`docs/check_list.md`、`docs/tasks.md` 三者构成项目文档集：规范、验收、任务分别单一维护，任务不在这两份文档中重复记录。
 
 **命名空间约定**：每个模块 IIFE 形如 `(function (global) { ... })(window.__JDS__ || (window.__JDS__ = {}));`，页面只暴露一个 `window.__JDS__`；模块内部裸引用一律走 `global.X`，避免依赖全局污染。
 
@@ -204,7 +203,7 @@ JD-Auction-Search/
 
 `prototype/index.html` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.21`）。每次发布 bump 版本时，原型版本号随文档一并更新。
+- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.22`）。每次发布 bump 版本时，原型版本号随文档一并更新。
 - **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `:root` 令牌与之对齐；改动令牌需两处同改，并补注释说明维护约定。
 - **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；原型改动后需回写本约定说明。
 - **交互行为对齐**：搜索防抖、历史下拉（工具栏 focusout 收起）、分页「加载更多」（首屏 60 + 追加）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
@@ -244,12 +243,16 @@ JD-Auction-Search/
 `docs/tasks.md` 是本项目**唯一**的未完成 / 剩余任务来源（single source of truth），涵盖功能、发布、文档、运维等所有待办。
 
 - 新增任务、待办、Backlog 只写入 `docs/tasks.md`；原任务完成后从待办区移入同文件的「已完成任务（归档）」。
-- 其他文档（README / README_EN / CHANGELOG / `openspec/spec.md` / `openspec/check_list.md` / `docs/README.md` / 源码注释等）发现「待办 / TODO / 待验证 / 未实施 / 未闭环」等任务型表述时，先登记到 `docs/tasks.md`，原位置只保留问题证据或方案正文，并链接到任务文件。
-- 禁止新建第二份任务清单；`openspec/check_list.md` 的验收项与 `.github/PULL_REQUEST_TEMPLATE.md` 的提交前检查属于流程模板，不维护项目任务状态。
+- 其他文档（README / README_EN / CHANGELOG / `docs/spec.md` / `docs/check_list.md` / `docs/README.md` / 源码注释等）发现「待办 / TODO / 待验证 / 未实施 / 未闭环」等任务型表述时，先登记到 `docs/tasks.md`，原位置只保留问题证据或方案正文，并链接到任务文件。
+- 禁止新建第二份任务清单；`docs/check_list.md` 的验收项与 `.github/PULL_REQUEST_TEMPLATE.md` 的提交前检查属于流程模板，不维护项目任务状态。
 
 ---
 
 ## 6. 版本历史
+
+### v1.6.22
+- **文档目录合并**：`openspec/` 并入 `docs/`，规范与验收清单路径改为 `docs/spec.md`、`docs/check_list.md`，`openspec/` 目录移除
+- **引用同步**：README / README_EN / 落地页、PR 模板、CONTRIBUTING、SUPPORT、任务文档与规范内部路径全部改指新位置
 
 ### v1.6.21
 - **任务治理**：`docs/tasks.md` 成为唯一任务来源；`openspec/check_list.md` 发布前待办与旧 `openspec/tasks.md` Backlog 全部迁入，删除冗余任务文档

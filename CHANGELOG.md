@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.22 (docs: openspec 合并到 docs)
+
+### 文档治理
+- `openspec/spec.md` → `docs/spec.md`、`openspec/check_list.md` → `docs/check_list.md`，删除空目录 `openspec/`
+- 项目文档集统一在 `docs/`：`spec.md`（规范）、`check_list.md`（验收）、`tasks.md`（唯一任务来源）三份分别单一维护
+- README / README_EN / 落地页、PR 模板、CONTRIBUTING、SUPPORT、任务文档与规范内部路径全部同步为新位置
+
 ## v1.6.21 (docs: 任务记录统一到 docs/tasks.md)
 
 ### 文档治理

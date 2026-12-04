@@ -17,7 +17,7 @@
 - [ ] 无 `console.log` / `debugger` 遗留
 - [ ] 版本号已通过 `npm run version:sync` 同步
 - [ ] `CHANGELOG.md` 已更新
-- [ ] `openspec/spec.md`、`openspec/check_list.md` 与 `docs/tasks.md` 与代码一致（设计类变更）
+- [ ] `docs/spec.md`、`docs/check_list.md` 与 `docs/tasks.md` 与代码一致（设计类变更）
 
 ## 检查清单
 
