@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/enhancer.js v1.6.23
+// JD-Auction-Search/src/content/enhancer.js v1.6.24
 // 主增强器：状态、初始化、生命周期与页面类型判断
 
 (function (global) {
@@ -81,6 +81,7 @@
       this._resumeTimer = null;
       this._resumeRunning = false;
       this._resumeFromPage = 1;
+      this._resumeFailures = 0;
 
       // 注入 Toast 样式（内联，两环境通用；幂等）
       global.JDSUtils.injectToastStyles();
@@ -142,6 +143,7 @@
       this._resumeTimer = null;
       this._resumeRunning = false;
       this._resumeFromPage = 1;
+      this._resumeFailures = 0;
       global.JDSDom.stopObservation();
       global.JDSUI.destroy();
       global.JDSApi.restoreApi();

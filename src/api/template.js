@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/template.js v1.6.23
+// JD-Auction-Search/src/api/template.js v1.6.24
 // 列表请求模板管理：URL 打分选优、模板捕获/锁定、首页数据缓存与拍卖 URL 判定
 // 网络拦截见 ./interceptor.js，分页重放见 ./paginator.js
 
@@ -13,6 +13,9 @@
   // 候选模板上限：拦截过程中按分数缓存若干「像列表接口」的请求，
   // 当最优模板无法分页重放时，依次回退尝试，提升全量聚合召回
   global.JDSApi.MAX_CANDIDATE_TPL = 5;
+
+  // 同分模板的优先级：带 body 且更完整（参数更多）的模板更能复现分页条件
+  const bodyWeight = (tpl) => (tpl && tpl.body != null) ? String(tpl.body).length : 0;
 
   /**
    * 给请求 URL 打分，越像"列表接口"分数越高，用于挑出最佳模板
@@ -68,7 +71,9 @@
     this._pushCandidateTemplate(tpl);
     // 模板锁定：首次用可成功分页的模板聚合后不再替换，避免后续其它接口（如相关推荐）覆盖正确模板
     if (this._requestTemplateLocked) return;
-    if (this._requestTemplate && score <= this._requestTemplate._score) return;
+    const cur = this._requestTemplate;
+    // 同分时优先 body 更完整的模板：先前捕获的无 body GET 不能挡住后续带分页参数的 POST
+    if (cur && (score < cur._score || (score === cur._score && bodyWeight(tpl) <= bodyWeight(cur)))) return;
     this._requestTemplate = tpl;
   };
 
@@ -79,8 +84,12 @@
    */
   global.JDSApi._pushCandidateTemplate = function _pushCandidateTemplate(tpl) {
     if (!this._candidateTemplates) this._candidateTemplates = [];
-    const exists = this._candidateTemplates.some(t => t.url === tpl.url && t._score === tpl._score);
-    if (exists) return;
+    const idx = this._candidateTemplates.findIndex(t => t.url === tpl.url && t._score === tpl._score);
+    if (idx >= 0) {
+      // 同 URL 同分候选只保留参数更完整的一份，避免无 body 版本占位
+      if (bodyWeight(tpl) > bodyWeight(this._candidateTemplates[idx])) this._candidateTemplates[idx] = tpl;
+      return;
+    }
     this._candidateTemplates.push(tpl);
     this._candidateTemplates.sort((a, b) => b._score - a._score);
     if (this._candidateTemplates.length > this.MAX_CANDIDATE_TPL) {

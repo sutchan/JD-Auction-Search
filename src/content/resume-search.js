@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/resume-search.js v1.6.23
+// JD-Auction-Search/src/content/resume-search.js v1.6.24
 // 后台持续续搜：一轮聚合未达真正末页时，按间隔在后台继续翻后续页面商品（边搜边显）
 // 首轮分片续搜见 ./deep-search.js，搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -65,15 +65,19 @@
         CHUNK
       );
     } catch (e) {
-      // 单轮异常：不标记完成，由下一轮重试（排程器仍按间隔继续）
+      // 单轮异常：有限重试，避免接口持续 403/断网时每 1.5s 永久重试打爆接口
+      if (!this._inited) return false;
+      this._resumeFailures = (this._resumeFailures || 0) + 1;
       this.state.isLoading = false;
       global.JDSUI.setLoadingHint(false);
       this._applyFilterAndUpdate();
+      if (this._resumeFailures >= 3) return false;
       return true;
     }
 
     // 响应返回时若已销毁（用户清空/切页）：丢弃本轮结果，不再触碰已移除的面板
     if (!this._inited) return false;
+    this._resumeFailures = 0;
 
     const items = res.items;
     let finished = !!res.finished;
@@ -104,6 +108,7 @@
    * @param {Object} prog - 分页进度 { items }
    */
   enhancer._resumePageProgress = function (prog) {
+    if (!this._inited) return;
     if (prog.items && prog.items.length) this._mergeProducts(prog.items);
     if (this.state.searchMode) {
       this._scheduleFilterUpdate();

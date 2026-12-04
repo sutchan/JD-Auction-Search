@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/deep-search.js v1.6.23
+// JD-Auction-Search/src/content/deep-search.js v1.6.24
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -62,6 +62,7 @@
         if (!this._inited) return false;
         // 优先用页面真实请求做分页重放（多页面搜索的数据基础）
         const res = await global.JDSApi.loadAllProducts({ deep: true, fromPage, onPage: pageProgress }, CHUNK);
+        if (!this._inited) return;
         items = res.items;
         finished = res.finished;
         fromPage = res.page + 1;
@@ -74,7 +75,6 @@
         // 本片未聚合到任何商品（应已到末页）：终止续搜
         if (!items.length) { finished = true; break; }
       }
-
       if (items && items.length > 0) {
         // 接口成功聚合到数据：清除先前的「加载失败」标记，恢复正常展示
         this.state._apiFailed = false;
@@ -96,10 +96,11 @@
         this._applyFilterAndUpdate();
         return;
       }
-
       // 已有全局数据（拦截器增量捕获），直接刷新展示
       if (this.state.products.length > 0) {
         this.state.isLoading = false;
+        // 预算在分片边界耗尽时 items 可能为空，但尚未到末页：继续排程续搜，勿误判完成
+        if (global.JDSApi._budgetHit && !finished) { this._loadRetries = 0; this._scheduleBackgroundResume(); }
         this._applyFilterAndUpdate();
         return;
       }
@@ -167,8 +168,8 @@
       // 未达上限：保持 isLoading=true，交给 finally 的 _loadRetries++ 与后续接口恢复
       this._applyFilterAndUpdate();
     } catch (e) {
-      // 跨页API加载失败：复位标志并刷新（降级由上方 DOM 提取兜底）
-      this.state.isLoading = false;
+      if (!this._inited) return; // 销毁后不触碰已移除的面板
+      this.state.isLoading = false; // 复位并刷新（降级由上方 DOM 兜底）
       this._applyFilterAndUpdate();
     } finally {
       // 结束本次加载过程（_loadingAll 复位，单飞 Promise 由调用处 .then 清空）

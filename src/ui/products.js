@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/products.js v1.6.23
+// JD-Auction-Search/src/ui/products.js v1.6.24
 // 商品渲染：统一使用扩展自带的内联样式卡片（图片+标题+价格），彻底摆脱对京东原生 DOM/CSS 的依赖，
 // 保证跨页搜索结果在任意京东页面都稳定可见。
 // 价格区渲染见 ./price-render.js，面板生命周期见 ./results.js，骨架屏见 ./skeleton.js
@@ -17,8 +17,9 @@
    * 始终使用扩展自带的内联样式卡片（_buildOwnCard），不依赖京东原生卡片克隆，
    * 避免京东页面 CSS 导致克隆卡片在结果面板中不可见（显示空白）。
    * @param {Array} products - 商品数组
+   * @param {string} [keyword] - 当前关键词；换词后即使首项相同也必须整表重建，避免旧结果卡片残留
    */
-  global.JDSUI.renderProducts = function renderProducts(products) {
+  global.JDSUI.renderProducts = function renderProducts(products, keyword) {
     const panel = this.resultsRoot && this.resultsRoot.querySelector('.jds-results-panel');
     if (!panel) return;
 
@@ -32,15 +33,17 @@
     }
     this.hideEmptyState();
 
-    // 判定「同一列表只是变长」= 首项 id 不变 且 商品数比上次多。
+    // 判定「同一列表只是变长」= 关键词、首项 id 不变 且商品数比上次多。
     // 后台深搜每 ~180ms 增量刷新一次：此时只 append 新卡片，保留已有 DOM、倒计时、
     // 图片解码与用户已展开的分页；换关键词/结果集时才清空重建。
     const firstId = products[0] ? String(global.JDSUtils.getProductId(products[0]) || '') : '';
+    const renderedKeyword = keyword == null ? '' : String(keyword);
     const prev = this._renderedState;
-    const sameGrowingList = !!prev && prev.firstId === firstId && products.length > prev.length;
+    const sameGrowingList = !!prev && prev.keyword === renderedKeyword &&
+      prev.firstId === firstId && products.length > prev.length;
     if (sameGrowingList && this.gridElement && this.gridElement.isConnected) {
       this._renderIncremental(this.gridElement, products, prev.length);
-      this._renderedState = { firstId, length: products.length, page: this._renderPage };
+      this._renderedState = { firstId, length: products.length, page: this._renderPage, keyword: renderedKeyword };
       return;
     }
 
@@ -51,7 +54,7 @@
     const grid = this._createGrid(panel);
     this.gridElement = grid;
     this._appendPage(grid, products);
-    this._renderedState = { firstId, length: products.length, page: this._renderPage };
+    this._renderedState = { firstId, length: products.length, page: this._renderPage, keyword: renderedKeyword };
   };
 
   /**
@@ -100,7 +103,7 @@
     card.setAttribute('data-jds-role', 'product-card');
     // 语义化 id：优先用商品 id；无 id 时用稳定自增序号（避免用标题 encodeURIComponent 产生非法/重复 id）
     // 商品 id 可能含空格/点号等，id 属性要求合法标识符，统一规整为 [A-Za-z0-9_-]，原值保留在 data 属性便于排查
-    const cardId = (p && (p.id != null ? p.id : p.productId));
+    const cardId = U.getProductId(p);
     const rawId = cardId != null
       ? String(cardId)
       : 'n' + (global.JDSUI._cardSeq = (global.JDSUI._cardSeq || 0) + 1);

@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/utils/extract.js v1.6.23
+// JD-Auction-Search/src/utils/extract.js v1.6.24
 // 商品基础字段提取：从多态 API 对象中兼容取 id / name / 主图 / 详情链接
 // 价格与出价人数相关提取见 ./price.js
 
@@ -13,7 +13,7 @@
    * @param {...*} args - 附加参数
    */
   global.JDSUtils.log = function log(msg, ...args) {
-    if (global.JDS_DEBUG || /[?&]jdsDebug=1/.test((global.location && global.location.search) || '')) {
+    if (global.JDS_DEBUG || /[?&]jdsDebug=1/.test((window.location && window.location.search) || '')) {
       // eslint-disable-next-line no-console
       console.log('[JD-Auction-Search] ' + msg, ...args);
     }
@@ -63,7 +63,14 @@
    */
   global.JDSUtils.getProductId = function getProductId(product) {
     if (!product || typeof product !== 'object') return null;
-    return product.id || product.skuId || product.productId || product.auctionId || null;
+    // 只接受非空字符串 / 有效数字：对象 id 会让卡片 id 变成 [object Object]，
+    // 也使过滤集合与原生卡片 id 永远无法命中
+    for (const key of ['id', 'skuId', 'productId', 'auctionId']) {
+      const v = product[key];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v;
+    }
+    return null;
   };
 
   /**

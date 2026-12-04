@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/utils/ui-shared.js v1.6.23
+// JD-Auction-Search/src/utils/ui-shared.js v1.6.24
 // UI 共享能力：Toast 反馈、样式注入、Shadow DOM 查询
 
 (function(global) {
@@ -40,6 +40,8 @@
       // Toast 窗口对齐左侧结果栏：左缘与结果面板同列，无面板时回退为居中
       global.JDSUtils.positionToastStack(stack);
     }
+    // 面板可能在上一条 Toast 之后打开/关闭/改变宽度：每次显示前重新对齐
+    global.JDSUtils.positionToastStack(stack);
 
     const toast = document.createElement('div');
     toast.className = `jds-toast jds-toast-${type}`;

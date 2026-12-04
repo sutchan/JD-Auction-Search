@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/toolbar/history.js v1.6.23
+// JD-Auction-Search/src/ui/toolbar/history.js v1.6.24
 // 搜索历史：localStorage 持久化（两环境通用）、增删改查与下拉列表渲染/显隐
 // 工具栏外壳与事件绑定见 ../toolbar.js
 
@@ -25,8 +25,13 @@
       const raw = platform && platform.storage ? platform.storage.get(this._STORAGE_KEY) : null;
       if (raw) saved = JSON.parse(raw);
     } catch (e) { /* 解析失败/存储禁用：保持内存模式 */ }
-    if (Array.isArray(saved) && saved.length) {
-      this._searchHistory = saved.slice(0, HISTORY_MAX);
+    if (Array.isArray(saved)) {
+      // 本地存储可能被手工改写/旧版本写入非字符串：过滤后再使用，
+      // 否则渲染/过滤阶段对对象调用 toLowerCase 会抛错
+      this._searchHistory = saved
+        .filter((x) => typeof x === 'string' && x.trim())
+        .map((x) => x.trim())
+        .slice(0, HISTORY_MAX);
     }
     // 若下拉正打开则刷新展示
     const el = this.shadowRoot && this.shadowRoot.querySelector('#jds-history');
@@ -56,7 +61,8 @@
    * @param {string} keyword - 搜索关键词
    */
   global.JDSUI._addSearchHistory = function _addSearchHistory(keyword) {
-    const kw = (keyword || '').trim();
+    // 输入框理论上始终给字符串，但接口/外部调用可能传数字，先统一字符串化再 trim
+    const kw = String(keyword == null ? '' : keyword).trim();
     if (!kw) return;
     const hist = this._searchHistory || (this._searchHistory = []);
     const idx = hist.indexOf(kw);

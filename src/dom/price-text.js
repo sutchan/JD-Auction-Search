@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/dom/price-text.js v1.6.23
+// JD-Auction-Search/src/dom/price-text.js v1.6.24
 // 原生卡片价格文本回查：按商品名从页面 .p-price 取实际显示价（带缓存）
 // 商品字段提取见 ./extract.js
 
@@ -73,19 +73,12 @@
     }
     if (this._priceTextCache.has(target)) return this._priceTextCache.get(target);
 
-    // 缓存未命中（名称不完全一致）时回退精确/前缀后缀匹配（保持原有鲁棒性）
+    // 缓存未命中时仅接受完全同名：旧实现的前缀/后缀包含会把
+    // 「iPhone 13」误配到「iPhone 13 Pro」，进而显示相邻商品的价格。
+    // 宁可不回查（回退接口价），也不串卡取错价。
     for (const card of cards) {
       const cardName = this._cardName(card);
-      // 名称匹配：优先精确相等；模糊匹配仅接受「一端被另一端完整包裹前缀/后缀」，
-      // 且双向包含（避免 "iPhone 13" 误中 "iPhone 13 Pro" 等相邻卡片）
-      const matched = cardName && cardName.length > 2 && (
-        cardName === target ||
-        (cardName.length >= target.length && cardName.startsWith(target)) ||
-        (target.length >= cardName.length && target.startsWith(cardName)) ||
-        (cardName.length >= target.length && cardName.endsWith(target)) ||
-        (target.length >= cardName.length && target.endsWith(cardName))
-      );
-      if (!matched) continue;
+      if (cardName !== target) continue;
       const txt = this._cardPriceText(card);
       if (txt) return txt;
     }

@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/search.js v1.6.23
+// JD-Auction-Search/src/content/search.js v1.6.24
 // 搜索编排：API 响应处理、过滤与跨页自动加载
 
 (function (global) {
@@ -54,8 +54,8 @@
     // 实时刷新工具栏匹配计数（浏览态归零）
     global.JDSUI.updateResultCount(filtered.length);
 
-    // 是否处于筛选态（有搜索关键词即进入搜索模式）
-    const hasFilter = !!this.state.keyword;
+    // 是否处于筛选态（有非空关键词即进入搜索模式；纯空白视为未搜索）
+    const hasFilter = String(this.state.keyword || '').trim().length > 0;
 
     if (hasFilter) {
       // 跨页搜索模式：基于聚合全部分页数据渲染结果面板
@@ -69,7 +69,7 @@
       // 避免卡在骨架屏等待全量分页加载完成才显示，导致接口慢/失败时结果长期不显示。
       // 全量加载完成后会重新进入本函数刷新为完整命中结果。
       if (this.state.products.length > 0) {
-        global.JDSUI.showResults(filtered);
+        global.JDSUI.showResults(filtered, this.state.keyword);
         // 全量分页仍在进行（尚未成功聚合全部）：提示当前展示的是部分结果，
         // 后续页还在加载，避免用户误以为「已全部搜完」而漏看更多命中
         if (!this.state._allLoaded) {
@@ -134,7 +134,12 @@
     let filtered = [...this.state.products];
 
     if (this.state.keyword) {
-      const kw = this.state.keyword.toLowerCase();
+      const kw = String(this.state.keyword).trim().toLowerCase();
+      if (!kw) {
+        // 纯空白关键词视为无筛选，仍需写回结果，避免沿用上一次的关键词过滤结果
+        this.state.filteredProducts = filtered;
+        return;
+      }
       filtered = filtered.filter(p => {
         const name = global.JDSUtils.getProductName(p).toLowerCase();
         const id = String(global.JDSUtils.getProductId(p) || '');

@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/dom/filter.js v1.6.23
+// JD-Auction-Search/src/dom/filter.js v1.6.24
 // 原生列表过滤：根据关键词更新页面商品显隐（浏览态）；产品容器精确定位
 
 (function(global) {
@@ -13,7 +13,9 @@
   global.JDSDom.updateProductDisplay = function updateProductDisplay(state) {
     const productContainers = this._getProductContainers();
 
-    if (!state.keyword) {
+    // 纯空白关键词等同于未搜索：不能把整页商品全部隐藏
+    const kw = String(state.keyword || '').trim().toLowerCase();
+    if (!kw) {
       // 没有搜索，恢复所有
       productContainers.forEach(el => el.style.display = '');
       return;
@@ -25,22 +27,28 @@
     // 精确匹配：优先用 filteredProducts 的 id 集合，从卡片链接中提取 auction-detail/{id}
     // 比对，避免「全文 includes」在商品名互含/描述含关键词时误显或漏显
     const matchedIds = new Set(
-      state.filteredProducts.map(p => String(global.JDSUtils.getProductId(p) || ''))
+      state.filteredProducts
+        .map(p => String(global.JDSUtils.getProductId(p) || ''))
+        .filter(Boolean)
     );
-    const kw = state.keyword.toLowerCase();
 
     productContainers.forEach(container => {
       let shouldShow = false;
+      let hasId = false;
 
       if (matchedIds.size) {
         const anchor = container.querySelector('a[href]');
         const href = anchor ? anchor.getAttribute('href') : '';
         const m = /\/auction-detail\/(\d+)/i.exec(href || '');
-        if (m && matchedIds.has(m[1])) shouldShow = true;
+        if (m) {
+          hasId = true;
+          if (matchedIds.has(m[1])) shouldShow = true;
+        }
       }
 
-      // 无 id 可比对（原生卡片无详情链接）时回退关键词全文匹配
-      if (!shouldShow) {
+      // 仅对「确实没有详情 id」的卡片回退关键词全文匹配；
+      // 有 id 但不匹配时不得再靠描述文字误显（例如描述里提到关键词的相邻商品）
+      if (!shouldShow && !hasId) {
         shouldShow = container.textContent.toLowerCase().includes(kw);
       }
 

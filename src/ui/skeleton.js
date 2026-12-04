@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/skeleton.js v1.6.23
+// JD-Auction-Search/src/ui/skeleton.js v1.6.24
 // 骨架屏：结果面板 fallback 网格容器创建与 shimmer 占位渲染
 // 商品渲染见 products.js，面板生命周期见 results.js
 
@@ -12,7 +12,8 @@
    * @private
    */
   global.JDSUI._ensureGrid = function _ensureGrid() {
-    if (this.gridElement) return;
+    if (this.gridElement && this.gridElement.isConnected) return;
+    this.gridElement = null;
     this._initResultsHost();
     const panel = this.resultsRoot && this.resultsRoot.querySelector('.jds-results-panel');
     if (!panel) return;
@@ -30,6 +31,11 @@
   global.JDSUI.renderSkeletons = function renderSkeletons(count = 8) {
     this._ensureGrid();
     if (!this.gridElement) return;
+    // 旧结果的分页按钮在网格外（panel 内），换骨架屏时必须一并移除，
+    // 否则按钮仍可点击，向已清空的网格追加旧商品。
+    const oldMore = this.gridElement.parentElement &&
+      this.gridElement.parentElement.querySelector('.jds-load-more');
+    if (oldMore) oldMore.remove();
     this.gridElement.innerHTML = '';
     for (let i = 0; i < count; i++) {
       const card = document.createElement('div');

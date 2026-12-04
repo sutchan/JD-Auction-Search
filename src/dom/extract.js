@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/dom/extract.js v1.6.23
+// JD-Auction-Search/src/dom/extract.js v1.6.24
 // DOM 提取：从真实商品卡片提取完整字段（id/name/price/image/url）
 // 价格文本回查见 ./price-text.js，原生列表显隐见 ./native-list.js
 
@@ -106,11 +106,14 @@
     const url = aEl ? (aEl.href || '') : '';
 
     let id = '';
-    const urlMatch = url && url.match(/(\d{6,})/);
+    const urlMatch = url.match(/\/auction-detail\/(\d+)/i) || url.match(/(\d{6,})/);
     if (urlMatch) id = urlMatch[1];
     if (!id) id = this._cardIdFallback(card, nameRaw);
-
-    const hasDetail = SAFE_URL_RE.test(url) && /\/auction-detail\//i.test(url);
+    // 详情链接白名单校验：仅 jd.com/当前站点；非详情路径不伪造链接
+    const safeDetailUrl = (url && /\/auction-detail\//i.test(url))
+      ? global.JDSUtils.getProductUrl({ url })
+      : null;
+    const hasDetail = !!safeDetailUrl;
     const hasImg = SAFE_URL_RE.test(img);
     // 商品性校验：分类导航/标签/文字项等虽有名称但无详情链接也无主图，不应当作商品混入结果。
     // 必须有「详情链接」或「主图」其一才算商品卡（价格非硬要求，避免误杀暂未显示价的起拍卡）
@@ -125,7 +128,7 @@
       originalPrice,
       bidCount,
       image: hasImg ? img : '',
-      url: SAFE_URL_RE.test(url) ? url : '',
+      url: safeDetailUrl || '',
       timeText: timeText || ''
     };
     // 原生卡片上的服务/成色标签（备件库自营 / 99成新）：DOM 兜底时一并带上，
@@ -189,7 +192,7 @@
     );
     if (ds) return ds;
     let h = 0;
-    const s = name + (card.className || '');
+    const s = String(name || ''); // 只哈希名称：className 随 hover/选中态变化会导致同商品 id 漂移
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
     return 'dom-' + (h >>> 0);
   };

@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/countdown.js v1.6.23
+// JD-Auction-Search/src/ui/countdown.js v1.6.24
 // 客户端拍卖倒计时：解析京东时间文案（距结束 HH:MM:SS / N天HH:MM:SS），
 // 以单例 setInterval 每秒驱动所有结果面板内已注册的倒计时元素递减，实现「跳动」。
 // 时间行渲染见 ./price-render.js
@@ -26,6 +26,9 @@
   global.JDSUI.Countdown = {
     parseRemainSeconds: function parseRemainSeconds(text) {
       if (!text) return null;
+      // 绝对日期时间（如「2026-12-04 20:00:00」）里的 20:00:00 不是剩余时长；
+      // 直接判为不可倒计时，避免把「结束于 20 点」误算成还剩 20 小时。
+      if (/(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}月\d{1,2}日)/.test(text)) return null;
       const dayM = /(\d+)\s*天/.exec(text);
       const hmsM = /(\d{1,3}):(\d{1,2}):(\d{1,2})/.exec(text);
       const msM = /(\d{1,3}):(\d{1,2})(?::\d{1,2})?\s*$/.exec(text);

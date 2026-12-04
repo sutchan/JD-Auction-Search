@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke.js v1.6.23
+// JD-Auction-Search/scripts/smoke.js v1.6.24
 // 全链路测试入口：静态门禁 → jsdom 环境 → 核心/接口/分页/UI 用例
 // 用法：node scripts/smoke.js
 // 用例拆分见 ./smoke/{harness,static-checks,dom-env,suites/*}.js，单文件均 < 200 行
@@ -10,6 +10,7 @@ const runApiSuite = require('./smoke/suites/api');
 const runPaginationSuite = require('./smoke/suites/pagination');
 const runResumeSuite = require('./smoke/suites/resume');
 const runUiSuite = require('./smoke/suites/ui');
+const runReviewSuite = require('./smoke/suites/reviews');
 
 console.log('🔍 开始校验...\n');
 
@@ -23,6 +24,7 @@ runStaticChecks();
   await runPaginationSuite(env);
   await runResumeSuite(env);
   runUiSuite(env);
+  await runReviewSuite();
 
   // ---------- 汇总 ----------
   console.log('\n========================================');

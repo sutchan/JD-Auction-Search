@@ -29,6 +29,19 @@ _（当前无进行中任务）_
 
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
 
+### v1.6.24
+- [x] 全量审查并修复渲染、价格、倒计时、空白关键词、输入法 Enter、历史损坏、骨架/空态切换等边界问题
+- [x] 分页修复：预算触顶/中途页失败不再误判末页，续搜连续失败 3 次停止；续搜与深度加载销毁后不再更新 UI
+- [x] 安全修复：DOM 兜底详情链接接入 `jd.com` 主机白名单；同分模板按 body 完整度优选
+- [x] 新增 `scripts/smoke/suites/reviews.js` 回归套件；断言 179→206，`npm run verify` 全绿（lint 0/0、206/0、build:all、油猴 19/0）
+- [x] 版本 1.6.24 全链同步；CHANGELOG 新增对应小节
+
+### v1.6.23
+- [x] 页面类型守卫：仅 `1paipai.jd.com` 的非 `/search` 路径注入，普通京东搜索页不挂钩接口/不注入 UI
+- [x] `manifest.json` 两个 content script 增加 `exclude_matches`；油猴头自动生成 `@exclude`
+- [x] 新增 3 条页面类型守卫断言；断言 176→179
+- [x] 版本 1.6.23 全链同步；CHANGELOG / spec 更新
+
 ### v1.6.22
 - [x] `openspec/spec.md` → `docs/spec.md`、`openspec/check_list.md` → `docs/check_list.md`，删除空目录 `openspec/`
 - [x] README / README_EN / 落地页、PR 模板、CONTRIBUTING、SUPPORT、任务文档自身引用同步为新路径

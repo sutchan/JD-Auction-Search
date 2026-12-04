@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/fetch-capture.js v1.6.23
+// JD-Auction-Search/src/api/fetch-capture.js v1.6.24
 // fetch 请求模板采集：兼容字符串 URL 与 Request 对象，异步补齐 body 后再用于分页重放
 // 拦截器调用点见 ./interceptor.js；扩展主世界对应实现见 ../platform/bridge.js
 
@@ -48,7 +48,7 @@
       ? input
       : (isRequest ? input.url : ((input && input.url) ? input.url : String(input || '')));
     let url = rawUrl;
-    try { url = new URL(rawUrl, global.location.href).href; } catch (e) { /* 非法 URL 保留原值 */ }
+    try { url = new URL(rawUrl, window.location.href).href; } catch (e) { /* 非法 URL 保留原值 */ }
     const init = options || {};
     let body = bodyToText(init.body);
     let bodyPromise = null;

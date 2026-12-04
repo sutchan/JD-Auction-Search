@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/toolbar/events.js v1.6.23
+// JD-Auction-Search/src/ui/toolbar/events.js v1.6.24
 // 工具栏事件绑定：输入防抖、回车提交、历史键盘导航、清除与失焦收起
 // 工具栏外壳见 ../toolbar.js，历史逻辑见 ./history.js
 
@@ -92,6 +92,8 @@
     // 搜索框键盘：回车提交 / 上下导航历史 / Esc 收起
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
+        // 输入法组字中按 Enter 是确认候选词，不应直接提交搜索
+        if (e.isComposing || e.keyCode === 229) return;
         e.preventDefault();
         // 若有键盘选中的历史项，则以其作为关键词
         const active = historyList.querySelector('.jds-history-item.is-active .jds-history-text');

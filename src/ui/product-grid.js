@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/product-grid.js v1.6.23
+// JD-Auction-Search/src/ui/product-grid.js v1.6.24
 // 结果网格分页：首屏 60 条 + 加载更多 + 增量追加（后台续搜只追加新卡片，不重建已有 DOM）
 // 卡片构建见 ./products.js，网格容器见 ./results/host.js
 
@@ -55,7 +55,10 @@
 
   /** 同一结果集变长：只追加新卡片，保留已有卡片/倒计时/图片解码与用户展开的页码 */
   global.JDSUI._renderIncremental = function _renderIncremental(grid, products, fromIndex) {
-    this._appendCards(grid, products, fromIndex, products.length);
-    this._updateLoadMore(grid, products, Math.min(products.length, this._renderPage * PAGE_SIZE));
+    // 只追加到当前已展开的分页边界；否则新卡片会提前越过「加载更多」边界，
+    // 用户再点加载更多时同一 id 会被重复追加。
+    const limit = Math.min(products.length, this._renderPage * PAGE_SIZE);
+    if (fromIndex < limit) this._appendCards(grid, products, fromIndex, limit);
+    this._updateLoadMore(grid, products, limit);
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

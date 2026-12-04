@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/results.js v1.6.23
+// JD-Auction-Search/src/ui/results.js v1.6.24
 // 结果面板公开 API：展示/隐藏、骨架屏、空状态、销毁
 // 面板宿主逻辑见 results/host.js
 
@@ -11,10 +11,11 @@
   /**
    * 展示跨页搜索结果（渲染到结果面板）
    * @param {Array} products - 过滤后的商品
+   * @param {string} [keyword] - 当前关键词，用于区分「同一结果集变长」与「换词后重渲染」
    */
-  global.JDSUI.showResults = function showResults(products) {
+  global.JDSUI.showResults = function showResults(products, keyword) {
     this._revealPanel();
-    this.renderProducts(products);
+    this.renderProducts(products, keyword);
   };
 
   /**
@@ -33,6 +34,8 @@
    */
   global.JDSUI.showLoading = function showLoading() {
     this._revealPanel();
+    this._renderedState = null;
+    this.hideEmptyState();
     this.renderSkeletons(8);
   };
 
@@ -43,6 +46,11 @@
   global.JDSUI.showEmptyState = function showEmptyState() {
     const root = this.resultsRoot || this.shadowRoot;
     if (!root) return;
+    // 空态出现时骨架屏/旧分页按钮不应残留（如接口失败从加载态直接切空态）
+    if (this.gridElement) this.gridElement.innerHTML = '';
+    const panel = root.querySelector('.jds-results-panel');
+    const moreBtn = panel && panel.querySelector('.jds-load-more');
+    if (moreBtn) moreBtn.remove();
     if (!this.emptyElement) {
       this.emptyElement = document.createElement('div');
       this.emptyElement.id = 'jds-empty-overlay';

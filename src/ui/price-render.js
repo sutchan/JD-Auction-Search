@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/price-render.js v1.6.23
+// JD-Auction-Search/src/ui/price-render.js v1.6.24
 // 商品卡价格区渲染：主价格行（起拍标签/货币符号/整数.小数）与划线原价行
 // 卡片整体构建见 ./products.js
 
@@ -21,9 +21,11 @@
    */
   global.JDSUI._resolvePriceModel = function _resolvePriceModel(p, name) {
     const U = global.JDSUtils;
-    const rawCurrent = (p && p.currentPrice != null) ? Number(p.currentPrice) : null;
+    const rawCurrent = (p && p.currentPrice != null && p.currentPrice !== '')
+      ? U.parsePrice(p.currentPrice) : null;
     const hasCurrent = rawCurrent != null;
-    const startPrice = (p && p.startPrice != null) ? Number(p.startPrice) : null;
+    const startPrice = (p && p.startPrice != null && p.startPrice !== '')
+      ? U.parsePrice(p.startPrice) : null;
 
     // 优先用 p-price 原文（DOM 提取存的值 / 实时回查页面原生卡片）
     const priceText = (p && p.priceText) ||
@@ -37,10 +39,11 @@
       : (hasCurrent ? rawCurrent : (hasPriceText ? null : U.getProductPrice(p)));
 
     // 划线原价（封顶/参考价）：京东拍拍接口对应 cappedPrice（页面 class=origin-price）
-    const origPrice = (p && p.cappedPrice != null) ? Number(p.cappedPrice) : null;
+    const origPrice = U.getProductOriginalPrice(p) || null;
     // 主价若与划线原价相同（说明主价是从 cappedPrice 封顶价回退而来），两者属同一价格，
     // 仅保留划线原价行，不再渲染主价格行以避免重复显示
-    const priceEqualsOrig = origPrice != null && origPrice > 0 && current === origPrice;
+    const priceEqualsOrig = origPrice != null && origPrice > 0 &&
+      (hasPriceText ? U.parsePrice(priceText) : current) === origPrice;
 
     return { isStarting, current, priceText, origPrice, hasCurrent, rawCurrent, priceEqualsOrig };
   };
@@ -173,7 +176,7 @@
     // 有封顶/原价且「不等于现价」时才额外展示划线原价 .origin-price（与主价同行），
     // priceEqualsOrig（原价==现价）时不再重复渲染，避免原价与主价冗余。
     if (model.origPrice != null && isFinite(model.origPrice) && model.origPrice > 0 &&
-        (!model.hasCurrent || model.origPrice > model.rawCurrent)) {
+        !model.priceEqualsOrig && (!model.hasCurrent || model.origPrice > model.rawCurrent)) {
       priceRow.appendChild(this._buildOrigPriceRow(model));
     }
 

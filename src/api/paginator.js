@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/paginator.js v1.6.23
+// JD-Auction-Search/src/api/paginator.js v1.6.24
 // 分页重放编排：基于候选请求模板逐页重放，聚合全部分页商品（多页面搜索的数据基础）
 // 辅助函数（URL 绝对化/分页参数识别/单页请求构建）见 ./paginator-rules.js
 
@@ -135,10 +135,11 @@
     // 否则续搜会从「未抓过的页」之后开始，中间商品永久丢失。
     let lastFetchedPage = start - 1;
     for (let page = start; page < start + maxPages; page++) {
-      // 请求预算：跨排序轴累计，用完即停（视为末页，外层不再续搜）
+      // 请求预算：跨排序轴累计，用完即停；预算触顶不等于末页，finished=false
+      // 让外层重置预算后续搜，避免在 ~100 页处把结果误标为「已全部加载」
       if (this._reqCount >= this.MAX_REQUESTS_PER_RUN) {
         this._budgetHit = true;
-        finished = true;
+        finished = false;
         break;
       }
       // 请求节奏：除首个请求外每页间隔，避免高频串行请求被夺宝接口限流
@@ -152,13 +153,16 @@
         const resp = await rawFetch(req.url, req.options);
         if (!resp.ok) {
           if (page === start) throw new Error(`API请求失败: ${resp.status}`);
-          finished = true; // 后续页失败视为已到末页
+          // 中途页网络/限流失败 ≠ 末页：标 unfinished 并回传最后成功页，
+          // 外层从失败页重试，避免把剩余页当成已加载完而永久丢失
+          finished = false;
           break;
         }
         data = await resp.json();
       } catch (e) {
         if (page === start) throw e;
-        finished = true;
+        // 同上：中途页异常只结束本片，保留已完成页，由外层续搜重试失败页
+        finished = false;
         break;
       }
       const items = global.JDSUtils.extractProductsFromResponse(data);
