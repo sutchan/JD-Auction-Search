@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/toolbar.js v1.6.19
+// JD-Auction-Search/src/ui/toolbar.js v1.6.20
 // 工具栏外壳：Shadow DOM 注入、嵌入页头（auction_head_right 左侧）与挂载重试
 // 事件绑定见 toolbar/events.js，搜索历史见 toolbar/history.js
 
@@ -137,10 +137,6 @@
         </div>
         <span id="jds-count" class="jds-count" aria-live="polite">${getMessage('countPrefix')}<strong class="jds-count-num">0</strong>${getMessage('countSuffix')}</span>
       </div>
-      <div id="jds-loading-hint" class="jds-loading-hint" hidden>
-        <span class="jds-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="jds-loading-text"></span>
-      </div>
     `;
   };
 
@@ -154,13 +150,13 @@
   };
 
   /**
-   * 设置计数后的「加载中」提示 — 全量分页仍在进行时告知用户：
-   * 当前展示的是已聚合部分结果，后续页还在加载，避免误以为「已全部搜完」
+   * 设置「继续加载」提示 — 结果面板顶部的吸顶状态条（随面板滚动始终可见）：
+   * 当前展示的是已聚合部分结果，后续页仍在后台加载
    * @param {boolean} visible - 是否显示加载提示
    * @param {number} [loaded] - 已聚合商品总数（提示文案用）
    */
   global.JDSUI.setLoadingHint = function setLoadingHint(visible, loaded) {
-    const hint = this.shadowRoot && this.shadowRoot.querySelector('#jds-loading-hint');
+    const hint = this.resultsRoot && this.resultsRoot.querySelector('#jds-loading-hint');
     if (!hint) return;
     if (!visible) { hint.hidden = true; return; }
     hint.hidden = false;

@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.6.20 (fix: 继续加载提示改为结果面板吸顶状态条)
+
+### 体验修复
+- **提示位置**：`#jds-loading-hint` 原先挂在 Shadow DOM 工具栏下方，缺少定位祖先时实际锚到视口右下角，窄屏或滚动后很难发现；现迁入结果面板内部顶端，`position: sticky; top: 0` 随面板滚动常驻
+- **视觉**：白底 + 底部细边 + 轻阴影 + 红点呼吸动画，`role=status` / `aria-live=polite`，与京东原生列表的克制风格一致
+- **重建保留**：结果集切换/重渲染会清空面板，新增 `_resetPanelContent()` 在清空后把提示节点插回顶部，避免续搜状态条被一并移除
+
+### 续搜与稳定性
+- **单轮单分片**：`_resumeRound()` 每轮只翻一个分片（`CHUNK=20` 页）后返回，由排程器间隔 1.5s 继续，避免单轮长时间占用主线程、失去「边搜边显」节奏
+- **lint**：`deep-search.js` 的 `finally` 早退 `return` 改为 `if (this._inited)` 包裹，消除 `no-unsafe-finally`
+- **结构**：结果宿主外壳 CSS 从 `results/styles.js` 移到 `results/host.js`，两个文件均保持 ≤200 行
+
+### 测试
+- 断言 156→176：提示在面板内/吸顶结构、结果集重建后提示保留且仍可见、续搜单轮只翻一个分片、预算触顶回传真实最后页
+- `npm run verify` 全绿：lint 0/0、176/0、`build:all`、`check:userscript` 19/0
+
 ## v1.6.19 (feat: 后台持续续搜后续页面商品)
 
 ### 行为

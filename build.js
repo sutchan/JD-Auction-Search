@@ -1,4 +1,4 @@
-﻿// JD-Auction-Search/build.js v1.6.19
+﻿// JD-Auction-Search/build.js v1.6.20
 // 构建入口：单一源码 → 两种产物
 //   node build.js                    默认构建油猴单文件（releases/jd-auction-search.user.js）
 //   node build.js --target=extension 构建浏览器扩展 zip（releases/jd-auction-search-v<ver>.zip）

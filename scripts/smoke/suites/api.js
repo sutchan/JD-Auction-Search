@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.19
+// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.20
 // 4.7：接口拦截评分、主机白名单、请求预算、桥接载荷与桥接脚本本身
 const fs = require('fs');
 const path = require('path');
@@ -52,7 +52,8 @@ module.exports = async function runApiSuite(env) {
       { url: 'https://api.jd.com/auction/list?page=1', method: 'GET', body: null, headers: null, _score: 6 },
       5, null, new Set(), 1
     );
-    ok('预算触顶回传真实最后页: ' + (partial.lastFetchedPage === 0 && JDSApi._budgetHit === true));
+    ok('预算触顶回传真实最后页: ' + (partial.lastFetchedPage === 1 && JDSApi._budgetHit === true &&
+      partial.items.length === 1));
     JDSApi._origFetch = savedOrigFetch;
     JDSApi._reqCount = savedReqCount;
     JDSApi._budgetHit = false;

@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/deep-search.js v1.6.19
+// JD-Auction-Search/src/content/deep-search.js v1.6.20
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -174,22 +174,23 @@
       // 结束本次加载过程（_loadingAll 复位，单飞 Promise 由调用处 .then 清空）
       this.state._loadingAll = false;
       // 销毁后不再刷新已移除的面板，也不标记失败态
-      if (!this._inited) return;
-      // 仅当「真正全量成功聚合」时标记完成（_allLoaded=true），此后不再触发整页重放；
-      // 失败/未拿到数据时【不】置完成标志，允许拦截器后续捕获到模板或首页数据后
-      // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
-      // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
-      if (!this.state._allLoaded) {
-        this._loadRetries = (this._loadRetries || 0) + 1;
-        if (!keepLoading) this.state.isLoading = false;
-        // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
-        // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
-        // 分支里检查 >=3，则第 3 次结束后计数恰好=3、又不会再有第 4 次调用，
-        // 空态永远不会置位（面板停在骨架屏）。故在此处收口。
-        if (this._loadRetries >= 3 && !this.state.products.length && !this.state._apiFailed) {
-          this.state._apiFailed = true;
-          global.JDSUtils.showToast('toastApiFailed');
-          this._applyFilterAndUpdate();
+      if (this._inited) {
+        // 仅当「真正全量成功聚合」时标记完成（_allLoaded=true），此后不再触发整页重放；
+        // 失败/未拿到数据时【不】置完成标志，允许拦截器后续捕获到模板或首页数据后
+        // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
+        // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
+        if (!this.state._allLoaded) {
+          this._loadRetries = (this._loadRetries || 0) + 1;
+          if (!keepLoading) this.state.isLoading = false;
+          // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
+          // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
+          // 分支里检查 >=3，则第 3 次结束后计数恰好=3、又不会再有第 4 次调用，
+          // 空态永远不会置位（面板停在骨架屏）。故在此处收口。
+          if (this._loadRetries >= 3 && !this.state.products.length && !this.state._apiFailed) {
+            this.state._apiFailed = true;
+            global.JDSUtils.showToast('toastApiFailed');
+            this._applyFilterAndUpdate();
+          }
         }
       }
     }

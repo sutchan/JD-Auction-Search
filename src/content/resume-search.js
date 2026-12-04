@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/resume-search.js v1.6.19
+// JD-Auction-Search/src/content/resume-search.js v1.6.20
 // 后台持续续搜：一轮聚合未达真正末页时，按间隔在后台继续翻后续页面商品（边搜边显）
 // 首轮分片续搜见 ./deep-search.js，搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -55,42 +55,34 @@
     // 每开一轮重置请求预算：首轮 300 次用尽后，后续页面仍有额度继续聚合
     global.JDSApi.beginRun();
 
-    let finished = false;
-    let items = null;
-    let madeRequest = false;
-    let fromPage = this._resumeFromPage || 1;
-    // 后台续搜的轮内上界必须与跨轮硬刹车一致：首轮已翻至 120 页时，
-    // 后续轮仍应从 121 页继续，直到 GLOBAL_HARD_MAX；旧值 120 会让续搜链直接停摆。
-    while (!finished && fromPage <= GLOBAL_HARD_MAX) {
-      // 轮内被销毁（用户清空/切页）：立刻收手，不再发起后续分片请求
-      if (!this._inited) return false;
-      const res = await global.JDSApi.loadAllProducts(
+    // 每轮只翻一个分片（CHUNK 页）：一轮结束即返回，由排程器间隔下一轮，
+    // 避免单轮把剩余全部页翻完（页面失去「边搜边显」的节奏，且长时间占用主线程）
+    const fromPage = this._resumeFromPage || 1;
+    let res;
+    try {
+      res = await global.JDSApi.loadAllProducts(
         { deep: true, fromPage, onPage: this._resumePageProgress.bind(this) },
         CHUNK
       );
-      madeRequest = true;
-      items = res.items;
-      finished = res.finished;
-      fromPage = res.page + 1;
-      // 记录下次续搜起点（下一轮从本片尾页之后继续）
-      this._resumeFromPage = fromPage;
-      if (global.JDSApi._budgetHit) break;
-      if (items === null) break;
-      if (!items.length) { finished = true; break; }
+    } catch (e) {
+      // 单轮异常：不标记完成，由下一轮重试（排程器仍按间隔继续）
+      this.state.isLoading = false;
+      global.JDSUI.setLoadingHint(false);
+      this._applyFilterAndUpdate();
+      return true;
     }
+
+    // 响应返回时若已销毁（用户清空/切页）：丢弃本轮结果，不再触碰已移除的面板
+    if (!this._inited) return false;
+
+    const items = res.items;
+    let finished = !!res.finished;
+    // 记录下次续搜起点（下一轮从本片尾页之后继续）
+    this._resumeFromPage = res.page + 1;
 
     if (items && items.length) this._mergeProducts(items);
     // 无商品且无分页基础（items=null）：不能分页，继续排程只会每轮空跑，按收尾处理
     if (items === null) finished = true;
-
-    // 未发起任何请求（续搜起点已越过单片全局上限）：视为收尾，停止后台续搜
-    if (!madeRequest) {
-      this.state._allLoaded = true;
-      this.state.isLoading = false;
-      global.JDSUI.setLoadingHint(false);
-      this._applyFilterAndUpdate();
-      return false;
-    }
 
     // 真正到达末页 / 跨轮刹车触顶：标记全量就绪，停止后台续搜
     if (finished || (this._resumeFromPage || 1) > GLOBAL_HARD_MAX) {

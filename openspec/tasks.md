@@ -8,6 +8,14 @@ _（当前无进行中任务）_
 
 ## 已完成任务
 
+### v1.6.20
+- [x] 「继续加载中」提示从工具栏角落迁到结果面板顶端吸顶状态条（sticky、白底细边、红点呼吸、`role=status`）
+- [x] 结果集重建时保留提示节点（`_resetPanelContent()`），避免续搜状态条被清空
+- [x] 后台续搜单轮只翻一个分片（移除轮内 while），恢复「间隔续翻、边搜边显」节奏
+- [x] 修复 `deep-search.js` finally 早退 lint 错误；`styles.js` 拆分宿主 CSS 到 `host.js` 保持单文件 ≤200 行
+- [x] 测试：断言 156→176（提示结构/重建保留/单轮单分片/预算真实最后页）；`npm run verify` 全绿
+- [x] 版本 1.6.20 全链同步；CHANGELOG / spec / check_list / README / README_EN / 原型更新
+
 ### v1.6.19
 - [x] 后台持续续搜：一轮分片聚合未达真正末页时，按 1.5s 间隔在后台持续续翻后续页面商品，边搜边显；每轮重置请求预算，末页/无模板/跨轮 200 页刹车/销毁时停止
 - [x] 续搜编排拆到 `src/content/resume-search.js`（`_scheduleBackgroundResume`/`_resumeRound`/`_resumePageProgress`），manifest 登记；`api/index.js` 新增 `beginRun()` 与 `RESUME_INTERVAL_MS`

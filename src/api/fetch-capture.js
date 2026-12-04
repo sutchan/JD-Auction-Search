@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/fetch-capture.js v1.6.19
+// JD-Auction-Search/src/api/fetch-capture.js v1.6.20
 // fetch 请求模板采集：兼容字符串 URL 与 Request 对象，异步补齐 body 后再用于分页重放
 // 拦截器调用点见 ./interceptor.js；扩展主世界对应实现见 ../platform/bridge.js
 

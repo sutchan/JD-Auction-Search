@@ -48,7 +48,7 @@
     "description": "Toolbar match count suffix"
   },
   "loadingMore": {
-    "message": "($LOADED$ loaded, fetching more)",
+    "message": "Loading more · $LOADED$ items so far, results keep growing",
     "description": "Hint while full pagination is loading",
     "placeholders": {
       "loaded": { "content": "$1", "example": "120" }

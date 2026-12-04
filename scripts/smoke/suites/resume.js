@@ -1,9 +1,9 @@
-// JD-Auction-Search/scripts/smoke/suites/resume.js v1.6.19
+// JD-Auction-Search/scripts/smoke/suites/resume.js v1.6.20
 // 4.7.5：后台持续续搜（跨轮页码、自动排程链、销毁停止）
 const H = require('../harness');
 
 module.exports = async function runResumeSuite(env) {
-  const { window, NS } = env;
+  const { NS } = env;
   const { ok } = H;
   const JDSApi = NS.JDSApi;
 
@@ -51,6 +51,7 @@ module.exports = async function runResumeSuite(env) {
   const keepGoing = await enhancerRes._resumeRound();
   ok('未到末页时返回继续排程(true): ' + (keepGoing === true));
   ok('续搜轮从记录起点(fromPage=21)继续翻: ' + (fromPages[0] === 21));
+  ok('单轮只翻一个分片(不阻塞页面): ' + (fromPages.length === 1));
   ok('续搜轮已触发商品增量合并: ' + (enhancerRes.state.products.length >= 2));
   // 第二轮续搜：到达末页 → 停止并标记全量就绪
   const done = await enhancerRes._resumeRound();

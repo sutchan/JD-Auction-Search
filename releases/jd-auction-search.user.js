@@ -2,7 +2,7 @@
 // @name         京东夺宝岛搜索增强
 // @name:en      JD Auction Search
 // @namespace    https://github.com/sutchan/JD-Auction-Search
-// @version      1.6.19
+// @version      1.6.20
 // @description  京东夺宝岛（拍拍）列表页商品搜索增强：关键词实时过滤、跨页聚合、分类筛选，接口失效自动兜底。让夺宝岛商品一搜即得。
 // @description:en Search enhancement for JD auction (paipai) list pages: keyword filter, cross-page aggregation and API fallback.
 // @author       Developer
@@ -23,8 +23,8 @@
 // 单一命名空间，避免在页面上下文散落多个全局变量
 var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
-// ---- 1/42 src/platform/adapter.js ----
-// JD-Auction-Search/src/platform/adapter.js v1.6.19
+// ---- 1/44 src/platform/adapter.js ----
+// JD-Auction-Search/src/platform/adapter.js v1.6.20
 // 平台适配层：运行环境识别、存储、样式注入、扩展桥接
 // 油猴（@grant none）直接运行在页面上下文，可改写页面 fetch/XHR；
 // 扩展 content script 在隔离世界，页面请求由 src/platform/bridge.js（MAIN world）回传。
@@ -47,11 +47,14 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   const memoryStore = {};
   JDSPlatform.storage = {
     get(key) {
+      // 本次会话的内存值优先：localStorage 可读但不可写（配额/隐私模式）时，
+      // 先读 localStorage 会拿到旧值，导致刚写入的历史在刷新前读不回来
+      if (Object.prototype.hasOwnProperty.call(memoryStore, key)) return memoryStore[key];
       try {
         const v = window.localStorage.getItem(key);
         if (v != null) return v;
       } catch (e) { /* 回退内存 */ }
-      return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      return null;
     },
     set(key, value) {
       memoryStore[key] = value;
@@ -112,8 +115,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 2/42 src/utils/index.js ----
-// JD-Auction-Search/src/utils/index.js v1.6.19
+// ---- 2/44 src/utils/index.js ----
+// JD-Auction-Search/src/utils/index.js v1.6.20
 // 工具模块命名空间引导：聚合下方子模块（i18n/extract/format/transform/ui-shared）
 
 (function(global) {
@@ -124,8 +127,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSUtils = global.JDSUtils || {};
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 3/42 src/utils/i18n.js ----
-// JD-Auction-Search/src/utils/i18n.js v1.6.19
+// ---- 3/44 src/utils/i18n.js ----
+// JD-Auction-Search/src/utils/i18n.js v1.6.20
 // 国际化：内置 zh-CN/en 字典（单一来源，按浏览器语言选择）
 
 (function(global) {
@@ -146,7 +149,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       'historyEmpty': '暂无搜索历史',
       'countPrefix': '共 ',
       'countSuffix': ' 件',
-      'loadingMore': '（已聚合 $1 条，继续加载中）',
+      'loadingMore': '正在继续加载 · 已聚合 $1 条，结果会持续增加',
       'priceStarting': '起拍',
       'bidCountSuffix': '人已出价',
       'bidNow': '立即出价',
@@ -177,7 +180,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       'historyEmpty': 'No search history',
       'countPrefix': '',
       'countSuffix': ' results',
-      'loadingMore': '($1 loaded, fetching more)',
+      'loadingMore': 'Loading more · $1 items so far, results keep growing',
       'priceStarting': 'Start',
       'bidCountSuffix': ' bids',
       'bidNow': 'Place bid',
@@ -248,8 +251,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 4/42 src/utils/extract.js ----
-// JD-Auction-Search/src/utils/extract.js v1.6.19
+// ---- 4/44 src/utils/extract.js ----
+// JD-Auction-Search/src/utils/extract.js v1.6.20
 // 商品基础字段提取：从多态 API 对象中兼容取 id / name / 主图 / 详情链接
 // 价格与出价人数相关提取见 ./price.js
 
@@ -313,6 +316,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
    * @returns {string|number|null} 商品ID
    */
   global.JDSUtils.getProductId = function getProductId(product) {
+    if (!product || typeof product !== 'object') return null;
     return product.id || product.skuId || product.productId || product.auctionId || null;
   };
 
@@ -322,7 +326,10 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
    * @returns {string} 商品名称
    */
   global.JDSUtils.getProductName = function getProductName(product) {
-    return product.name || product.title || product.productName || '';
+    if (!product || typeof product !== 'object') return '';
+    // 接口偶尔返回数值型 name：统一转字符串，避免下游 .toLowerCase() 抛错中断过滤
+    const name = product.name || product.title || product.productName || '';
+    return name == null ? '' : String(name);
   };
 
   /**
@@ -380,8 +387,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 5/42 src/utils/price.js ----
-// JD-Auction-Search/src/utils/price.js v1.6.19
+// ---- 5/44 src/utils/price.js ----
+// JD-Auction-Search/src/utils/price.js v1.6.20
 // 价格解析与提取：现价/原价/出价人数的多态字段兼容、分单位归一与文本解析
 // 商品基础字段（id/name/image/url）提取见 ./extract.js
 
@@ -445,8 +452,10 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
    */
   global.JDSUtils.getProductPrice = function getProductPrice(product) {
     if (!product || typeof product !== 'object') return 0;
+    // currentPrice 必须与注释一致保持最高优先级：price 在部分接口里是参考价，
+    // 放在前面会把参考价当成现价展示
     const flat = [
-      product.price, product.currentPrice, product.startPrice,
+      product.currentPrice, product.price, product.startPrice,
       product.auctionPrice, product.realPrice, product.salePrice,
       product.nowPrice, product.finalPrice, product.minPrice
     ];
@@ -455,17 +464,18 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       if (n !== null && n >= 0) return n;
     }
     if (product.price && typeof product.price === 'object') {
-      const n = toNum(product.price.currentPrice ?? product.price.price ?? product.price.value);
+      const n = normalize(product.price.currentPrice ?? product.price.price ?? product.price.value);
       if (n !== null && n >= 0) return n;
     }
     if (product.priceInfo) {
-      const n = toNum(product.priceInfo.currentPrice ?? product.priceInfo.price);
+      // 嵌套字段同样可能是「分」单位，统一走 normalize 而非 toNum
+      const n = normalize(product.priceInfo.currentPrice ?? product.priceInfo.price);
       if (n !== null && n >= 0) return n;
     }
     // 最后兜底：常规价格字段全缺失时，谨慎回退封顶/参考价(cappedPrice/maxPrice)，
     // 避免出现「¥0」空价卡片；调用方(products.js)会据 currentPrice 是否存在区分
     // 「起拍」与「封顶」语义，此处仅保证有值可显示。
-    const fallback = toNum(product.cappedPrice) ?? toNum(product.maxPrice);
+    const fallback = normalize(product.cappedPrice) ?? normalize(product.maxPrice);
     if (fallback !== null && fallback >= 0) return fallback;
     return 0;
   };
@@ -487,11 +497,11 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       product.highPrice
     ];
     for (const f of flat) {
-      const n = toNum(f);
+      const n = normalize(f);
       if (n !== null && n >= 0) return n;
     }
     if (product.priceInfo) {
-      const n = toNum(product.priceInfo.marketPrice ??
+      const n = normalize(product.priceInfo.marketPrice ??
         product.priceInfo.originalPrice ?? product.priceInfo.refPrice ??
         product.priceInfo.cappedPrice);
       if (n !== null && n >= 0) return n;
@@ -550,8 +560,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 6/42 src/utils/format.js ----
-// JD-Auction-Search/src/utils/format.js v1.6.19
+// ---- 6/44 src/utils/format.js ----
+// JD-Auction-Search/src/utils/format.js v1.6.20
 // 文本格式化工具：HTML 转义与价格格式化
 
 (function(global) {
@@ -589,8 +599,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 7/42 src/utils/transform.js ----
-// JD-Auction-Search/src/utils/transform.js v1.6.19
+// ---- 7/44 src/utils/transform.js ----
+// JD-Auction-Search/src/utils/transform.js v1.6.20
 // 响应转换：从多态 API 响应中提取商品数组并去重
 
 (function(global) {
@@ -733,8 +743,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 8/42 src/utils/ui-shared.js ----
-// JD-Auction-Search/src/utils/ui-shared.js v1.6.19
+// ---- 8/44 src/utils/ui-shared.js ----
+// JD-Auction-Search/src/utils/ui-shared.js v1.6.20
 // UI 共享能力：Toast 反馈、样式注入、Shadow DOM 查询
 
 (function(global) {
@@ -882,8 +892,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 9/42 src/api/index.js ----
-// JD-Auction-Search/src/api/index.js v1.6.19
+// ---- 9/44 src/api/index.js ----
+// JD-Auction-Search/src/api/index.js v1.6.20
 // API 模块命名空间引导：聚合 interceptor（拦截器）与 paginator（分页重放）
 
 (function(global) {
@@ -916,8 +926,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 10/42 src/api/template.js ----
-// JD-Auction-Search/src/api/template.js v1.6.19
+// ---- 10/44 src/api/template.js ----
+// JD-Auction-Search/src/api/template.js v1.6.20
 // 列表请求模板管理：URL 打分选优、模板捕获/锁定、首页数据缓存与拍卖 URL 判定
 // 网络拦截见 ./interceptor.js，分页重放见 ./paginator.js
 
@@ -1062,8 +1072,80 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 11/42 src/api/interceptor.js ----
-// JD-Auction-Search/src/api/interceptor.js v1.6.19
+// ---- 11/44 src/api/fetch-capture.js ----
+// JD-Auction-Search/src/api/fetch-capture.js v1.6.20
+// fetch 请求模板采集：兼容字符串 URL 与 Request 对象，异步补齐 body 后再用于分页重放
+// 拦截器调用点见 ./interceptor.js；扩展主世界对应实现见 ../platform/bridge.js
+
+(function(global) {
+  'use strict';
+
+  global.JDSApi = global.JDSApi || {};
+
+  /** URLSearchParams / FormData / 普通字符串 → 可重放的 body 文本 */
+  function bodyToText(body) {
+    if (body == null) return null;
+    if (typeof body === 'string') return body;
+    try {
+      if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) return body.toString();
+      if (typeof FormData !== 'undefined' && body instanceof FormData) {
+        const parts = [];
+        body.forEach((v, k) => { if (typeof v === 'string') parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); });
+        return parts.join('&');
+      }
+    } catch (e) { /* 不可序列化的 body（Blob/Stream）忽略 */ }
+    return null;
+  }
+
+  /** Headers / 普通对象 → 可克隆的普通对象 */
+  function headersToObject(headers) {
+    const out = {};
+    if (!headers) return out;
+    try {
+      if (typeof headers.forEach === 'function') {
+        headers.forEach((v, k) => { if (typeof v === 'string') out[k] = v; });
+      } else if (typeof headers === 'object') {
+        Object.keys(headers).forEach((k) => { if (typeof headers[k] === 'string') out[k] = headers[k]; });
+      }
+    } catch (e) { /* 无法读取的 headers 忽略 */ }
+    return out;
+  }
+
+  /**
+   * 从 fetch(input, init) 构造请求模板
+   * @param {*} input - fetch 第一个参数（字符串 / Request / 带 url 的对象）
+   * @param {Object} [options] - fetch 第二个参数
+   * @returns {{template:Object, bodyPromise:Promise<string>|null}} Request 自带 body 时异步读取
+   */
+  global.JDSApi._fetchTemplate = function _fetchTemplate(input, options) {
+    const isRequest = typeof Request !== 'undefined' && input instanceof Request;
+    const rawUrl = typeof input === 'string'
+      ? input
+      : (isRequest ? input.url : ((input && input.url) ? input.url : String(input || '')));
+    let url = rawUrl;
+    try { url = new URL(rawUrl, global.location.href).href; } catch (e) { /* 非法 URL 保留原值 */ }
+    const init = options || {};
+    let body = bodyToText(init.body);
+    let bodyPromise = null;
+    // Request 对象的 body 不在 init 中：clone 后异步读取，避免同步读流阻断原请求；
+    // body 里的 page/pageSize 是分页重放的关键，丢了就只能拿到首页
+    if (body == null && isRequest && input.body) {
+      try { bodyPromise = input.clone().text(); } catch (e) { bodyPromise = null; }
+    }
+    return {
+      template: {
+        url,
+        method: init.method || (isRequest ? input.method : 'GET'),
+        body,
+        headers: headersToObject(init.headers || (isRequest ? input.headers : null))
+      },
+      bodyPromise
+    };
+  };
+})(window.__JDS__ || (window.__JDS__ = {}));
+
+// ---- 12/44 src/api/interceptor.js ----
+// JD-Auction-Search/src/api/interceptor.js v1.6.20
 // API 拦截器：包裹 fetch / XHR 捕获页面真实列表请求与响应
 // 模板打分与首页缓存见 ./template.js，分页重放见 ./paginator.js
 
@@ -1144,27 +1226,41 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     const self = this;
 
     window.fetch = async function(...args) {
-      const [url, options] = args;
-      const urlStr = typeof url === 'string' ? url : (url && url.url ? url.url : String(url));
-
+      // Request 对象 / 字符串 URL 统一在这里还原模板；Request 自带 body 异步补齐后再捕获，
+      // 与扩展桥接路径（bridge.js）保持一致，避免油猴产物丢分页参数
+      const captured = self._fetchTemplate(args[0], args[1]);
+      const urlStr = captured.template.url;
       const res = await origFetch.apply(this, args);
 
       if (self._isAuctionUrl(urlStr)) {
-        self._captureRequestTemplate(urlStr, options);
+        const capture = (data) => {
+          const finish = () => {
+            self._captureRequestTemplate(urlStr, captured.template);
+            if (data == null) return;
+            self._captureFirstPage(urlStr, data);
+            handleResponse(data, urlStr);
+          };
+          if (captured.bodyPromise) {
+            captured.bodyPromise
+              .then((body) => { if (captured.template.body == null) captured.template.body = body; finish(); })
+              .catch(finish);
+          } else {
+            finish();
+          }
+        };
         // 仅对「像列表接口」的响应做商品提取，避免非列表接口被误当商品响应解析
         if (self._isListResponse(urlStr)) {
           // clone 后异步解析，绝不阻断原响应返回给页面
           res.clone().json()
-            .then(data => {
-              self._captureFirstPage(urlStr, data);
-              handleResponse(data, urlStr);
-            })
+            .then(capture)
             .catch(err => {
               // 解析失败不应阻断响应返回；仅记录便于排查接口形态变化
               if (global.JDSUtils && global.JDSUtils.log) {
                 global.JDSUtils.log('fetch json 解析失败: ' + urlStr, err);
               }
             });
+        } else {
+          capture(null);
         }
       }
 
@@ -1230,8 +1326,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 12/42 src/api/paginator-rules.js ----
-// JD-Auction-Search/src/api/paginator-rules.js v1.6.19
+// ---- 13/44 src/api/paginator-rules.js ----
+// JD-Auction-Search/src/api/paginator-rules.js v1.6.20
 // 分页重放规则：URL 绝对化、分页参数识别、单页请求构建
 // 主编排见 ./paginator.js（loadAllProducts / _replayTemplate）
 
@@ -1331,7 +1427,10 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     }
     // 京东拍拍列表接口常校验 Referer，缺失会返回 403/空导致翻页失败；
     // 模板 headers 未含 Referer 时，用当前页面地址兜底（同源重放必带）
-    if (!('Referer' in headers) && typeof location !== 'undefined') {
+    // Headers 遍历给出的键可能是小写 referer：忽略大小写判断是否已存在，
+    // 避免同时带上 referer 与 Referer 两个头（部分服务端会拒绝重复头）。
+    const hasReferer = Object.keys(headers).some((k) => k.toLowerCase() === 'referer');
+    if (!hasReferer && typeof location !== 'undefined') {
       headers.Referer = location.href;
     }
     const options = {
@@ -1368,10 +1467,20 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     }
     return { url, options };
   };
+
+  /**
+   * 延时工具（分页请求节奏控制）
+   * @private
+   * @param {number} ms - 毫秒
+   * @returns {Promise<void>}
+   */
+  global.JDSApi._sleep = function _sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 13/42 src/api/paginator.js ----
-// JD-Auction-Search/src/api/paginator.js v1.6.19
+// ---- 14/44 src/api/paginator.js ----
+// JD-Auction-Search/src/api/paginator.js v1.6.20
 // 分页重放编排：基于候选请求模板逐页重放，聚合全部分页商品（多页面搜索的数据基础）
 // 辅助函数（URL 绝对化/分页参数识别/单页请求构建）见 ./paginator-rules.js
 
@@ -1423,8 +1532,11 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     let bestTpl = null;
     let bestFinished = false;
     let bestPaginated = false;
-    const seen = new Set();
+    let bestLastPage = fromPage - 1;
     for (const tpl of candidates) {
+      // 每个候选模板独立去重：若跨候选共享 seen，后一个候选只能拿到「相对前一个候选的新增项」，
+      // 既扭曲「取聚合最多者」的比较，也会在更优候选胜出时丢掉前一个候选独有的商品。
+      const seen = new Set();
       // 请求预算已耗尽且已有结果：继续尝试只会空跑，直接收尾（保留已聚合数据）
       if (this._budgetHit && bestAll.length) break;
       let result;
@@ -1447,11 +1559,12 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         bestTpl = tpl;
         bestFinished = !!result.finished;
         bestPaginated = paged;
+        bestLastPage = typeof result.lastFetchedPage === 'number' ? result.lastFetchedPage : bestLastPage;
       }
       // 快路径：只有「已证明可分页」的最优模板聚合到数据才提前返回；
       // 仅拿到首页的模板不短路，否则会跳过其它候选 → 结果不全
       if (tpl === this._requestTemplate && result.items.length > 0 && paged) {
-        return { items: bestAll, finished: bestFinished, page: fromPage + maxPages - 1 };
+        return { items: bestAll, finished: bestFinished, page: Math.max(fromPage - 1, bestLastPage) };
       }
     }
 
@@ -1464,7 +1577,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     }
     // 是否已到末页：跟随最优模板的实际翻页结果；未翻满 maxPages 时 bestFinished=false，
     // 由调用方按 page 继续下一片续搜
-    return { items: bestAll.length ? bestAll : null, finished: bestFinished, page: fromPage + maxPages - 1 };
+    return { items: bestAll.length ? bestAll : null, finished: bestFinished, page: Math.max(fromPage - 1, bestLastPage) };
   };
 
   /**
@@ -1483,8 +1596,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     // 无法识别分页参数：退化为已捕获的首页数据（无首页则无法分页，返回 null）
     if (!pageParam) {
       return this._firstPageProducts
-        ? { items: [...this._firstPageProducts], finished: true, paginated: false }
-        : { items: null, finished: true, paginated: false };
+        ? { items: [...this._firstPageProducts], finished: true, paginated: false, lastFetchedPage: (fromPage || 1) - 1 }
+        : { items: null, finished: true, paginated: false, lastFetchedPage: (fromPage || 1) - 1 };
     }
     // injected=true 表示「服务端本无分页参数、试探注入 page」：默认不视为真分页；
     // 真正是否生效在聚合结束后按「是否翻出首页之外的新商品」判定（见 return 处）
@@ -1500,6 +1613,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     const rawFetch = (this._origFetch || window.fetch).bind(window);
     let total = 0;
     let finished = false;
+    // 实际抓到的最后一页：预算触顶/失败提前 break 时不能按 maxPages 虚报，
+    // 否则续搜会从「未抓过的页」之后开始，中间商品永久丢失。
+    let lastFetchedPage = start - 1;
     for (let page = start; page < start + maxPages; page++) {
       // 请求预算：跨排序轴累计，用完即停（视为末页，外层不再续搜）
       if (this._reqCount >= this.MAX_REQUESTS_PER_RUN) {
@@ -1529,6 +1645,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       }
       const items = global.JDSUtils.extractProductsFromResponse(data);
       if (!items.length) { finished = true; break; }
+      lastFetchedPage = page;
       if (page === start) firstPageCount = items.length;
       let added = 0;
       for (const it of items) {
@@ -1551,22 +1668,14 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     }
     // 试探注入的 page 若确实翻出首页之外的新商品 → 视为分页生效
     const paginated = !injected || all.length > firstPageCount;
-    return { items: all, finished, paginated };
+    return { items: all, finished, paginated, lastFetchedPage };
   };
 
-  /**
-   * 延时工具（请求节奏控制）
-   * @private
-   * @param {number} ms - 毫秒
-   * @returns {Promise<void>}
-   */
-  global.JDSApi._sleep = function _sleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  };
+  // 延时工具 _sleep 见 ./paginator-rules.js
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 14/42 src/api/paginator-deep.js ----
-// JD-Auction-Search/src/api/paginator-deep.js v1.6.19
+// ---- 15/44 src/api/paginator-deep.js ----
+// JD-Auction-Search/src/api/paginator-deep.js v1.6.20
 // 深度分页重放：排序维度识别/应用与「单维度翻页 + 排序维度深搜」编排
 // 基础分页重放见 ./paginator.js（loadAllProducts / _replayTemplate）
 
@@ -1590,6 +1699,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     const all = [];
     let finished = true;
     let paginated = false;
+    let lastFetchedPage = (fromPage || 1) - 1;
     // 排序维度：若模板含常见排序参数，则在翻完默认维度后，逐一尝试其它排序值，
     // 聚合「不同排序下暴露的不同商品」，进一步加深搜索深度（如价格升序才会展示的尾页商品）
     const sortAxes = deep ? this._collectSortAxes(tpl) : [null];
@@ -1600,6 +1710,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       const pageResult = await this._replayTemplate(tplForAxis, maxPages, onPage, seen, fromPage);
       if (!pageResult) continue;
       if (pageResult.paginated) paginated = true;
+      if (typeof pageResult.lastFetchedPage === 'number') {
+        lastFetchedPage = Math.max(lastFetchedPage, pageResult.lastFetchedPage);
+      }
       // 注意：_replayTemplate 内部已用共享 seen 去重并 add，返回的 items 即为本维度「无重复的新增项」，
       // 此处直接累加即可，不能再用 seen 二次判断，否则本维度全部被误判为重复而丢空。
       if (pageResult.items && pageResult.items.length) {
@@ -1608,7 +1721,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       // 任一排序维度触顶（未到末页）说明默认维度可能还有更多页，finished 取「所有维度均到末页」才为 true
       if (!pageResult.finished) finished = false;
     }
-    return { items: all.length ? all : null, finished, paginated };
+    return { items: all.length ? all : null, finished, paginated, lastFetchedPage };
   };
 
   /**
@@ -1620,12 +1733,18 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
    */
   global.JDSApi._collectSortAxes = function _collectSortAxes(tpl) {
     const axes = [];
+    const foundKeys = new Set();
     const keys = ['sort', 'sortType', 'sortBy', 'orderBy', 'order', 'rank', 'sortField'];
     const tryIn = (str) => {
       if (!str || typeof str !== 'string') return;
       for (const key of keys) {
+        // URL 与 body 可能各带一个排序参数：全部收集后再由 MAX_SORT_AXES 截断，
+        // 旧逻辑命中首个 key 就 return，会漏掉其它排序维度。
+        const k = key.toLowerCase();
+        if (foundKeys.has(k)) continue;
         const m = str.match(new RegExp('[?&]' + key + '=([^&]*)', 'i'));
         if (m) {
+          foundKeys.add(k);
           // 已知该排序参数存在，则枚举若干常见排序值（升/降/热度/最新/价格），
           // 过滤掉与当前值相同者，避免重复重放
           // decodeURIComponent 对含非法 % 编码的参数值会抛 URIError，需保护以免中断整个排序轴收集
@@ -1634,7 +1753,6 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
           for (const v of ['0', '1', '2', '3', '4', '5', 'desc', 'asc', 'price', 'new', 'hot', 'default']) {
             if (v !== cur) axes.push({ key, value: v });
           }
-          return;
         }
       }
     };
@@ -1669,8 +1787,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 15/42 src/ui/index.js ----
-// JD-Auction-Search/src/ui/index.js v1.6.19
+// ---- 16/44 src/ui/index.js ----
+// JD-Auction-Search/src/ui/index.js v1.6.20
 // UI 模块命名空间引导：聚合 styles（内联样式）/ toolbar（工具栏）/ results（结果面板）
 
 (function(global) {
@@ -1687,8 +1805,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSUI._positionBound = false;
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 16/42 src/ui/tokens.js ----
-// JD-Auction-Search/src/ui/tokens.js v1.6.19
+// ---- 17/44 src/ui/tokens.js ----
+// JD-Auction-Search/src/ui/tokens.js v1.6.20
 // 设计令牌：shadcn 语义令牌（zinc 中性灰阶 + 京东红强调）
 // 与 prototype/index.html 设计系统（浅色令牌）保持一致；支持按 scope 注入：
 //   - Shadow DOM 工具栏：_getTokensCss(':host')
@@ -1765,8 +1883,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 17/42 src/ui/components.js ----
-// JD-Auction-Search/src/ui/components.js v1.6.19
+// ---- 18/44 src/ui/components.js ----
+// JD-Auction-Search/src/ui/components.js v1.6.20
 // 组件样式：仅包含 Shadow DOM 工具栏所需的 SearchBar 与响应式
 // 商品卡片 / 骨架屏 / 空状态 / 网格等组件样式已迁至 results/host.js 的 RESULTS_COMPONENT_CSS（注入浅 DOM 结果面板）
 // 由 ui/styles.js 的 _getInlineStyles 组合注入 Shadow DOM（工具栏样式由 _getInlineStyles 动态拼入）
@@ -1872,41 +1990,6 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       .jds-history-empty { padding: var(--space-3) var(--space-3); color: var(--muted-foreground); font-size: 13px; text-align: center; }
       .jds-history-empty[hidden] { display: none; }
 
-      /* ===== 加载中悬浮提示（工具栏正下方居中胶囊，红底白字，醒目且不占工具栏布局） ===== */
-      .jds-loading-hint {
-        position: absolute; top: calc(100% + 10px); left: 50%; right: auto; z-index: 60;
-        display: flex; align-items: center; gap: var(--space-2);
-        padding: 8px 16px;
-        background: var(--primary); color: var(--primary-foreground);
-        border-radius: var(--radius-full); box-shadow: var(--shadow-lg);
-        font-family: var(--font-sans); font-size: 13px; font-weight: 600;
-        white-space: nowrap;
-        opacity: 0;
-        transform: translateX(-50%) translateY(-6px);
-        transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-        pointer-events: none;
-        animation: jds-hint-glow 1.6s ease-in-out infinite;
-      }
-      .jds-loading-hint:not([hidden]) {
-        opacity: 1; transform: translateX(-50%) translateY(0);
-      }
-      .jds-loading-hint[hidden] { display: none; }
-      .jds-loading-dots { display: inline-flex; gap: 3px; align-items: center; }
-      .jds-loading-dots i {
-        width: 5px; height: 5px; border-radius: 50%; background: #fff;
-        animation: jds-loading-breathe 1.2s ease-in-out infinite;
-      }
-      .jds-loading-dots i:nth-child(2) { animation-delay: 0.18s; }
-      .jds-loading-dots i:nth-child(3) { animation-delay: 0.36s; }
-      @keyframes jds-loading-breathe {
-        0%, 100% { opacity: 0.3; transform: scale(0.8); }
-        50% { opacity: 1; transform: scale(1); }
-      }
-      @keyframes jds-hint-glow {
-        0%, 100% { box-shadow: 0 8px 20px -6px rgb(225 37 27 / 0.45), 0 0 0 0 rgb(225 37 27 / 0.30); }
-        50% { box-shadow: 0 10px 26px -4px rgb(225 37 27 / 0.60), 0 0 0 6px rgb(225 37 27 / 0.0); }
-      }
-
       /* ===== RESPONSIVE (仅工具栏，Shadow 内) ===== */
       @media (max-width: 768px) {
         .jds-toolbar { padding: var(--space-2) var(--space-3); gap: var(--space-2); }
@@ -1923,8 +2006,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 18/42 src/ui/styles.js ----
-// JD-Auction-Search/src/ui/styles.js v1.6.19
+// ---- 19/44 src/ui/styles.js ----
+// JD-Auction-Search/src/ui/styles.js v1.6.20
 // 内联样式聚合：组合 设计令牌(_getTokensCss) + 工具栏(动态) + 组件样式(_getComponentsCss)
 // 全部注入 Shadow DOM（:host）确保样式隔离
 
@@ -1952,7 +2035,6 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         align-items: center;
         gap: var(--space-3);
         flex-wrap: wrap;
-        position: relative;
         padding: var(--space-3) var(--space-4);
         background: var(--card);
         border-radius: var(--radius-lg);
@@ -1968,7 +2050,6 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         align-items: center;
         gap: var(--space-3);
         flex-wrap: wrap;
-        position: relative;
         padding: var(--space-3) var(--space-6);
         background: var(--card);
         box-shadow: var(--shadow-sm);
@@ -1987,8 +2068,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 19/42 src/ui/toolbar/history.js ----
-// JD-Auction-Search/src/ui/toolbar/history.js v1.6.19
+// ---- 20/44 src/ui/toolbar/history.js ----
+// JD-Auction-Search/src/ui/toolbar/history.js v1.6.20
 // 搜索历史：localStorage 持久化（两环境通用）、增删改查与下拉列表渲染/显隐
 // 工具栏外壳与事件绑定见 ../toolbar.js
 
@@ -2132,8 +2213,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 20/42 src/ui/toolbar/history-item.js ----
-// JD-Auction-Search/src/ui/toolbar/history-item.js v1.6.19
+// ---- 21/44 src/ui/toolbar/history-item.js ----
+// JD-Auction-Search/src/ui/toolbar/history-item.js v1.6.20
 // 搜索历史单条项构建：文本 + 删除按钮 + 交互事件
 // 历史列表渲染/显隐与持久化见 ./history.js
 
@@ -2192,8 +2273,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 21/42 src/ui/toolbar/events.js ----
-// JD-Auction-Search/src/ui/toolbar/events.js v1.6.19
+// ---- 22/44 src/ui/toolbar/events.js ----
+// JD-Auction-Search/src/ui/toolbar/events.js v1.6.20
 // 工具栏事件绑定：输入防抖、回车提交、历史键盘导航、清除与失焦收起
 // 工具栏外壳见 ../toolbar.js，历史逻辑见 ./history.js
 
@@ -2345,8 +2426,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 22/42 src/ui/toolbar.js ----
-// JD-Auction-Search/src/ui/toolbar.js v1.6.19
+// ---- 23/44 src/ui/toolbar.js ----
+// JD-Auction-Search/src/ui/toolbar.js v1.6.20
 // 工具栏外壳：Shadow DOM 注入、嵌入页头（auction_head_right 左侧）与挂载重试
 // 事件绑定见 toolbar/events.js，搜索历史见 toolbar/history.js
 
@@ -2485,10 +2566,6 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         </div>
         <span id="jds-count" class="jds-count" aria-live="polite">${getMessage('countPrefix')}<strong class="jds-count-num">0</strong>${getMessage('countSuffix')}</span>
       </div>
-      <div id="jds-loading-hint" class="jds-loading-hint" hidden>
-        <span class="jds-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="jds-loading-text"></span>
-      </div>
     `;
   };
 
@@ -2502,13 +2579,13 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 
   /**
-   * 设置计数后的「加载中」提示 — 全量分页仍在进行时告知用户：
-   * 当前展示的是已聚合部分结果，后续页还在加载，避免误以为「已全部搜完」
+   * 设置「继续加载」提示 — 结果面板顶部的吸顶状态条（随面板滚动始终可见）：
+   * 当前展示的是已聚合部分结果，后续页仍在后台加载
    * @param {boolean} visible - 是否显示加载提示
    * @param {number} [loaded] - 已聚合商品总数（提示文案用）
    */
   global.JDSUI.setLoadingHint = function setLoadingHint(visible, loaded) {
-    const hint = this.shadowRoot && this.shadowRoot.querySelector('#jds-loading-hint');
+    const hint = this.resultsRoot && this.resultsRoot.querySelector('#jds-loading-hint');
     if (!hint) return;
     if (!visible) { hint.hidden = true; return; }
     hint.hidden = false;
@@ -2517,8 +2594,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 23/42 src/ui/results/styles.js ----
-// JD-Auction-Search/src/ui/results/styles.js v1.6.19
+// ---- 24/44 src/ui/results/styles.js ----
+// JD-Auction-Search/src/ui/results/styles.js v1.6.20
 // 结果面板样式：覆盖层外壳 CSS 与浅 DOM 组件 CSS（骨架屏/空状态/商品卡/网格）
 // 面板宿主与定位逻辑见 ./host.js
 
@@ -2527,31 +2604,27 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
   global.JDSUI = global.JDSUI || {};
 
-  // 结果面板宿主（真实 DOM，非 Shadow）的覆盖层外壳样式
-  const RESULTS_HOST_CSS = `
-    #jds-results-host {
-      position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-      z-index: 999990;
-      /* 透明覆盖层不拦截指针事件：否则搜索激活时会盖住嵌入态工具栏（页面级 z-index 低于本层），
-         导致清空/搜索按钮点击失效；清空后宿主仍在 DOM 中，亦会持续拦截整页点击 */
-      pointer-events: none;
-    }
-    #jds-results-host .jds-results-panel {
-      position: absolute; inset: 0; overflow-y: auto;
-      background: #f4f4f4; padding: 0;
-      display: none;
-      pointer-events: auto;
-      /* 水平居中：固定宽度 1230px，left:50% + translateX(-50%) 实现居中 */
-      left: 50%; right: auto; transform: translateX(-50%);
-      width: 1230px; max-width: 1230px;
-    }
-    #jds-results-host .jds-results-panel.is-visible { display: block; }
-  `;
-
   // 浅 DOM 结果面板组件样式（仅作用域 #jds-results-host，不污染京东页面）。
   // 注意：*.jds-* 选择器均带作用域前缀，且无全局 * 重置，避免样式泄漏。
   // 令牌由 _getTokensCss('#jds-results-host') 提供。
   const RESULTS_COMPONENT_CSS = `
+    /* 继续加载状态条：贴在结果面板顶部，滚动时吸顶常驻（原工具栏下方角落位置太隐蔽） */
+    #jds-results-host .jds-loading-hint {
+      position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
+      padding: 10px 20px; background: #fff; border-bottom: 1px solid #ebebeb;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); font: 500 13px/1.4 var(--font-sans); color: #333;
+    }
+    #jds-results-host .jds-loading-hint[hidden] { display: none; }
+    #jds-results-host .jds-loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+    #jds-results-host .jds-loading-dots i {
+      width: 6px; height: 6px; border-radius: 50%; background: #e1251b;
+      animation: jds-loading-breathe 1.2s ease-in-out infinite;
+    }
+    #jds-results-host .jds-loading-dots i:nth-child(2) { animation-delay: 0.18s; }
+    #jds-results-host .jds-loading-dots i:nth-child(3) { animation-delay: 0.36s; }
+    #jds-results-host .jds-loading-text { color: #333; }
+    @keyframes jds-loading-breathe { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+
     /* Skeleton 骨架屏（对齐原型 shimmer 占位） */
     #jds-results-host .jds-skeleton-card {
       background: #fff; border: 1px solid transparent;
@@ -2711,14 +2784,14 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
    * @returns {string}
    */
   global.JDSUI._getResultsCss = function _getResultsCss() {
-    return RESULTS_HOST_CSS + '\n' +
+    return this._resultsHostCss + '\n' +
       this._getTokensCss('#jds-results-host') + '\n' +
       RESULTS_COMPONENT_CSS;
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 24/42 src/ui/results/host.js ----
-// JD-Auction-Search/src/ui/results/host.js v1.6.19
+// ---- 25/44 src/ui/results/host.js ----
+// JD-Auction-Search/src/ui/results/host.js v1.6.20
 // 结果面板宿主：覆盖层外壳、面板定位、显隐前置与网格容器
 // 面板样式见 ./styles.js，商品渲染见 ../products.js，骨架屏见 ../skeleton.js
 
@@ -2727,6 +2800,27 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
   global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
+
+  // 结果面板宿主（真实 DOM，非 Shadow）的覆盖层外壳样式（与组件样式同在 results/styles.js 组合注入）
+  global.JDSUI._resultsHostCss = `
+    #jds-results-host {
+      position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+      z-index: 999990;
+      /* 透明覆盖层不拦截指针事件：否则搜索激活时会盖住嵌入态工具栏（页面级 z-index 低于本层），
+         导致清空/搜索按钮点击失效；清空后宿主仍在 DOM 中，亦会持续拦截整页点击 */
+      pointer-events: none;
+    }
+    #jds-results-host .jds-results-panel {
+      position: absolute; inset: 0; overflow-y: auto;
+      background: #f4f4f4; padding: 0;
+      display: none;
+      pointer-events: auto;
+      /* 水平居中：固定宽度 1230px，left:50% + translateX(-50%) 实现居中 */
+      left: 50%; right: auto; transform: translateX(-50%);
+      width: 1230px; max-width: 1230px;
+    }
+    #jds-results-host .jds-results-panel.is-visible { display: block; }
+  `;
 
   // 结果面板固定宽度（px），保证每行 5 个结果的稳定布局
   const PANEL_WIDTH = 1230;
@@ -2763,6 +2857,18 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     panel.style.maxWidth = PANEL_WIDTH + 'px';
     panel.style.width = PANEL_WIDTH + 'px';
     host.appendChild(panel);
+
+    // 「继续加载」吸顶状态条：放在结果面板内部顶端，随面板滚动始终可见，
+    // 不再挂在工具栏下方角落（原位置在窄屏/滚动后几乎看不到）
+    const hint = document.createElement('div');
+    hint.id = 'jds-loading-hint';
+    hint.className = 'jds-loading-hint';
+    hint.hidden = true;
+    hint.setAttribute('role', 'status');
+    hint.setAttribute('aria-live', 'polite');
+    hint.innerHTML = '<span class="jds-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="jds-loading-text"></span>';
+    panel.appendChild(hint);
 
     this._positionResultsPanel();
     this._bindResultsPosition();
@@ -2872,10 +2978,21 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     panel.appendChild(grid);
     return grid;
   };
+
+  /**
+   * 清空结果面板内容但保留吸顶加载提示（提示需跨结果集重建常驻）
+   * @private
+   * @param {HTMLElement} panel - 结果面板容器
+   */
+  global.JDSUI._resetPanelContent = function _resetPanelContent(panel) {
+    const hint = panel.querySelector('#jds-loading-hint');
+    panel.innerHTML = '';
+    if (hint) panel.insertBefore(hint, panel.firstChild);
+  };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 25/42 src/ui/results.js ----
-// JD-Auction-Search/src/ui/results.js v1.6.19
+// ---- 26/44 src/ui/results.js ----
+// JD-Auction-Search/src/ui/results.js v1.6.20
 // 结果面板公开 API：展示/隐藏、骨架屏、空状态、销毁
 // 面板宿主逻辑见 results/host.js
 
@@ -3004,8 +3121,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 26/42 src/ui/countdown.js ----
-// JD-Auction-Search/src/ui/countdown.js v1.6.19
+// ---- 27/44 src/ui/countdown.js ----
+// JD-Auction-Search/src/ui/countdown.js v1.6.20
 // 客户端拍卖倒计时：解析京东时间文案（距结束 HH:MM:SS / N天HH:MM:SS），
 // 以单例 setInterval 每秒驱动所有结果面板内已注册的倒计时元素递减，实现「跳动」。
 // 时间行渲染见 ./price-render.js
@@ -3136,8 +3253,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 27/42 src/ui/price-render.js ----
-// JD-Auction-Search/src/ui/price-render.js v1.6.19
+// ---- 28/44 src/ui/price-render.js ----
+// JD-Auction-Search/src/ui/price-render.js v1.6.20
 // 商品卡价格区渲染：主价格行（起拍标签/货币符号/整数.小数）与划线原价行
 // 卡片整体构建见 ./products.js
 
@@ -3196,6 +3313,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     const priceEl = document.createElement('div');
     // 起拍价/现价：对齐京东原生语义 class .p-price（作用域隔离在 #jds-results-host 内，不污染页面）
     priceEl.className = 'p-price';
+    // 重复节点统一带语义角色，便于调试面板与自动化定位（避免依赖样式类）
+    priceEl.setAttribute('data-jds-role', 'price-main');
 
     const labelEl = document.createElement('span');
     labelEl.className = 'jds-price-label';
@@ -3244,6 +3363,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     const sub = document.createElement('div');
     // 原价（封顶/参考价）：对齐京东原生语义 class .origin-price
     sub.className = 'origin-price';
+    sub.setAttribute('data-jds-role', 'price-origin');
     const origEl = document.createElement('span');
     // 仅显示 orig（无主价行）时去划线，作为唯一实际价格正常呈现；否则保留划线对比样式
     origEl.className = 'jds-product-orig' + (model.priceEqualsOrig ? ' jds-product-orig-only' : '');
@@ -3272,6 +3392,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     const timeEl = document.createElement('div');
     // 拍卖时间：对齐京东原生语义 class .p-time
     timeEl.className = 'p-time ' + typeCls;
+    timeEl.setAttribute('data-jds-role', 'time');
     timeEl.id = 'jds-countdown-' + global.JDSUI._countdownSeq();
     const inner = document.createElement('span');
     inner.className = 'jds-product-time';
@@ -3301,6 +3422,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     // 不依赖 priceEqualsOrig——夺宝岛商品当前价常等于封顶价，若跳过会导致扩展卡片不显示 .p-price。
     const priceRow = document.createElement('div');
     priceRow.className = 'jds-product-price-row';
+    priceRow.setAttribute('data-jds-role', 'price-row');
     const row = this._buildPriceRow(model);
     priceRow.appendChild(row);
 
@@ -3328,8 +3450,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 28/42 src/ui/product-tags.js ----
-// JD-Auction-Search/src/ui/product-tags.js v1.6.19
+// ---- 29/44 src/ui/product-tags.js ----
+// JD-Auction-Search/src/ui/product-tags.js v1.6.20
 // 商品标签（备件库自营 / 99成新 等）：多态字段归一 + 标题派生 + 标签行渲染
 // 卡片整体构建见 ./products.js
 
@@ -3384,6 +3506,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSUI._buildTagsRow = function _buildTagsRow(tags) {
     const row = document.createElement('div');
     row.className = 'jds-product-tags';
+    row.setAttribute('data-jds-role', 'tags');
     tags.forEach((t, i) => {
       const el = document.createElement('span');
       el.className = 'jds-product-tag' + (i === 0 ? ' is-primary' : '');
@@ -3394,8 +3517,71 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 29/42 src/ui/products.js ----
-// JD-Auction-Search/src/ui/products.js v1.6.19
+// ---- 30/44 src/ui/product-grid.js ----
+// JD-Auction-Search/src/ui/product-grid.js v1.6.20
+// 结果网格分页：首屏 60 条 + 加载更多 + 增量追加（后台续搜只追加新卡片，不重建已有 DOM）
+// 卡片构建见 ./products.js，网格容器见 ./results/host.js
+
+(function(global) {
+  'use strict';
+
+  global.JDSUI = global.JDSUI || {};
+  const getMessage = global.JDSUtils.getMessage;
+
+  const PAGE_SIZE = 60;
+  const ANIM_STEP = 0.03;
+  const ANIM_MAX = 0.4;
+
+  /** 追加指定区间 [from, to) 的卡片，返回实际追加数量 */
+  global.JDSUI._appendCards = function _appendCards(grid, products, from, to) {
+    const frag = document.createDocumentFragment();
+    let added = 0;
+    for (let i = from; i < to && i < products.length; i++) {
+      const card = this._buildOwnCard(products[i]);
+      card.style.animationDelay = Math.min(added * ANIM_STEP, ANIM_MAX) + 's';
+      frag.appendChild(card);
+      added++;
+    }
+    if (added) grid.appendChild(frag);
+    return added;
+  };
+
+  /** 刷新「加载更多」按钮：按当前展开页数计算已显示条数 */
+  global.JDSUI._updateLoadMore = function _updateLoadMore(grid, products, rendered) {
+    const oldBtn = grid.parentNode && grid.parentNode.querySelector('.jds-load-more');
+    if (oldBtn) oldBtn.remove();
+    if (rendered >= products.length) return;
+    const btn = document.createElement('button');
+    btn.id = 'jds-load-more';
+    btn.className = 'jds-load-more';
+    btn.type = 'button';
+    btn.textContent = getMessage('loadMore') + getMessage('loadMoreProgress', [rendered, products.length]);
+    btn.addEventListener('click', () => {
+      this._renderPage++;
+      this._appendPage(grid, products);
+      // 同步分页快照：后续增量刷新按用户已展开的页码继续渲染，不会回缩
+      if (this._renderedState) this._renderedState.page = this._renderPage;
+    });
+    grid.parentNode.appendChild(btn);
+  };
+
+  /** 追加当前页卡片（this._renderPage 指定的一页） */
+  global.JDSUI._appendPage = function _appendPage(grid, products) {
+    const start = (this._renderPage - 1) * PAGE_SIZE;
+    const end = start + PAGE_SIZE;
+    this._appendCards(grid, products, start, end);
+    this._updateLoadMore(grid, products, Math.min(products.length, end));
+  };
+
+  /** 同一结果集变长：只追加新卡片，保留已有卡片/倒计时/图片解码与用户展开的页码 */
+  global.JDSUI._renderIncremental = function _renderIncremental(grid, products, fromIndex) {
+    this._appendCards(grid, products, fromIndex, products.length);
+    this._updateLoadMore(grid, products, Math.min(products.length, this._renderPage * PAGE_SIZE));
+  };
+})(window.__JDS__ || (window.__JDS__ = {}));
+
+// ---- 31/44 src/ui/products.js ----
+// JD-Auction-Search/src/ui/products.js v1.6.20
 // 商品渲染：统一使用扩展自带的内联样式卡片（图片+标题+价格），彻底摆脱对京东原生 DOM/CSS 的依赖，
 // 保证跨页搜索结果在任意京东页面都稳定可见。
 // 价格区渲染见 ./price-render.js，面板生命周期见 ./results.js，骨架屏见 ./skeleton.js
@@ -3406,12 +3592,6 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
 
-  // 首屏渲染条数：超出部分由「加载更多」按需追加，
-  // 避免全局命中上千条时一次性生成大量卡片导致页面卡死
-  const PAGE_SIZE = 60;
-  // 入场动画错位步长与封顶（秒），避免大列表等待过久
-  const ANIM_STEP = 0.03;
-  const ANIM_MAX = 0.4;
   // 无图占位 emoji（📦）
   const IMG_PLACEHOLDER = '\u{1F4E6}';
 
@@ -3424,76 +3604,37 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSUI.renderProducts = function renderProducts(products) {
     const panel = this.resultsRoot && this.resultsRoot.querySelector('.jds-results-panel');
     if (!panel) return;
-    this.gridElement = null;
-    // 重渲染前清理上一轮倒计时注册，避免过期 DOM 引用导致内存泄漏与误更新
-    this.clearCountdowns();
-    panel.innerHTML = '';
 
     if (!products || products.length === 0) {
+      this.clearCountdowns();
+      this._resetPanelContent(panel);
+      this.gridElement = null;
       this._renderedState = null;
       this.showEmptyState();
       return;
     }
     this.hideEmptyState();
 
-    // 保留用户已展开的分页：后台深搜/翻页会持续增量刷新结果（每 ~180ms 一次），
-    // 若每次都从第 1 页重建，用户点开的「加载更多」页数会被重置回 60 条（视觉上列表回缩）。
-    // 判定「同一列表只是变长」= 首项 id 不变 且 商品数比上次多；否则（换关键词/换结果集）回到第 1 页。
+    // 判定「同一列表只是变长」= 首项 id 不变 且 商品数比上次多。
+    // 后台深搜每 ~180ms 增量刷新一次：此时只 append 新卡片，保留已有 DOM、倒计时、
+    // 图片解码与用户已展开的分页；换关键词/结果集时才清空重建。
     const firstId = products[0] ? String(global.JDSUtils.getProductId(products[0]) || '') : '';
     const prev = this._renderedState;
     const sameGrowingList = !!prev && prev.firstId === firstId && products.length > prev.length;
-    const targetPage = sameGrowingList ? Math.max(1, prev.page) : 1;
+    if (sameGrowingList && this.gridElement && this.gridElement.isConnected) {
+      this._renderIncremental(this.gridElement, products, prev.length);
+      this._renderedState = { firstId, length: products.length, page: this._renderPage };
+      return;
+    }
 
+    // 重渲染前清理上一轮倒计时注册，避免过期 DOM 引用导致内存泄漏与误更新
+    this.clearCountdowns();
+    this._resetPanelContent(panel);
     this._renderPage = 1;
     const grid = this._createGrid(panel);
     this.gridElement = grid;
     this._appendPage(grid, products);
-    // 逐页补渲染到上次展开的页码（商品总量已增加，原页数据仍在，无需重新请求）
-    while (this._renderPage < targetPage) {
-      this._renderPage++;
-      this._appendPage(grid, products);
-    }
     this._renderedState = { firstId, length: products.length, page: this._renderPage };
-  };
-
-  /**
-   * 追加一页商品卡片到网格（分页渲染核心）
-   * @private
-   * @param {HTMLElement} grid - 网格容器
-   * @param {Array} products - 完整商品数组
-   */
-  global.JDSUI._appendPage = function _appendPage(grid, products) {
-    const start = (this._renderPage - 1) * PAGE_SIZE;
-    const slice = products.slice(start, start + PAGE_SIZE);
-
-    const total = products.length;
-    const rendered = start + slice.length;
-
-    // 批量插入减少重排
-    const frag = document.createDocumentFragment();
-    slice.forEach((p, i) => {
-      const card = this._buildOwnCard(p);
-      card.style.animationDelay = Math.min(i * ANIM_STEP, ANIM_MAX) + 's';
-      frag.appendChild(card);
-    });
-    grid.appendChild(frag);
-
-    const oldBtn = grid.parentNode && grid.parentNode.querySelector('.jds-load-more');
-    if (oldBtn) oldBtn.remove();
-    if (rendered < total) {
-      const btn = document.createElement('button');
-      btn.id = 'jds-load-more';
-      btn.className = 'jds-load-more';
-      btn.type = 'button';
-      btn.textContent = getMessage('loadMore') + getMessage('loadMoreProgress', [rendered, total]);
-      btn.addEventListener('click', () => {
-        this._renderPage++;
-        this._appendPage(grid, products);
-        // 同步分页快照：后续增量刷新按用户已展开的页码继续渲染，不会回缩
-        if (this._renderedState) this._renderedState.page = this._renderPage;
-      });
-      grid.parentNode.appendChild(btn);
-    }
   };
 
   /**
@@ -3539,6 +3680,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
     const card = document.createElement('a');
     card.className = 'jds-product-card';
+    card.setAttribute('data-jds-role', 'product-card');
     // 语义化 id：优先用商品 id；无 id 时用稳定自增序号（避免用标题 encodeURIComponent 产生非法/重复 id）
     // 商品 id 可能含空格/点号等，id 属性要求合法标识符，统一规整为 [A-Za-z0-9_-]，原值保留在 data 属性便于排查
     const cardId = (p && (p.id != null ? p.id : p.productId));
@@ -3582,6 +3724,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     // 原生同款红底「立即出价」按钮（整卡本就是链接，此处只承担视觉）
     const bidBtn = document.createElement('span');
     bidBtn.className = 'jds-bid-btn';
+    bidBtn.setAttribute('data-jds-role', 'bid-button');
     bidBtn.id = 'jds-bid-' + rawId.replace(/[^A-Za-z0-9_-]/g, '_');
     bidBtn.textContent = getMessage('bidNow');
     body.appendChild(bidBtn);
@@ -3591,8 +3734,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 30/42 src/ui/skeleton.js ----
-// JD-Auction-Search/src/ui/skeleton.js v1.6.19
+// ---- 32/44 src/ui/skeleton.js ----
+// JD-Auction-Search/src/ui/skeleton.js v1.6.20
 // 骨架屏：结果面板 fallback 网格容器创建与 shimmer 占位渲染
 // 商品渲染见 products.js，面板生命周期见 results.js
 
@@ -3636,8 +3779,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 31/42 src/dom/index.js ----
-// JD-Auction-Search/src/dom/index.js v1.6.19
+// ---- 33/44 src/dom/index.js ----
+// JD-Auction-Search/src/dom/index.js v1.6.20
 // DOM 模块命名空间引导：聚合 observer（观察器）/ extract（提取）/ filter（过滤）
 
 (function(global) {
@@ -3649,8 +3792,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSDom.observer = null;
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 32/42 src/dom/selectors.js ----
-// JD-Auction-Search/src/dom/selectors.js v1.6.19
+// ---- 34/44 src/dom/selectors.js ----
+// JD-Auction-Search/src/dom/selectors.js v1.6.20
 // 京东页面 DOM 选择器集中配置：所有依赖京东结构的class匹配都在此维护，
 // 改版时只需在此一处调整，避免散落在 toolbar/filter/observer/extract 多处。
 
@@ -3701,7 +3844,10 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     // 价格元素：优先京东精确现价类 .p-price（与页面实际显示现价一致），
     // 其次宽泛 [class*="price"]（仍排除划线原价）；用户要求价格只取 p-price 现价
     PRICE: '.p-price, [class*="p-price" i], [class*="price-current" i], [class*="current-price" i], [class*="price" i]',
-    ORIGIN: '[class*="old" i], [class*="original" i], [class*="origin" i], [class*="market" i], [class*="ref" i]',
+    // 原价选择器需带 price 语境：旧版 [class*="old"] / [class*="ref"] 会误命中
+    // fold / gold / refresh / prefer 等无关节点，把无关数字当划线价
+    ORIGIN: '[class~="old-price" i], [class~="oldPrice" i], [class*="origin-price" i], ' +
+      '[class*="original-price" i], [class*="market-price" i], [class*="reference-price" i]',
     BID: '[class*="bid" i], [class*="apply" i], [class*="join" i], [class*="count" i], [class*="报名" i], [class*="出价" i]',
     // 拍卖时间元素：京东原生卡片用 .p-time 展示倒计时/结束时间（如「距结束 02:13:45」）
     TIME: '[class*="p-time" i], [class*="time" i]:not([class*="timeline" i]):not([class*="timeout" i]), [class*="countdown" i], [class*="remain" i], [class*="deadline" i]',
@@ -3747,8 +3893,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 33/42 src/dom/observer.js ----
-// JD-Auction-Search/src/dom/observer.js v1.6.19
+// ---- 35/44 src/dom/observer.js ----
+// JD-Auction-Search/src/dom/observer.js v1.6.20
 // DOM 观察器：监听页面商品列表变化（搜索态下由面板接管，跳过原生更新）
 
 (function(global) {
@@ -3762,6 +3908,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
    * @param {Function} onChange - 变化回调
    */
   global.JDSDom.observeDOM = function observeDOM(state, onChange) {
+    // 重复 init / SPA 热重载时先停掉旧实例：否则旧 observer 继续回调、旧 timer 也无人清理
+    this.stopObservation();
     const container = this._getObservedContainer();
 
     // 节流：京东列表频繁切换 class/style（hover、懒加载 img 的 data-src→src 等）
@@ -3833,8 +3981,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 34/42 src/dom/extract.js ----
-// JD-Auction-Search/src/dom/extract.js v1.6.19
+// ---- 36/44 src/dom/extract.js ----
+// JD-Auction-Search/src/dom/extract.js v1.6.20
 // DOM 提取：从真实商品卡片提取完整字段（id/name/price/image/url）
 // 价格文本回查见 ./price-text.js，原生列表显隐见 ./native-list.js
 
@@ -4031,8 +4179,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 35/42 src/dom/price-text.js ----
-// JD-Auction-Search/src/dom/price-text.js v1.6.19
+// ---- 37/44 src/dom/price-text.js ----
+// JD-Auction-Search/src/dom/price-text.js v1.6.20
 // 原生卡片价格文本回查：按商品名从页面 .p-price 取实际显示价（带缓存）
 // 商品字段提取见 ./extract.js
 
@@ -4127,8 +4275,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 36/42 src/dom/native-list.js ----
-// JD-Auction-Search/src/dom/native-list.js v1.6.19
+// ---- 38/44 src/dom/native-list.js ----
+// JD-Auction-Search/src/dom/native-list.js v1.6.20
 // 原生列表显隐：搜索态隐藏京东原生商品列表，退出搜索态恢复
 // 商品提取见 ./extract.js
 
@@ -4169,8 +4317,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 37/42 src/dom/filter.js ----
-// JD-Auction-Search/src/dom/filter.js v1.6.19
+// ---- 39/44 src/dom/filter.js ----
+// JD-Auction-Search/src/dom/filter.js v1.6.20
 // 原生列表过滤：根据关键词更新页面商品显隐（浏览态）；产品容器精确定位
 
 (function(global) {
@@ -4263,8 +4411,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 38/42 src/content/enhancer.js ----
-// JD-Auction-Search/src/content/enhancer.js v1.6.19
+// ---- 40/44 src/content/enhancer.js ----
+// JD-Auction-Search/src/content/enhancer.js v1.6.20
 // 主增强器：状态、初始化、生命周期与页面类型判断
 
 (function (global) {
@@ -4400,8 +4548,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSContent.AuctionSearchEnhancer = AuctionSearchEnhancer;
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 39/42 src/content/search.js ----
-// JD-Auction-Search/src/content/search.js v1.6.19
+// ---- 41/44 src/content/search.js ----
+// JD-Auction-Search/src/content/search.js v1.6.20
 // 搜索编排：API 响应处理、过滤与跨页自动加载
 
 (function (global) {
@@ -4560,8 +4708,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   // 深度后台搜索（合并/自动加载/边搜边显）见 ./deep-search.js
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 40/42 src/content/deep-search.js ----
-// JD-Auction-Search/src/content/deep-search.js v1.6.19
+// ---- 42/44 src/content/deep-search.js ----
+// JD-Auction-Search/src/content/deep-search.js v1.6.20
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -4598,7 +4746,10 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     // 标记全局加载中；终点分支负责复位，详情页重试期间保持 true 以展示骨架屏
     this.state.isLoading = true;
     this.state._loadingAll = true;
+    let keepLoading = false;
     const pageProgress = (prog) => {
+      // 轮内被销毁（清空/离开页面）：忽略迟到回调，不再触碰已卸掉的 UI
+      if (!this._inited) return;
       // 本页新商品增量合并到全局数据，并按节流合并刷新（几十页连翻时避免每页重建整张网格）
       if (prog.items && prog.items.length) this._mergeProducts(prog.items);
       if (this.state.searchMode) {
@@ -4618,6 +4769,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       let finished = false;
       let items = null;
       while (!finished && fromPage <= GLOBAL_MAX) {
+        // 销毁后立即中止后续分片请求：destroy 后不再发重放，也不再操作已销毁的 UI
+        if (!this._inited) return false;
         // 优先用页面真实请求做分页重放（多页面搜索的数据基础）
         const res = await global.JDSApi.loadAllProducts({ deep: true, fromPage, onPage: pageProgress }, CHUNK);
         items = res.items;
@@ -4668,6 +4821,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         // 仍无则展示空态（与全局搜索一致的空态），不弹错误也不抓当前页 DOM。
         if (!this._detailRetry) {
           this._detailRetry = true;
+          // 延时重试期间保持骨架屏：finally 不得把 isLoading 提前复位
+          keepLoading = true;
           // 详情页相关拍卖列表接口可能较晚到达：延时 1500ms 重试一次以拿到全局数据
           // 定时器句柄保存下来，destroy 时清理，避免销毁后回调仍执行
           this._detailRetryTimer = setTimeout(() => {
@@ -4729,29 +4884,32 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     } finally {
       // 结束本次加载过程（_loadingAll 复位，单飞 Promise 由调用处 .then 清空）
       this.state._loadingAll = false;
-      // 仅当「真正全量成功聚合」时标记完成（_allLoaded=true），此后不再触发整页重放；
-      // 失败/未拿到数据时【不】置完成标志，允许拦截器后续捕获到模板或首页数据后
-      // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
-      // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
-      if (!this.state._allLoaded) {
-        this._loadRetries = (this._loadRetries || 0) + 1;
-        this.state.isLoading = false;
-        // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
-        // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
-        // 分支里检查 >=3，则第 3 次结束后计数恰好=3、又不会再有第 4 次调用，
-        // 空态永远不会置位（面板停在骨架屏）。故在此处收口。
-        if (this._loadRetries >= 3 && !this.state.products.length && !this.state._apiFailed) {
-          this.state._apiFailed = true;
-          global.JDSUtils.showToast('toastApiFailed');
-          this._applyFilterAndUpdate();
+      // 销毁后不再刷新已移除的面板，也不标记失败态
+      if (this._inited) {
+        // 仅当「真正全量成功聚合」时标记完成（_allLoaded=true），此后不再触发整页重放；
+        // 失败/未拿到数据时【不】置完成标志，允许拦截器后续捕获到模板或首页数据后
+        // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
+        // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
+        if (!this.state._allLoaded) {
+          this._loadRetries = (this._loadRetries || 0) + 1;
+          if (!keepLoading) this.state.isLoading = false;
+          // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
+          // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
+          // 分支里检查 >=3，则第 3 次结束后计数恰好=3、又不会再有第 4 次调用，
+          // 空态永远不会置位（面板停在骨架屏）。故在此处收口。
+          if (this._loadRetries >= 3 && !this.state.products.length && !this.state._apiFailed) {
+            this.state._apiFailed = true;
+            global.JDSUtils.showToast('toastApiFailed');
+            this._applyFilterAndUpdate();
+          }
         }
       }
     }
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 41/42 src/content/resume-search.js ----
-// JD-Auction-Search/src/content/resume-search.js v1.6.19
+// ---- 43/44 src/content/resume-search.js ----
+// JD-Auction-Search/src/content/resume-search.js v1.6.20
 // 后台持续续搜：一轮聚合未达真正末页时，按间隔在后台继续翻后续页面商品（边搜边显）
 // 首轮分片续搜见 ./deep-search.js，搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -4805,44 +4963,37 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     if ((this._resumeFromPage || 1) > GLOBAL_HARD_MAX) return false;
 
     const CHUNK = 20;
-    const GLOBAL_MAX = 120;
     // 每开一轮重置请求预算：首轮 300 次用尽后，后续页面仍有额度继续聚合
     global.JDSApi.beginRun();
 
-    let finished = false;
-    let items = null;
-    let madeRequest = false;
-    let fromPage = this._resumeFromPage || 1;
-    while (!finished && fromPage <= GLOBAL_MAX) {
-      // 轮内被销毁（用户清空/切页）：立刻收手，不再发起后续分片请求
-      if (!this._inited) return false;
-      const res = await global.JDSApi.loadAllProducts(
+    // 每轮只翻一个分片（CHUNK 页）：一轮结束即返回，由排程器间隔下一轮，
+    // 避免单轮把剩余全部页翻完（页面失去「边搜边显」的节奏，且长时间占用主线程）
+    const fromPage = this._resumeFromPage || 1;
+    let res;
+    try {
+      res = await global.JDSApi.loadAllProducts(
         { deep: true, fromPage, onPage: this._resumePageProgress.bind(this) },
         CHUNK
       );
-      madeRequest = true;
-      items = res.items;
-      finished = res.finished;
-      fromPage = res.page + 1;
-      // 记录下次续搜起点（下一轮从本片尾页之后继续）
-      this._resumeFromPage = fromPage;
-      if (global.JDSApi._budgetHit) break;
-      if (items === null) break;
-      if (!items.length) { finished = true; break; }
+    } catch (e) {
+      // 单轮异常：不标记完成，由下一轮重试（排程器仍按间隔继续）
+      this.state.isLoading = false;
+      global.JDSUI.setLoadingHint(false);
+      this._applyFilterAndUpdate();
+      return true;
     }
+
+    // 响应返回时若已销毁（用户清空/切页）：丢弃本轮结果，不再触碰已移除的面板
+    if (!this._inited) return false;
+
+    const items = res.items;
+    let finished = !!res.finished;
+    // 记录下次续搜起点（下一轮从本片尾页之后继续）
+    this._resumeFromPage = res.page + 1;
 
     if (items && items.length) this._mergeProducts(items);
     // 无商品且无分页基础（items=null）：不能分页，继续排程只会每轮空跑，按收尾处理
     if (items === null) finished = true;
-
-    // 未发起任何请求（续搜起点已越过单片全局上限）：视为收尾，停止后台续搜
-    if (!madeRequest) {
-      this.state._allLoaded = true;
-      this.state.isLoading = false;
-      global.JDSUI.setLoadingHint(false);
-      this._applyFilterAndUpdate();
-      return false;
-    }
 
     // 真正到达末页 / 跨轮刹车触顶：标记全量就绪，停止后台续搜
     if (finished || (this._resumeFromPage || 1) > GLOBAL_HARD_MAX) {
@@ -4873,8 +5024,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 42/42 src/content.js ----
-// JD-Auction-Search/src/content.js v1.6.19
+// ---- 44/44 src/content.js ----
+// JD-Auction-Search/src/content.js v1.6.20
 // 主模块入口：尽早挂钩接口拦截，DOM 就绪后再初始化 UI
 
 (function (global) {

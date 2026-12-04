@@ -48,7 +48,7 @@
     "description": "工具栏匹配计数后缀"
   },
   "loadingMore": {
-    "message": "（已聚合 $LOADED$ 条，继续加载中）",
+    "message": "正在继续加载 · 已聚合 $LOADED$ 条，结果会持续增加",
     "description": "全量分页加载进行中的提示",
     "placeholders": {
       "loaded": { "content": "$1", "example": "120" }

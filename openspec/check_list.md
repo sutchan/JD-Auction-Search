@@ -22,9 +22,9 @@
 
 ## 质量验收
 
-- [x] `npm run build:all` 成功输出 `releases/jd-auction-search.user.js` 与 `releases/jd-auction-search-v1.6.19.zip`
+- [x] `npm run build:all` 成功输出 `releases/jd-auction-search.user.js` 与 `releases/jd-auction-search-v1.6.20.zip`
 - [x] `npm run check:userscript` 19 项断言通过（元数据头 / 无 chrome.* 调用 / 单命名空间 / 平台识别 / 拦截挂钩 / fetch 已包裹 / 工具栏挂载 / 文案 / DOM 兜底）
-- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，156 断言）全部通过
+- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，176 断言）全部通过
 - [x] 结果卡片风格与原生一致：白底无框 / 1:1 主图 / 价格行右侧出价人数 / 标签行 / 两行标题 / 灰色时间 / 红底「立即出价」（回归断言覆盖）
 - [x] 结果完整性：末页前短页不终止、无分页参数时可注入 `page` 翻页、首页模板不短路可分页候选（回归断言覆盖）
 - [x] 重试耗尽且无数据时展示「接口失败」空态，而非一直骨架屏
@@ -42,11 +42,11 @@
 ## 文档验收
 
 - [x] README 含三步上手、核心功能、使用说明、安装（油猴优先 + 扩展）、工作原理、常见问题、贡献
-- [x] README_EN 与 README 口径一致（双产物、预算上限、156 断言）
+- [x] README_EN 与 README 口径一致（双产物、预算上限、176 断言）
 - [x] README 顶部 badges 与效果预览截图展示正常（CI 徽章指向 workflows/ci.yml）
-- [x] CHANGELOG 记录至 v1.6.19（含后台持续续搜、预算按轮重置、跨轮硬刹车）
+- [x] CHANGELOG 记录至 v1.6.20（含吸顶加载提示、重建保留、单轮单分片）
 - [x] openspec 三文档（spec/tasks/check_list）与代码一致
-- [x] 原型 `prototype/index.html` 版本号与 `manifest.json` 一致（1.6.19）
+- [x] 原型 `prototype/index.html` 版本号与 `manifest.json` 一致（1.6.20）
 - [x] _locales 含 zh_CN 与 en（仅商店展示用），manifest 含 `default_locale`
 
 ## 发布前

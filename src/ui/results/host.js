@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/results/host.js v1.6.19
+// JD-Auction-Search/src/ui/results/host.js v1.6.20
 // 结果面板宿主：覆盖层外壳、面板定位、显隐前置与网格容器
 // 面板样式见 ./styles.js，商品渲染见 ../products.js，骨架屏见 ../skeleton.js
 
@@ -7,6 +7,27 @@
 
   global.JDSUI = global.JDSUI || {};
   const getMessage = global.JDSUtils.getMessage;
+
+  // 结果面板宿主（真实 DOM，非 Shadow）的覆盖层外壳样式（与组件样式同在 results/styles.js 组合注入）
+  global.JDSUI._resultsHostCss = `
+    #jds-results-host {
+      position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+      z-index: 999990;
+      /* 透明覆盖层不拦截指针事件：否则搜索激活时会盖住嵌入态工具栏（页面级 z-index 低于本层），
+         导致清空/搜索按钮点击失效；清空后宿主仍在 DOM 中，亦会持续拦截整页点击 */
+      pointer-events: none;
+    }
+    #jds-results-host .jds-results-panel {
+      position: absolute; inset: 0; overflow-y: auto;
+      background: #f4f4f4; padding: 0;
+      display: none;
+      pointer-events: auto;
+      /* 水平居中：固定宽度 1230px，left:50% + translateX(-50%) 实现居中 */
+      left: 50%; right: auto; transform: translateX(-50%);
+      width: 1230px; max-width: 1230px;
+    }
+    #jds-results-host .jds-results-panel.is-visible { display: block; }
+  `;
 
   // 结果面板固定宽度（px），保证每行 5 个结果的稳定布局
   const PANEL_WIDTH = 1230;
@@ -43,6 +64,18 @@
     panel.style.maxWidth = PANEL_WIDTH + 'px';
     panel.style.width = PANEL_WIDTH + 'px';
     host.appendChild(panel);
+
+    // 「继续加载」吸顶状态条：放在结果面板内部顶端，随面板滚动始终可见，
+    // 不再挂在工具栏下方角落（原位置在窄屏/滚动后几乎看不到）
+    const hint = document.createElement('div');
+    hint.id = 'jds-loading-hint';
+    hint.className = 'jds-loading-hint';
+    hint.hidden = true;
+    hint.setAttribute('role', 'status');
+    hint.setAttribute('aria-live', 'polite');
+    hint.innerHTML = '<span class="jds-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="jds-loading-text"></span>';
+    panel.appendChild(hint);
 
     this._positionResultsPanel();
     this._bindResultsPosition();
@@ -151,5 +184,16 @@
     // 列数/间距/内边距由 results/styles.js 的 .jds-product-grid 定义，不内联硬编码
     panel.appendChild(grid);
     return grid;
+  };
+
+  /**
+   * 清空结果面板内容但保留吸顶加载提示（提示需跨结果集重建常驻）
+   * @private
+   * @param {HTMLElement} panel - 结果面板容器
+   */
+  global.JDSUI._resetPanelContent = function _resetPanelContent(panel) {
+    const hint = panel.querySelector('#jds-loading-hint');
+    panel.innerHTML = '';
+    if (hint) panel.insertBefore(hint, panel.firstChild);
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

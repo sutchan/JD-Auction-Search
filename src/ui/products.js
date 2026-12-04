@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/products.js v1.6.19
+// JD-Auction-Search/src/ui/products.js v1.6.20
 // 商品渲染：统一使用扩展自带的内联样式卡片（图片+标题+价格），彻底摆脱对京东原生 DOM/CSS 的依赖，
 // 保证跨页搜索结果在任意京东页面都稳定可见。
 // 价格区渲染见 ./price-render.js，面板生命周期见 ./results.js，骨架屏见 ./skeleton.js
@@ -24,7 +24,7 @@
 
     if (!products || products.length === 0) {
       this.clearCountdowns();
-      panel.innerHTML = '';
+      this._resetPanelContent(panel);
       this.gridElement = null;
       this._renderedState = null;
       this.showEmptyState();
@@ -46,7 +46,7 @@
 
     // 重渲染前清理上一轮倒计时注册，避免过期 DOM 引用导致内存泄漏与误更新
     this.clearCountdowns();
-    panel.innerHTML = '';
+    this._resetPanelContent(panel);
     this._renderPage = 1;
     const grid = this._createGrid(panel);
     this.gridElement = grid;

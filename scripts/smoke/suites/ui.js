@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.19
+// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.20
 // 4.8–4.10：UI 渲染与搜索编排、倒计时、搜索历史持久化、生命周期清理
 const H = require('../harness');
 
@@ -63,7 +63,8 @@ module.exports = function runUiSuite(env) {
     grownGrid.querySelector('#jds-card-1') === originalCard));
   ok('回退工具栏保持 fixed 定位: ' + (() => {
     const css = JDSUI._getInlineStyles(false);
-    return /position:\s*fixed/.test(css) && !/position:\s*relative/.test(css);
+    const block = css.match(/\.jds-toolbar\s*\{[^}]*\}/);
+    return !!block && /position:\s*fixed/.test(block[0]);
   })());
   ok('起拍价标签国际化: ' + (JDSUtils.getMessage('priceStarting') === '起拍'));
   ok('出价人数国际化: ' + (JDSUtils.getMessage('bidCountSuffix') === '人已出价'));
@@ -78,11 +79,18 @@ module.exports = function runUiSuite(env) {
   ok('标签行渲染(备件库自营/99成新): ' + (tagEls.length === 2 && tagEls[0].textContent === '备件库自营'));
   ok('首枚标签为红描边(primary): ' + (tagEls[0] && tagEls[0].classList.contains('is-primary')));
   ok('卡片含出价按钮且整卡为链接: ' + (!!tagged.querySelector('.jds-bid-btn') && tagged.tagName === 'A'));
-  ok('loadingMore 文案占位符: ' + (JDSUtils.getMessage('loadingMore', ['120']) === '（已聚合 120 条，继续加载中）'));
+  ok('loadingMore 文案占位符: ' + (JDSUtils.getMessage('loadingMore', ['120']) === '正在继续加载 · 已聚合 120 条，结果会持续增加'));
   JDSUI.setLoadingHint(true, 120);
-  const hintEl = JDSUI.shadowRoot.querySelector('#jds-loading-hint');
-  ok('加载提示可见且文案正确: ' + (hintEl && !hintEl.hidden && hintEl.textContent.indexOf('120') >= 0));
-  ok('加载提示为悬浮结构(三点动画 + 文本节点): ' + (!!hintEl.querySelector('.jds-loading-dots i') && !!hintEl.querySelector('.jds-loading-text')));
+  const hintEl = JDSUI.resultsRoot.querySelector('#jds-loading-hint');
+  ok('加载提示在结果面板内且可见: ' + (!!hintEl && !hintEl.hidden && hintEl.textContent.indexOf('120') >= 0));
+  ok('加载提示贴在结果面板顶部(非工具栏角落): ' + (hintEl && hintEl.parentElement && hintEl.parentElement.id === 'jds-results-panel'));
+  ok('加载提示为吸顶结构(三点动画 + 文本节点): ' + (!!hintEl.querySelector('.jds-loading-dots i') && !!hintEl.querySelector('.jds-loading-text')));
+  JDSUI.showResults([
+    { id: 1, name: 'iPhone', url: 'https://1paipai.jd.com/auction-detail/1' },
+    { id: 2, name: '华为', url: 'https://1paipai.jd.com/auction-detail/2' }
+  ]);
+  ok('结果集重建后加载提示仍保留: ' + (JDSUI.resultsRoot.querySelector('#jds-loading-hint') === hintEl && hintEl.parentElement.id === 'jds-results-panel'));
+  ok('结果集重建后提示仍为可见态: ' + (hintEl.hidden === false && hintEl.textContent.indexOf('120') >= 0));
   JDSUI.setLoadingHint(false);
   ok('加载提示可隐藏: ' + (hintEl.hidden === true));
   JDSUI.renderSkeletons(4);

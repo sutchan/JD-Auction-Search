@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/components.js v1.6.19
+// JD-Auction-Search/src/ui/components.js v1.6.20
 // 组件样式：仅包含 Shadow DOM 工具栏所需的 SearchBar 与响应式
 // 商品卡片 / 骨架屏 / 空状态 / 网格等组件样式已迁至 results/host.js 的 RESULTS_COMPONENT_CSS（注入浅 DOM 结果面板）
 // 由 ui/styles.js 的 _getInlineStyles 组合注入 Shadow DOM（工具栏样式由 _getInlineStyles 动态拼入）
@@ -103,41 +103,6 @@
       .jds-history-del:hover { color: var(--destructive); }
       .jds-history-empty { padding: var(--space-3) var(--space-3); color: var(--muted-foreground); font-size: 13px; text-align: center; }
       .jds-history-empty[hidden] { display: none; }
-
-      /* ===== 加载中悬浮提示（工具栏正下方居中胶囊，红底白字，醒目且不占工具栏布局） ===== */
-      .jds-loading-hint {
-        position: absolute; top: calc(100% + 10px); left: 50%; right: auto; z-index: 60;
-        display: flex; align-items: center; gap: var(--space-2);
-        padding: 8px 16px;
-        background: var(--primary); color: var(--primary-foreground);
-        border-radius: var(--radius-full); box-shadow: var(--shadow-lg);
-        font-family: var(--font-sans); font-size: 13px; font-weight: 600;
-        white-space: nowrap;
-        opacity: 0;
-        transform: translateX(-50%) translateY(-6px);
-        transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-        pointer-events: none;
-        animation: jds-hint-glow 1.6s ease-in-out infinite;
-      }
-      .jds-loading-hint:not([hidden]) {
-        opacity: 1; transform: translateX(-50%) translateY(0);
-      }
-      .jds-loading-hint[hidden] { display: none; }
-      .jds-loading-dots { display: inline-flex; gap: 3px; align-items: center; }
-      .jds-loading-dots i {
-        width: 5px; height: 5px; border-radius: 50%; background: #fff;
-        animation: jds-loading-breathe 1.2s ease-in-out infinite;
-      }
-      .jds-loading-dots i:nth-child(2) { animation-delay: 0.18s; }
-      .jds-loading-dots i:nth-child(3) { animation-delay: 0.36s; }
-      @keyframes jds-loading-breathe {
-        0%, 100% { opacity: 0.3; transform: scale(0.8); }
-        50% { opacity: 1; transform: scale(1); }
-      }
-      @keyframes jds-hint-glow {
-        0%, 100% { box-shadow: 0 8px 20px -6px rgb(225 37 27 / 0.45), 0 0 0 0 rgb(225 37 27 / 0.30); }
-        50% { box-shadow: 0 10px 26px -4px rgb(225 37 27 / 0.60), 0 0 0 6px rgb(225 37 27 / 0.0); }
-      }
 
       /* ===== RESPONSIVE (仅工具栏，Shadow 内) ===== */
       @media (max-width: 768px) {

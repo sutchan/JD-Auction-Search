@@ -1,7 +1,7 @@
 # 京东夺宝岛搜索增强 — 项目规范（Spec）
 
 **项目名称**: JD-Auction-Search
-**版本**: 1.6.19
+**版本**: 1.6.20
 **类型**: 油猴脚本（Tampermonkey / Violentmonkey）+ 浏览器扩展（Manifest V3）双产物，同一份 `src` 产出
 **适用浏览器**: Chrome / Edge（扩展 111+）/ Firefox（推荐油猴脚本）
 **目标站点**: 京东夺宝岛 / 拍拍列表页（`1paipai.jd.com`；接口捕获按路径含 auction/paimai/paipai 过滤）
@@ -45,7 +45,7 @@ JD-Auction-Search/
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
-│   ├── smoke.js             #   测试入口（156 断言；用例分片见 smoke/）
+│   ├── smoke.js             #   测试入口（176 断言；用例分片见 smoke/）
 │   ├── smoke/
 │   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
 │   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
@@ -194,7 +194,7 @@ JD-Auction-Search/
 - **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
 - **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 43 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步（仅接受 `x.y.z` 且禁止降级/同版本空跑）
-- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（156 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（176 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 
 ---
@@ -203,7 +203,7 @@ JD-Auction-Search/
 
 `prototype/index.html` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.19`）。每次发布 bump 版本时，原型版本号随文档一并更新。
+- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.20`）。每次发布 bump 版本时，原型版本号随文档一并更新。
 - **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `:root` 令牌与之对齐；改动令牌需两处同改，并补注释说明维护约定。
 - **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；原型改动后需回写本约定说明。
 - **交互行为对齐**：搜索防抖、历史下拉（工具栏 focusout 收起）、分页「加载更多」（首屏 60 + 追加）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
@@ -239,6 +239,13 @@ JD-Auction-Search/
 ---
 
 ## 6. 版本历史
+
+### v1.6.20
+- **加载提示改吸顶状态条**：`#jds-loading-hint` 从 Shadow DOM 工具栏下方（绝对定位锚到视口角落，窄屏/滚动后难发现）迁入结果面板内部顶端，`position: sticky; top: 0` 随面板滚动常驻；白底 + 细边 + 轻阴影 + 红点呼吸动画，`role=status` / `aria-live=polite`
+- **提示跨结果集重建保留**：结果面板重渲染会清空内容，新增 `_resetPanelContent()` 在清空后把提示节点插回面板顶部，避免续搜状态条被一并移除
+- **续搜单轮只翻一个分片**：`_resumeRound()` 由「轮内 while 翻到末页/硬刹车」改为单次 `loadAllProducts(CHUNK)`，一轮结束即返回由排程器间隔下一轮，避免单轮长时间占用主线程、失去边搜边显节奏
+- **lint 修复**：`deep-search.js` 的 `finally` 中早退 `return` 改为 `if (this._inited)` 包裹，消除 `no-unsafe-finally`
+- **测试**：断言 156→176（提示在面板内/吸顶/结构、结果集重建后保留、单轮单分片、预算触顶真实最后页）
 
 ### v1.6.19
 - **后台持续续搜**：一轮分片聚合结束仍未达真正末页时，不再停在残缺结果；按 `RESUME_INTERVAL_MS`（1.5s）间隔在后台持续续翻后续页面商品，边搜边显。每轮先 `beginRun()` 重置请求预算；末页 / 无模板 / 跨轮 200 页硬刹车 / 组件销毁时停止；续搜定时器在 `destroy` 清理

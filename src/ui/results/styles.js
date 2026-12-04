@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/results/styles.js v1.6.19
+// JD-Auction-Search/src/ui/results/styles.js v1.6.20
 // 结果面板样式：覆盖层外壳 CSS 与浅 DOM 组件 CSS（骨架屏/空状态/商品卡/网格）
 // 面板宿主与定位逻辑见 ./host.js
 
@@ -7,31 +7,27 @@
 
   global.JDSUI = global.JDSUI || {};
 
-  // 结果面板宿主（真实 DOM，非 Shadow）的覆盖层外壳样式
-  const RESULTS_HOST_CSS = `
-    #jds-results-host {
-      position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-      z-index: 999990;
-      /* 透明覆盖层不拦截指针事件：否则搜索激活时会盖住嵌入态工具栏（页面级 z-index 低于本层），
-         导致清空/搜索按钮点击失效；清空后宿主仍在 DOM 中，亦会持续拦截整页点击 */
-      pointer-events: none;
-    }
-    #jds-results-host .jds-results-panel {
-      position: absolute; inset: 0; overflow-y: auto;
-      background: #f4f4f4; padding: 0;
-      display: none;
-      pointer-events: auto;
-      /* 水平居中：固定宽度 1230px，left:50% + translateX(-50%) 实现居中 */
-      left: 50%; right: auto; transform: translateX(-50%);
-      width: 1230px; max-width: 1230px;
-    }
-    #jds-results-host .jds-results-panel.is-visible { display: block; }
-  `;
-
   // 浅 DOM 结果面板组件样式（仅作用域 #jds-results-host，不污染京东页面）。
   // 注意：*.jds-* 选择器均带作用域前缀，且无全局 * 重置，避免样式泄漏。
   // 令牌由 _getTokensCss('#jds-results-host') 提供。
   const RESULTS_COMPONENT_CSS = `
+    /* 继续加载状态条：贴在结果面板顶部，滚动时吸顶常驻（原工具栏下方角落位置太隐蔽） */
+    #jds-results-host .jds-loading-hint {
+      position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
+      padding: 10px 20px; background: #fff; border-bottom: 1px solid #ebebeb;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); font: 500 13px/1.4 var(--font-sans); color: #333;
+    }
+    #jds-results-host .jds-loading-hint[hidden] { display: none; }
+    #jds-results-host .jds-loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+    #jds-results-host .jds-loading-dots i {
+      width: 6px; height: 6px; border-radius: 50%; background: #e1251b;
+      animation: jds-loading-breathe 1.2s ease-in-out infinite;
+    }
+    #jds-results-host .jds-loading-dots i:nth-child(2) { animation-delay: 0.18s; }
+    #jds-results-host .jds-loading-dots i:nth-child(3) { animation-delay: 0.36s; }
+    #jds-results-host .jds-loading-text { color: #333; }
+    @keyframes jds-loading-breathe { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+
     /* Skeleton 骨架屏（对齐原型 shimmer 占位） */
     #jds-results-host .jds-skeleton-card {
       background: #fff; border: 1px solid transparent;
@@ -191,7 +187,7 @@
    * @returns {string}
    */
   global.JDSUI._getResultsCss = function _getResultsCss() {
-    return RESULTS_HOST_CSS + '\n' +
+    return this._resultsHostCss + '\n' +
       this._getTokensCss('#jds-results-host') + '\n' +
       RESULTS_COMPONENT_CSS;
   };
