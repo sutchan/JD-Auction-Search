@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/results/host.js v1.6.25
+// JD-Auction-Search/src/ui/results/host.js v1.6.26
 // 结果面板宿主：覆盖层外壳、面板定位、显隐前置与网格容器
 // 面板样式见 ./styles.js，商品渲染见 ../products.js，骨架屏见 ../skeleton.js
 
@@ -19,7 +19,7 @@
     }
     #jds-results-host .jds-results-panel {
       position: absolute; inset: 0; overflow-y: auto;
-      background: #f4f4f4; padding: 0;
+      background: #fff; padding: 0;
       display: none;
       pointer-events: auto;
       /* 水平居中：固定宽度 1230px，left:50% + translateX(-50%) 实现居中 */

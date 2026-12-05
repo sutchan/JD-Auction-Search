@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/pagination.js v1.6.25
+// JD-Auction-Search/scripts/smoke/suites/pagination.js v1.6.26
 // 4.7.0–4.7.2：候选模板回退、深度后台搜索（边搜边显/排序维度）、分片续搜
 const H = require('../harness');
 

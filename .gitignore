@@ -49,6 +49,7 @@ releases/*.zip
 !releases/jd-auction-search-v1.6.23.zip
 !releases/jd-auction-search-v1.6.24.zip
 !releases/jd-auction-search-v1.6.25.zip
+!releases/jd-auction-search-v1.6.26.zip
 
 # 油猴单文件是主要分发形态（管理器走 @updateURL 拉取），必须入库
 !releases/jd-auction-search.user.js

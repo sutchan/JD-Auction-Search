@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/product-grid.js v1.6.25
+// JD-Auction-Search/src/ui/product-grid.js v1.6.26
 // 结果网格分页：首屏 60 条 + 加载更多 + 增量追加（后台续搜只追加新卡片，不重建已有 DOM）
 // 卡片构建见 ./products.js，网格容器见 ./results/host.js
 

@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/dom-env.js v1.6.25
+// JD-Auction-Search/scripts/smoke/dom-env.js v1.6.26
 // jsdom 运行环境：模拟京东列表页结构与工具栏挂载点，按 manifest 顺序加载源码
 const fs = require('fs');
 const path = require('path');

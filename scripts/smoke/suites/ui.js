@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.25
+// JD-Auction-Search/scripts/smoke/suites/ui.js v1.6.26
 // 4.8–4.10：UI 渲染与搜索编排、倒计时、搜索历史持久化、生命周期清理
 const H = require('../harness');
 
@@ -18,8 +18,8 @@ module.exports = function runUiSuite(env) {
     { id: 2, name: '华为', image: 'https://img.jd.com/b.jpg', url: 'https://1paipai.jd.com/auction-detail/2', currentPrice: 4999, recordCount: 3 }
   ]);
   ok('结果面板样式已注入: ' + !!document.getElementById('jds-results-style'));
-  const panel = JDSUI.resultsRoot.querySelector('#jds-results-panel');
-  const grid = panel.querySelector('#jds-product-grid');
+  ok('结果面板为白底，不再使用灰色底: ' + (/\.jds-results-panel\s*\{[\s\S]*?background:\s*#fff/.test(JDSUI._resultsHostCss || '') && (JDSUI._resultsHostCss || '').indexOf('#f4f4f4') === -1));
+  const panel = JDSUI.resultsRoot.querySelector('#jds-results-panel'); const grid = panel.querySelector('#jds-product-grid');
   const cards = grid.querySelectorAll('.jds-product-card');
   ok('渲染 2 张卡片: ' + (cards.length === 2));
   ok('结果面板可见: ' + panel.classList.contains('is-visible'));

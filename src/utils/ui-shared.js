@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/utils/ui-shared.js v1.6.25
+// JD-Auction-Search/src/utils/ui-shared.js v1.6.26
 // UI 共享能力：Toast 反馈、样式注入、Shadow DOM 查询
 
 (function(global) {
