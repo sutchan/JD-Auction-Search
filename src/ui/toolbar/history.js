@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/toolbar/history.js v1.6.24
+// JD-Auction-Search/src/ui/toolbar/history.js v1.6.25
 // 搜索历史：localStorage 持久化（两环境通用）、增删改查与下拉列表渲染/显隐
 // 工具栏外壳与事件绑定见 ../toolbar.js
 

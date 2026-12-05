@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/search.js v1.6.24
+// JD-Auction-Search/src/content/search.js v1.6.25
 // 搜索编排：API 响应处理、过滤与跨页自动加载
 
 (function (global) {
@@ -70,13 +70,8 @@
       // 全量加载完成后会重新进入本函数刷新为完整命中结果。
       if (this.state.products.length > 0) {
         global.JDSUI.showResults(filtered, this.state.keyword);
-        // 全量分页仍在进行（尚未成功聚合全部）：提示当前展示的是部分结果，
-        // 后续页还在加载，避免用户误以为「已全部搜完」而漏看更多命中
-        if (!this.state._allLoaded) {
-          global.JDSUI.setLoadingHint(true, this.state.products.length);
-        } else {
-          global.JDSUI.setLoadingHint(false);
-        }
+        // 只有真实处于加载中且未全量完成才显示提示；失败/停止后自动隐藏
+        this._syncLoadingHint();
       } else {
         // 无商品数据可渲染：若此前接口已彻底失败（重试耗尽且无任何数据），
         // 展示失败空态而非一直挂骨架屏；否则展示骨架屏等待后续接口恢复。
@@ -108,6 +103,18 @@
       // 退出搜索态：清空一次性状态，下次搜索可重新走详情页延时重试
       this._detailRetry = false;
     }
+  };
+
+  /**
+   * 同步「继续加载」提示：仅在真实加载中且尚未全量完成时显示
+   * 加载失败/重试耗尽后 state.isLoading 会置 false，提示随之隐藏，避免固定展示
+   * @private
+   */
+  enhancer._syncLoadingHint = function () {
+    // 无已聚合结果时由骨架屏表达加载中，不显示「已聚合 0 条」提示
+    const active = !!this.state.isLoading && !this.state._allLoaded &&
+      this.state.products.length > 0;
+    global.JDSUI.setLoadingHint(active, this.state.products.length);
   };
 
   /**

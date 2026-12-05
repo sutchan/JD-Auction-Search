@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.24
+// JD-Auction-Search/scripts/smoke/suites/api.js v1.6.25
 // 4.7：接口拦截评分、主机白名单、请求预算、桥接载荷与桥接脚本本身
 const fs = require('fs');
 const path = require('path');

@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/deep-search.js v1.6.24
+// JD-Auction-Search/src/content/deep-search.js v1.6.25
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -33,8 +33,8 @@
   enhancer._autoLoadProducts = async function () {
     const isDetail = this._isDetailPage();
     // 标记全局加载中；终点分支负责复位，详情页重试期间保持 true 以展示骨架屏
-    this.state.isLoading = true;
-    this.state._loadingAll = true;
+    this.state.isLoading = true; this.state._loadingAll = true;
+    if (this.state.searchMode && typeof this._syncLoadingHint === 'function') this._syncLoadingHint();
     let keepLoading = false;
     const pageProgress = (prog) => {
       // 轮内被销毁（清空/离开页面）：忽略迟到回调，不再触碰已卸掉的 UI
@@ -181,8 +181,8 @@
         // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
         // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
         if (!this.state._allLoaded) {
-          this._loadRetries = (this._loadRetries || 0) + 1;
-          if (!keepLoading) this.state.isLoading = false;
+          this._loadRetries = (this._loadRetries || 0) + 1; // 已排程下一轮续搜时保持 isLoading
+          if (!keepLoading && !this._resumeTimer) this.state.isLoading = false;
           // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
           // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
           // 分支里检查 >=3，则第 3 次结束后计数恰好=3、又不会再有第 4 次调用，

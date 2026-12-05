@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/content/resume-search.js v1.6.24
+// JD-Auction-Search/src/content/resume-search.js v1.6.25
 // 后台持续续搜：一轮聚合未达真正末页时，按间隔在后台继续翻后续页面商品（边搜边显）
 // 首轮分片续搜见 ./deep-search.js，搜索编排（过滤/渲染/状态切换）见 ./search.js
 
@@ -47,11 +47,14 @@
     // 销毁守卫：destroy 后不再发起任何重放请求
     if (!this._inited) return false;
     // 无真实列表模板：后台续搜无数据基础，停止（交由拦截器后续捕获到模板后再触发）
-    if (!global.JDSApi._requestTemplate) return false;
+    if (!global.JDSApi._requestTemplate) { this.state.isLoading = false; global.JDSUI.setLoadingHint(false); return false; }
     // 跨轮总页数刹车：接口始终不返空页时兜底终止，避免后台无限续翻
-    if ((this._resumeFromPage || 1) > GLOBAL_HARD_MAX) return false;
+    if ((this._resumeFromPage || 1) > GLOBAL_HARD_MAX) { this.state.isLoading = false; global.JDSUI.setLoadingHint(false); return false; }
 
     const CHUNK = 20;
+    // 本轮真实开始：标记加载中并同步提示（上一轮结束到本轮启动的间隔期也保持提示）
+    this.state.isLoading = true;
+    if (this.state.searchMode) this._syncLoadingHint();
     // 每开一轮重置请求预算：首轮 300 次用尽后，后续页面仍有额度继续聚合
     global.JDSApi.beginRun();
 
@@ -68,10 +71,15 @@
       // 单轮异常：有限重试，避免接口持续 403/断网时每 1.5s 永久重试打爆接口
       if (!this._inited) return false;
       this._resumeFailures = (this._resumeFailures || 0) + 1;
-      this.state.isLoading = false;
-      global.JDSUI.setLoadingHint(false);
+      // 达到上限才真正停止并隐藏提示；未到上限保持加载中，等待下一轮
+      if (this._resumeFailures >= 3) {
+        this.state.isLoading = false;
+        global.JDSUI.setLoadingHint(false);
+        this._applyFilterAndUpdate();
+        return false;
+      }
+      this.state.isLoading = true;
       this._applyFilterAndUpdate();
-      if (this._resumeFailures >= 3) return false;
       return true;
     }
 
