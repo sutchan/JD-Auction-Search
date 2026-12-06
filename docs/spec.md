@@ -1,7 +1,7 @@
 # 京东夺宝岛搜索增强 — 项目规范（Spec）
 
 **项目名称**: JD-Auction-Search
-**版本**: 1.6.22
+**版本**: 1.6.27
 **类型**: 油猴脚本（Tampermonkey / Violentmonkey）+ 浏览器扩展（Manifest V3）双产物，同一份 `src` 产出
 **适用浏览器**: Chrome / Edge（扩展 111+）/ Firefox（推荐油猴脚本）
 **目标站点**: 京东夺宝岛 / 拍拍列表页（`1paipai.jd.com`；接口捕获按路径含 auction/paimai/paipai 过滤）
@@ -32,6 +32,7 @@
 ```
 JD-Auction-Search/
 ├── manifest.json            # Manifest V3 配置（仅扩展产物使用；content_scripts 顺序即构建顺序）
+├── VERSION                  # 唯一可编辑版本源（纯 x.y.z）；其余版本位置均为派生物
 ├── build.js                 # 构建入口：--target=userscript|extension|all（默认 userscript），实现见 scripts/build/
 ├── metadata.json            # 扩展元数据（名称/描述/关键词）
 ├── package.json             # 工程配置（lint/test/build/check/verify/clean）
@@ -45,19 +46,20 @@ JD-Auction-Search/
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
-│   ├── smoke.js             #   测试入口（176 断言；用例分片见 smoke/）
+│   ├── smoke.js             #   测试入口（211 断言；用例分片见 smoke/）
 │   ├── smoke/
 │   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
 │   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
 │   │   ├── dom-env.js       #     jsdom 页面环境（按 manifest 顺序加载 src）
 │   │   └── suites/          #     core（i18n/价格/安全/DOM/解析）、api（拦截/桥接）、pagination（分片/深搜）、ui（渲染/历史/销毁）
+│   ├── version.js           #   版本单一来源内核：派生物清单、check()/sync()
 │   ├── build/
-│   │   ├── config.js        #     路径/版本/CLI 参数
+│   │   ├── config.js        #     路径/版本（读 VERSION）/CLI 参数
 │   │   ├── fs-utils.js      #     文件头版本同步、递归复制、产物清单
 │   │   ├── userscript.js    #     油猴产物：manifest 校验 + 元数据头 + IIFE 拼接
 │   │   └── extension.js     #     扩展产物：dist 组装 + zip 打包 + 清理
 │   ├── check-userscript.js  #   构建产物校验（以页面上下文执行 .user.js 并断言）
-│   └── bump-version.js      #   版本一致性校验 / 全量同步（src + scripts + build.js + 两个 HTML 入口）
+│   └── bump-version.js      #   版本 CLI：--check 校验 / 无参从 VERSION 同步 / 传参写入并同步
 ├── src/
 │   ├── platform/            # 唯一的环境差异层
 │   │   ├── adapter.js       #   kind 识别 / storage / injectCss / onBridgeMessage
@@ -192,9 +194,9 @@ JD-Auction-Search/
 - **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」「无重复登记」「MAIN world 桥接不得混入页面序列」
 - **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
-- **版本一致**：`npm run version:sync` 校验 package / manifest / metadata / 45 个 src 文件头 / scripts 与 build.js / 两个 HTML 入口；`node scripts/bump-version.js <ver>` 全量同步（仅接受 `x.y.z` 且禁止降级/同版本空跑）
-- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（176 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
-- **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与 `package.json` 版本一致并跑完整门禁，再创建 GitHub Release 并上传 `.user.js` 与 `v*.zip`，Release 说明取自 CHANGELOG 当前版本段
+- **版本单一来源**：根目录 `VERSION`（纯文本 `x.y.z`，无 `v` 前缀）是唯一可编辑版本源；其余全部位置均为派生物，禁止手工修改。派生物清单集中在 `scripts/version.js`，由 `npm run version:sync` 自动写入、`npm run version:check` 只读校验；`npm test` 与 `npm run verify`、CI/Release 均强制校验。改版本只做三步：改 `VERSION` → `npm run version:sync` → `npm run verify`。也可用 `node scripts/bump-version.js <ver>` 一步写入 `VERSION` 并同步。规则：仅接受 `x.y.z`，禁止降级，同版本空跑不写入。
+- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（211 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与唯一源 `VERSION` 一致并跑完整门禁，再创建 GitHub Release 并上传 `.user.js` 与 `v*.zip`，Release 说明取自 CHANGELOG 当前版本段
 - **构建可复现**：扩展 zip 打包时固定条目时间戳，同一源码连续构建 SHA256 一致（便于 Release 资产校验）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 
@@ -204,7 +206,7 @@ JD-Auction-Search/
 
 `prototype/` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。目录结构固定为 `index.html` + `styles/{tokens,layout,components}.css` + `js/{spec,data,search,app}.js`，以经典 `<script src>` 顺序加载，保证 `file://` 直开可用。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航（`#proto-version`）与页脚显示的版本号必须与 `package.json` / `manifest.json` 的 `version` 一致；`scripts/bump-version.js` 会替换 `prototype/index.html` 内的版本字面量并做包含性校验，因此版本值至少保留一处字面量（footer 由 `app.js` 读取导航文本后拼接）。
+- **版本号同步**：原型导航（`#proto-version`）与页脚显示的版本号必须与唯一源 `VERSION` 一致；`npm run version:sync` 会替换 `prototype/index.html` 内的版本字面量并由 `npm run version:check` 校验，因此版本值至少保留一处字面量（footer 由 `app.js` 读取导航文本后拼接）。
 - **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `styles/tokens.css` 与之对齐；改动令牌需两处同改，并补注释说明维护约定。原型色值卡随主题动态读取 CSS 变量，避免"深色色块配浅色色值"。
 - **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；命中字段以 `product-tags` 单独标注，状态不再重复渲染两遍。
 - **交互行为对齐**：搜索防抖（`DEBOUNCE_MS`）、历史下拉（锚定 `.ext-search-wrap`，点击外部/Esc 收起）、分页聚合（首屏 `DEMO_PAGE=12`、结果区内滚动，真实实现 `PAGE_SIZE=60`）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。

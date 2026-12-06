@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.6.27 (refactor: 版本号单一来源)
+
+### 版本管理机制
+- 新增根目录 `VERSION`（纯 `x.y.z` 文本）作为唯一可编辑版本源；package / lock / manifest / metadata / 全部源码文件头 / 两个 HTML / README / README_EN / spec / check_list 全部降为派生物，禁止手工修改
+- 新增 `scripts/version.js` 集中声明派生物清单与 `check()` / `sync()`；`scripts/bump-version.js` 收敛为 CLI：`--check` 只读校验、无参从 VERSION 全量同步、传参写入 VERSION 后同步（仅 `x.y.z`、禁止降级、同版本空跑不写入）
+- 构建、冒烟、原型校验、油猴交付物校验与 CI/Release 标签校验一律从 `VERSION` 读取；`npm run verify` 与 `npm test` 前置版本一致性门禁，CI/Release 由 `version:sync` 改为 `version:check`
+- 修正文档漂移：README / README_EN / spec / check_list 版本由 1.6.22 同步至 1.6.27，断言数 176 修正为 211（历史版本段落不改）
+
 ## v1.6.26 (style: 结果面板去除灰色背景)
 
 - 结果面板 `.jds-results-panel` 背景由 `#f4f4f4` 改为 `#fff`，搜索态与空状态不再出现整块灰色底

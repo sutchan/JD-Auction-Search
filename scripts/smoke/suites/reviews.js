@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/reviews.js v1.6.26
+// JD-Auction-Search/scripts/smoke/suites/reviews.js v1.6.27
 // 4.11：代码审查回归（价格串卡/增量渲染/倒计时/请求预算/模板优选）
 const H = require('../harness');
 const { createEnv } = require('../dom-env');

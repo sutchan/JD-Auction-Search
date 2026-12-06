@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/check-prototype.js v1.6.26
+// JD-Auction-Search/scripts/check-prototype.js v1.6.27
 /**
  * 原型静态校验：把 docs/prototype-review.md 里可机器验证的约束固化成门禁，
  * 防止后续改动把已经修掉的问题（内联样式、错位下拉、误标指标等）带回来。

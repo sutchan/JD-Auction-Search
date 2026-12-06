@@ -29,6 +29,12 @@ _（当前无进行中任务）_
 
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
 
+### v1.6.27（版本管理机制）
+- [x] 新增根 `VERSION` 作为唯一可编辑版本源，全部版本展示位降为派生物，禁止多处手动维护
+- [x] 新增 `scripts/version.js` 集中派生物清单与校验/同步内核；`bump-version.js` 收敛为 `--check` / 同步 / 写入三种模式
+- [x] 全链消费方（build/smoke/原型/油猴校验/CI/Release）改从 VERSION 读取，`verify` 与 CI 前置 `version:check`
+- [x] 修正 README / README_EN / spec / check_list 版本与断言数漂移；版本 1.6.27 全链同步
+
 ### 原型重构（v1.6.26 快照 / 2026-12-06）
 - [x] T-PROTO-01 修复搜索历史下拉定位（锚点改为 `.ext-search-wrap`），补齐 `role=combobox` / ↑↓ / Enter / Esc
 - [x] T-PROTO-02 空状态补「清除搜索」出口与推荐词，文案对齐 `src/utils/i18n.js`

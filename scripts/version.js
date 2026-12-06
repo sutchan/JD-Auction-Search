@@ -64,7 +64,6 @@ const TEXT_SLOTS = [
   ['README_EN.md', /version-(\d+\.\d+\.\d+)-blue\.svg/g],
   ['README_EN.md', /jd-auction-search-v(\d+\.\d+\.\d+)\.zip/g],
   ['docs/spec.md', /\*\*版本\*\*: (\d+\.\d+\.\d+)/g],
-  ['docs/spec.md', /当前 `(\d+\.\d+\.\d+)`/g],
   ['docs/check_list.md', /jd-auction-search-v(\d+\.\d+\.\d+)\.zip/g],
   ['docs/check_list.md', /一致（(\d+\.\d+\.\d+)）/g],
   ['docs/check_list.md', /至 v(\d+\.\d+\.\d+)（含 openspec/g]

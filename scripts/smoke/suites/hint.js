@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/suites/hint.js v1.6.26
+// JD-Auction-Search/scripts/smoke/suites/hint.js v1.6.27
 // 4.12：加载提示按真实状态显示（isLoading / _allLoaded / 聚合计数）
 const H = require('../harness');
 const { createEnv } = require('../dom-env');
