@@ -33,7 +33,7 @@ jobs:
         run: npm ci
 
       - name: Version consistency
-        run: npm run version:sync
+        run: npm run version:check
 
       - name: Lint
         run: npm run lint

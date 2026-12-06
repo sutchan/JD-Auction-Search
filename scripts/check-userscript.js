@@ -24,13 +24,13 @@ if (!fs.existsSync(BUNDLE)) {
   process.exit(1);
 }
 const code = fs.readFileSync(BUNDLE, 'utf8');
-const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 
 (async () => {
   console.log('🔍 校验油猴单文件交付物...');
   console.log('\n[1] 元数据与体积');
   ok('含 UserScript 元数据头', code.startsWith('// ==UserScript=='));
-  ok('@version 与 package.json 一致', code.includes(`// @version      ${version}`));
+  ok('@version 与 VERSION 一致', code.includes(`// @version      ${version}`));
   ok('限定 @match 夺宝岛域名', code.includes('// @match        *://1paipai.jd.com/*'));
   ok('document-start 提前挂钩', code.includes('// @run-at       document-start'));
   ok('@grant none（页面上下文）', code.includes('// @grant        none'));

@@ -10,12 +10,16 @@ const RELEASES_DIR = path.join(ROOT, 'releases');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 const metadata = JSON.parse(fs.readFileSync(path.join(ROOT, 'metadata.json'), 'utf8'));
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const VERSION = manifest.version;
+// 构建期版本一律以根目录 VERSION 为唯一源，避免从任一派生物读取造成口径分叉
+const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 
-/** 构建前版本一致性硬校验：manifest 为扩展/脚本产物版本权威源，必须与 package 对齐 */
+/** 构建前版本一致性硬校验：所有派生物必须与 VERSION 对齐 */
 function assertVersions() {
-  if (manifest.version !== pkg.version) {
-    throw new Error(`版本不一致：manifest=${manifest.version}，package=${pkg.version}；请先运行 node scripts/bump-version.js <ver>`);
+  const versions = { VERSION, package: pkg.version, manifest: manifest.version, metadata: metadata.version };
+  for (const [name, v] of Object.entries(versions)) {
+    if (v !== VERSION) {
+      throw new Error(`版本不一致：${name}=${v}，VERSION=${VERSION}；请先运行 npm run version:sync`);
+    }
   }
 }
 

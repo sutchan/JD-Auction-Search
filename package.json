@@ -11,7 +11,8 @@
     "test": "node scripts/smoke.js",
     "check:userscript": "node scripts/check-userscript.js",
     "proto:check": "node scripts/check-prototype.js",
-    "verify": "npm run lint && npm run proto:check && npm test && npm run build:all && npm run check:userscript",
+    "verify": "npm run version:check && npm run lint && npm run proto:check && npm test && npm run build:all && npm run check:userscript",
+    "version:check": "node scripts/bump-version.js --check",
     "version:sync": "node scripts/bump-version.js",
     "clean": "node -e \"const fs=require('fs');for(const p of ['releases','dist','smoke.out.txt'])fs.rmSync(p,{recursive:true,force:true})\""
   },

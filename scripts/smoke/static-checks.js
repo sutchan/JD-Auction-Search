@@ -4,27 +4,17 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const H = require('./harness');
+const V = require('../version');
 
 const { ROOT, VERSION, srcFiles, scriptFiles, bridgeScripts, pageScripts, ok, bad } = H;
 const codeFiles = srcFiles.concat(scriptFiles);
 
 function checkVersions() {
-  console.log('[1/3] 版本一致性');
-  const versionFiles = ['package.json', 'manifest.json', 'metadata.json'];
-  for (const f of versionFiles) {
-    const p = path.join(ROOT, f);
-    const txt = fs.readFileSync(p, 'utf8');
-    JSON.parse(txt);
-    if (!txt.includes(`"version": "${VERSION}"`)) bad(`${f} 版本未同步为 ${VERSION}`);
-    else ok(`${f} 版本 = ${VERSION}`);
-  }
-  let headerMismatch = 0;
-  for (const f of codeFiles) {
-    const first = fs.readFileSync(f, 'utf8').split('\n')[0];
-    if (!first.includes(`v${VERSION}`)) headerMismatch++;
-  }
-  if (headerMismatch === 0) ok(`全部 ${codeFiles.length} 个源码/脚本文件头版本 = ${VERSION}`);
-  else bad(`${headerMismatch} 个 src 文件头版本未同步为 ${VERSION}`);
+  console.log('[1/3] 版本一致性（唯一源 VERSION）');
+  // 复用统一校验内核，覆盖 JSON / 文件头 / HTML / README / spec / check_list 全部派生物
+  const { version, mismatches } = V.check();
+  for (const m of mismatches) bad(`版本漂移: ${m}`);
+  if (!mismatches.length) ok(`全部派生物版本与 VERSION 一致（${version}）`);
 
   // 规范：无超过 200 行的源文件
   const oversized = [];

@@ -26,16 +26,16 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      # 标签必须与 package.json 版本一致，避免发错产物
-      - name: Verify tag matches package version
+      # 标签必须与唯一源 VERSION 一致，避免发错产物
+      - name: Verify tag matches VERSION
         run: |
-          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          test "v$(tr -d '\r\n' < VERSION)" = "$GITHUB_REF_NAME"
 
       - name: Install
         run: npm ci
 
       - name: Version consistency
-        run: npm run version:sync
+        run: npm run version:check
 
       - name: Lint
         run: npm run lint

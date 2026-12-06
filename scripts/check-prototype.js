@@ -99,9 +99,9 @@ expect(html.indexOf('class="ext-status"') > html.indexOf('id="proto-toolbar"'), 
 expect(/PAGE_SIZE\s*[:=]\s*60/.test(spec), 'spec.js 的 PAGE_SIZE 应为 60（对齐 src/api/index.js）');
 expect(/DEMO_PAGE\s*[:=]\s*12/.test(spec), 'spec.js 缺少 DEMO_PAGE=12 的分批演示参数');
 
-/* 12. 版本字面量：导航与 package.json 同步 */
-const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-expect(html.includes('v' + pkg.version), 'index.html 的版本与 package.json 不一致（应为 v' + pkg.version + '）');
+/* 12. 版本字面量：导航与唯一源 VERSION 同步 */
+const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
+expect(html.includes('v' + version), '原型导航版本与 VERSION 不一致（应为 v' + version + '）');
 
 /* 13. 数据不臆造：示例商品必须有 62 条 */
 const data = read('js/data.js');

@@ -5,8 +5,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-// 版本号以 package.json 为准，动态读取，避免硬编码导致版本升级后校验失败
-const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+// 版本号以根目录 VERSION 为唯一源动态读取，避免硬编码或从派生物读取造成口径分叉
+const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 
 // 收集 src 下全部 js（按目录递归，顺序稳定）
