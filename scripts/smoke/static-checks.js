@@ -6,7 +6,7 @@ const { execSync } = require('child_process');
 const H = require('./harness');
 const V = require('../version');
 
-const { ROOT, VERSION, srcFiles, scriptFiles, bridgeScripts, pageScripts, ok, bad } = H;
+const { ROOT, srcFiles, scriptFiles, bridgeScripts, pageScripts, ok, bad } = H;
 const codeFiles = srcFiles.concat(scriptFiles);
 
 function checkVersions() {

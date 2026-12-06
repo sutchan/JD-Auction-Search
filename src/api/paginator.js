@@ -134,7 +134,10 @@
     // 实际抓到的最后一页：预算触顶/失败提前 break 时不能按 maxPages 虚报，
     // 否则续搜会从「未抓过的页」之后开始，中间商品永久丢失。
     let lastFetchedPage = start - 1;
+    // 聚合代际快照：destroy/cancelRun 递增 _runId 后，本循环立即停止，不再发请求
+    const runId = this._runId;
     for (let page = start; page < start + maxPages; page++) {
+      if (this._runId !== runId) { finished = false; break; }
       // 请求预算：跨排序轴累计，用完即停；预算触顶不等于末页，finished=false
       // 让外层重置预算后续搜，避免在 ~100 页处把结果误标为「已全部加载」
       if (this._reqCount >= this.MAX_REQUESTS_PER_RUN) {
@@ -145,6 +148,8 @@
       // 请求节奏：除首个请求外每页间隔，避免高频串行请求被夺宝接口限流
       if (this._reqCount > 0 && this.REQUEST_INTERVAL_MS > 0) {
         await this._sleep(this.REQUEST_INTERVAL_MS);
+        // 等待期间可能被销毁：醒来后再确认一次代际，避免多打一枪
+        if (this._runId !== runId) { finished = false; break; }
       }
       this._reqCount++;
       const req = this._buildPageRequest(absUrl, tpl, pageParam, page);

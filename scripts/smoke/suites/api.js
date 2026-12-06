@@ -97,6 +97,12 @@ module.exports = async function runApiSuite(env) {
   JDSApi._requestTemplate = null;
   JDSApi._requestTemplateLocked = false;
   JDSApi._firstPageProducts = null;
+  // 结构白名单：商品数据非对象时丢弃，避免畸形注入污染首页缓存
+  let malformedHandled = null;
+  JDSApi._handleBridgeCapture({
+    url: 'https://api.m.jd.com/?functionId=paipai.auction.list', template: {}, data: null
+  }, (d) => { malformedHandled = d; });
+  ok('桥接拒绝非对象商品数据: ' + (malformedHandled === null));
 
   // 桥接脚本独立行为（扩展 MAIN world）：观测页面 fetch + 缓冲重放
   // 背景：桥接与 content script 同在 document_start，执行先后无保证，
@@ -131,6 +137,38 @@ module.exports = async function runApiSuite(env) {
     ok('桥接回传的是京东列表接口: ' + (captured[0].indexOf('paipai.auction.list') >= 0));
     bdom.window.close();
   }
+
+  // XHR 响应安全读取：responseType='json' 时 responseText 会抛错，必须走 response
+  const jsonXhr = { responseType: 'json', response: { data: { list: [{ id: 7 }] } } };
+  const jsonPayload = JDSApi._readXhrPayload(jsonXhr);
+  ok('XHR json 响应可安全读取: ' + (!!jsonPayload && Array.isArray(jsonPayload.data.list)));
+  const textXhr = { responseType: '', responseText: '{"data":{"list":[{"id":8}]}}' };
+  ok('XHR text 响应正常解析: ' + (!!JDSApi._readXhrPayload(textXhr)));
+
+  // 取消代际：destroy/cancelRun 后分页循环必须立即停止，不再发请求
+  const savedTpl = JDSApi._requestTemplate;
+  const savedOrigFetch = JDSApi._origFetch;
+  const savedInterval = JDSApi.REQUEST_INTERVAL_MS;
+  JDSApi.REQUEST_INTERVAL_MS = 0;
+  JDSApi._requestTemplate = {
+    url: 'https://api.m.jd.com/?functionId=paipai.auction.list&page=1',
+    method: 'GET', body: null, headers: {}, _score: 20
+  };
+  JDSApi._candidateTemplates = null;
+  JDSApi._requestTemplateLocked = false;
+  JDSApi.beginRun();
+  let reqs = 0;
+  JDSApi._origFetch = async () => {
+    reqs++;
+    JDSApi.cancelRun();
+    return { ok: true, json: async () => ({ data: { list: [{ id: 100 + reqs, name: 'cancel' }] } }) };
+  };
+  const cancelRes = await JDSApi.loadAllProducts({ deep: false }, 5);
+  ok('取消代际后分页立即停止: ' + (reqs === 1 && cancelRes.finished === false));
+  JDSApi._origFetch = savedOrigFetch;
+  JDSApi._requestTemplate = savedTpl;
+  JDSApi.REQUEST_INTERVAL_MS = savedInterval;
+  JDSApi._candidateTemplates = null;
 
   // 还原拦截器状态，交给分页用例
   env.ctx.origFetch = window.fetch;

@@ -4,7 +4,7 @@ const H = require('../harness');
 const { createEnv } = require('../dom-env');
 
 module.exports = async function runReviewSuite() {
-  const { window, document, NS } = createEnv();
+  const { document, NS } = createEnv();
   const { ok } = H;
   const enhancer = NS.JDSContent.AuctionSearchEnhancer;
   const JDSUI = NS.JDSUI;

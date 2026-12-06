@@ -85,6 +85,16 @@
   const MAX_BUFFER = 3;
   const buffer = [];
 
+  // 与 content script 共享的一次性令牌：content 挂监听时写入 DOM 属性，桥接回传时带上。
+  // 无法比较 event.source（跨世界 window 引用不同），令牌用于拒绝同页脚本的盲目伪造。
+  function bridgeToken() {
+    try {
+      return document.documentElement.getAttribute('data-jds-bridge-token') || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   function postCapture(url, template, text) {
     if (!text || text.length > MAX_TEXT) return;
     let data;
@@ -96,17 +106,20 @@
     }
     buffer.push({ url, template, data });
     if (buffer.length > MAX_BUFFER) buffer.shift();
-    window.postMessage({ __jdsBridge: 1, type: 'capture', url, template, data }, ORIGIN);
+    window.postMessage({ __jdsBridge: 1, type: 'capture', token: bridgeToken(), url, template, data }, ORIGIN);
   }
 
   // content 侧就绪后请求补发（补上它挂监听之前漏掉的捕获）
   // 同样不比较 event.source：隔离世界的 window 与本世界的不是同一引用对象
   window.addEventListener('message', function (event) {
-    if (event.origin && event.origin !== ORIGIN) return;
+    if (!event || event.origin !== ORIGIN) return;
     const payload = event.data;
     if (!payload || payload.__jdsBridge !== 1 || payload.type !== 'request-snapshot') return;
+    // 已发布令牌时要求快照请求携带同一令牌；令牌未发布（content 尚未就绪）时保留补发能力
+    const token = bridgeToken();
+    if (token && payload.token !== token) return;
     buffer.forEach(function (item) {
-      window.postMessage({ __jdsBridge: 1, type: 'capture', url: item.url, template: item.template, data: item.data }, ORIGIN);
+      window.postMessage({ __jdsBridge: 1, type: 'capture', token, url: item.url, template: item.template, data: item.data }, ORIGIN);
     });
   });
 
@@ -183,8 +196,12 @@
       };
       const handler = function () {
         try {
-          if (!self.responseText) return;
-          postCapture(template.url, template, self.responseText);
+          // responseType='json' 时读取 responseText 会抛 InvalidStateError，序列化 response 兜底
+          const text = self.responseType === 'json'
+            ? (self.response ? JSON.stringify(self.response) : null)
+            : self.responseText;
+          if (!text) return;
+          postCapture(template.url, template, text);
         } catch (e) { /* 非文本响应忽略 */ }
       };
       this._jdsHandler = handler;

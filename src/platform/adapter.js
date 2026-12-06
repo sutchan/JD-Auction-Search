@@ -59,16 +59,35 @@
    * 桥接脚本回传 { __jdsBridge: 1, type: 'capture', url, template, data }
    * @param {Function} handler - 收到捕获数据后的处理函数
    */
+  // 桥接令牌：content 生成并写入 DOM 属性，桥接回传消息时携带。
+  // 跨世界无法比较 event.source，令牌用于拒绝同页脚本的盲目伪造。
+  const BRIDGE_TOKEN_ATTR = 'data-jds-bridge-token';
+  function makeBridgeToken() {
+    try {
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        const buf = new Uint32Array(2);
+        crypto.getRandomValues(buf);
+        return buf[0].toString(36) + buf[1].toString(36);
+      }
+    } catch (e) { /* 回退 */ }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function ensureBridgeToken() {
+    if (!JDSPlatform._bridgeToken) JDSPlatform._bridgeToken = makeBridgeToken();
+    try { document.documentElement.setAttribute(BRIDGE_TOKEN_ATTR, JDSPlatform._bridgeToken); } catch (e) { /* DOM 不可用时降级 */ }
+    return JDSPlatform._bridgeToken;
+  }
+
   JDSPlatform.onBridgeMessage = function onBridgeMessage(handler) {
     if (typeof handler !== 'function') return function noop() {};
+    const token = ensureBridgeToken();
     const listener = (event) => {
-      // 只校验 origin 与协议标记，不比较 event.source：
-      // content script 在隔离世界，event.source（页面 window 代理）与本世界的 window
-      // 不是同一对象引用，比较会恒不等导致桥接消息全部被丢弃；载荷本身还会被
-      // interceptor 按京东域名 + 列表响应结构二次校验，伪造消息无法污染聚合结果。
-      if (event.origin && event.origin !== location.origin) return;
+      // 严格同源：空 origin（sandbox / 非标准来源）一律拒绝
+      if (!event || event.origin !== location.origin) return;
       const payload = event.data;
       if (!payload || payload.__jdsBridge !== 1 || payload.type !== 'capture') return;
+      // 必须携带当前令牌，拒绝同页脚本伪造的 capture
+      if (payload.token !== token) return;
       try { handler(payload); } catch (e) { /* 桥接异常不影响页面 */ }
     };
     window.addEventListener('message', listener);
@@ -84,7 +103,7 @@
   JDSPlatform.requestBridgeSnapshot = function requestBridgeSnapshot() {
     if (JDSPlatform.kind !== 'extension') return;
     try {
-      window.postMessage({ __jdsBridge: 1, type: 'request-snapshot' }, location.origin);
+      window.postMessage({ __jdsBridge: 1, type: 'request-snapshot', token: ensureBridgeToken() }, location.origin);
     } catch (e) { /* 桥接未安装时静默忽略 */ }
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

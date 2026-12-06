@@ -28,5 +28,16 @@
   global.JDSApi.beginRun = function beginRun() {
     this._reqCount = 0;
     this._budgetHit = false;
+    // 聚合代际：destroy/cancelRun 递增后，在途分页循环据此立即停止发请求
+    this._runId = (this._runId || 0) + 1;
+    return this._runId;
+  };
+
+  /**
+   * 取消当前及此前所有聚合代际（destroy 时调用）。
+   * 在途 loadAllProducts 循环检测到代际变化后停止，避免销毁后继续请求。
+   */
+  global.JDSApi.cancelRun = function cancelRun() {
+    this._runId = (this._runId || 0) + 1;
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

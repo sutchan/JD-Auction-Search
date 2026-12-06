@@ -25,6 +25,8 @@
 
   // 安全 URL 白名单：仅 http/https/协议相对/绝对路径，阻断 javascript:/data: 等危险 scheme
   const SAFE_URL_RE = /^(https?:|\/\/|\/)/i;
+  // 商品图主机白名单：京东主站与图片 CDN，防止接口数据把图片指向第三方追踪域
+  const IMG_HOST_RE = /(^|\.)(jd\.com|360buyimg\.com)$/i;
 
   /**
    * 校验字符串是否为安全 URL
@@ -34,6 +36,25 @@
    */
   function isSafeUrl(v) {
     return typeof v === 'string' && SAFE_URL_RE.test(v.trim());
+  }
+
+  /**
+   * 校验商品图 URL：协议安全且主机属于京东主站/图片 CDN
+   * 仅校验协议的旧实现会让 //evil.com/track.png 触发第三方请求。
+   * @private
+   * @param {*} v - 待校验值
+   * @returns {boolean}
+   */
+  function isSafeImageUrl(v) {
+    if (!isSafeUrl(v)) return false;
+    try {
+      const base = (typeof location !== 'undefined' && location.origin) || 'https://1paipai.jd.com';
+      const u = new URL(v.trim(), base);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      return IMG_HOST_RE.test(u.hostname);
+    } catch (e) {
+      return false;
+    }
   }
 
   /**
@@ -103,12 +124,12 @@
     const toCdn = (v) => (typeof v === 'string' && /^jfs\//i.test(v.trim()))
       ? JD_IMG_CDN + v.trim() : null;
     for (const c of candidates) {
-      if (isSafeUrl(c)) return c.trim();
-      if (Array.isArray(c) && c.length && isSafeUrl(c[0])) return c[0].trim();
+      if (isSafeImageUrl(c)) return c.trim();
+      if (Array.isArray(c) && c.length && isSafeImageUrl(c[0])) return c[0].trim();
       const cdn = toCdn(c);
       if (cdn) return cdn;
     }
-    if (product.image && typeof product.image === 'object' && isSafeUrl(product.image.url)) {
+    if (product.image && typeof product.image === 'object' && isSafeImageUrl(product.image.url)) {
       return product.image.url.trim();
     }
     return null;

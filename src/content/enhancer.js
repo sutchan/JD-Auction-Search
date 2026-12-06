@@ -146,6 +146,8 @@
       this._resumeFailures = 0;
       global.JDSDom.stopObservation();
       global.JDSUI.destroy();
+      // 先取消在途聚合代际，再还原原生 API：避免销毁后继续发出分页请求
+      global.JDSApi.cancelRun();
       global.JDSApi.restoreApi();
     }
   };

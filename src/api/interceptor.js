@@ -46,11 +46,33 @@
     if (!payload || typeof payload.url !== 'string') return;
     const url = payload.url;
     if (!this._isAuctionUrl(url)) return;
+    // 结构白名单：模板必须是对象、商品数据必须是对象，拒绝畸形/超大注入
+    if (payload.template != null && typeof payload.template !== 'object') return;
+    if (!payload.data || typeof payload.data !== 'object') return;
     this._captureRequestTemplate(url, payload.template);
     // 非列表响应不当作商品数据解析，避免把推荐/广告接口误判成列表
     if (!this._isListResponse(url)) return;
     this._captureFirstPage(url, payload.data);
     if (typeof handleResponse === 'function') handleResponse(payload.data, url);
+  };
+
+  /**
+   * 安全读取 XHR 响应体：responseType='json' 时读 responseText 会抛 InvalidStateError，
+   * 统一在此归一为对象，避免整个响应被 catch 吞掉导致漏捕。
+   * @private
+   * @param {XMLHttpRequest} xhr - 已完成的 XHR 实例
+   * @returns {Object|null}
+   */
+  global.JDSApi._readXhrPayload = function _readXhrPayload(xhr) {
+    if (!xhr) return null;
+    try {
+      if (xhr.responseType === 'json') return xhr.response || null;
+      if (xhr.responseType && xhr.responseType !== 'text') return null;
+      const text = xhr.responseText;
+      return text ? JSON.parse(text) : null;
+    } catch (e) {
+      return null;
+    }
   };
 
   /**
@@ -160,7 +182,9 @@
         // 先做 URL 过滤再解析 JSON，避免对无关响应做无谓的 JSON.parse（性能）
         if (!self._isAuctionUrl(self._jdsUrl) || !self._isListResponse(self._jdsUrl)) return;
         try {
-          const data = JSON.parse(this.responseText);
+          // responseType='json' 时读取 responseText 会抛 InvalidStateError；统一走安全读取
+          const data = self._readXhrPayload(this);
+          if (!data) return;
           self._captureRequestTemplate(self._jdsUrl, {
             method: self._jdsMethod,
             body,
