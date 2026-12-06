@@ -10,7 +10,8 @@
     "lint": "eslint \"src/**/*.js\" build.js \"scripts/**/*.js\"",
     "test": "node scripts/smoke.js",
     "check:userscript": "node scripts/check-userscript.js",
-    "verify": "npm run lint && npm test && npm run build:all && npm run check:userscript",
+    "proto:check": "node scripts/check-prototype.js",
+    "verify": "npm run lint && npm run proto:check && npm test && npm run build:all && npm run check:userscript",
     "version:sync": "node scripts/bump-version.js",
     "clean": "node -e \"const fs=require('fs');for(const p of ['releases','dist','smoke.out.txt'])fs.rmSync(p,{recursive:true,force:true})\""
   },

@@ -29,6 +29,18 @@ _（当前无进行中任务）_
 
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
 
+### 原型重构（v1.6.26 快照 / 2026-12-06）
+- [x] T-PROTO-01 修复搜索历史下拉定位（锚点改为 `.ext-search-wrap`），补齐 `role=combobox` / ↑↓ / Enter / Esc
+- [x] T-PROTO-02 空状态补「清除搜索」出口与推荐词，文案对齐 `src/utils/i18n.js`
+- [x] T-PROTO-03 结果区改 `var(--background)`，与 v1.6.26 白底一致
+- [x] T-PROTO-04 Hero 指标改为 62 示例 / 6 字段 / 12 组件 / 5 状态，删除 66、26.82 KB、≤120ms
+- [x] T-PROTO-05 新增独立聚合状态条（默认 `max-height:0`，完成自动收起，停止保留"继续"）
+- [x] T-PROTO-06 检索扩展为名称/编号/分类/品牌/店铺/标签六字段，并标注「命中 · 品牌」
+- [x] T-PROTO-07 历史下拉键盘全流程 + 删除按钮常显
+- [x] T-PROTO-08 全局 `:focus-visible`、`aria-live` 收敛到计数、`scroll-padding-top` 修锚点遮挡
+- [x] T-PROTO-09 拆分为 `index.html` + 3 CSS + 4 JS，静态内联样式归零，新增 `npm run proto:check`（37 项断言）并接入 `verify` / CI / Release
+- [x] 验证：`npm run lint` 0 error、`npm test` 211/0、`npm run proto:check` 通过；headless 截图复核明暗双主题、720/900/1440 三档宽度
+
 ### v1.6.26
 - [x] 结果面板 `.jds-results-panel` 灰色背景 `#f4f4f4` 改为白底 `#fff`，搜索态与空状态不再出现整块灰底
 - [x] 新增 UI 断言锁定面板白底且不含灰色底；版本 1.6.26 全链同步

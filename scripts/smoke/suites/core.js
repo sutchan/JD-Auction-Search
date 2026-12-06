@@ -75,8 +75,9 @@ module.exports = function runCoreSuite(env) {
   ok('源码无 javascript: 伪协议: ' + !srcHasPseudo);
   ok('源码无 innerHTML 拼接用户数据: ' + !srcHasInner);
   const protoHtml = fs.readFileSync(require('path').join(H.ROOT, 'prototype/index.html'), 'utf8');
+  const protoApp = fs.readFileSync(require('path').join(H.ROOT, 'prototype/js/app.js'), 'utf8');
   ok('原型无内联事件: ' + !/\sonclick\s*=/.test(protoHtml));
-  ok('原型 toast 文案用 textContent: ' + /label\.textContent = String\(message\)/.test(protoHtml));
+  ok('原型 toast 文案用 textContent: ' + /label\.textContent = String\(message\)/.test(protoApp));
   ok('主题偏好有枚举校验: ' + /saved === 'dark' \|\| saved === 'light'/.test(protoHtml));
 
   console.log('\n[4.5] DOM 兜底提取');

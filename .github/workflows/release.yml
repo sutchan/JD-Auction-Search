@@ -40,6 +40,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Prototype checks
+        run: npm run proto:check
+
       - name: Smoke tests (jsdom)
         run: npm test
 

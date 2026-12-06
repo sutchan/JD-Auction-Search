@@ -7,6 +7,7 @@
 | [`spec.md`](./spec.md) | 项目规范（功能、架构、技术约定、版本历史） |
 | [`check_list.md`](./check_list.md) | 发布前验收清单（不维护任务状态） |
 | [`tasks.md`](./tasks.md) | 唯一任务来源（未完成 / 剩余任务与历史归档） |
+| [`prototype-review.md`](./prototype-review.md) | 原型评审（信息架构 / 核心流程 / 交互一致性 / 视觉可用性 / 代码组织）与改进优先级（不维护任务状态） |
 
 ## screenshots/
 

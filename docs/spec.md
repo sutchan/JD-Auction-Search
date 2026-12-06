@@ -154,7 +154,7 @@ JD-Auction-Search/
 **样式隔离策略**
 - 工具栏：Shadow DOM（`:host`），由 `ui/styles.js` 组合令牌+组件样式注入
 - 结果面板：浅 DOM（挂载 `#jds-results-host`，fixed 全屏 `pointer-events:none` 覆盖层），由 `results/styles.js` 注入；搜索态时 `.jds-results-panel.is-visible` 白底覆盖层遮挡原生列表，**原生列表不被 `display:none`**（避免京东虚拟列表卸载后无法恢复）
-- 设计令牌 `ui/tokens.js` 与 `prototype/index.html` 设计系统保持一致
+- 设计令牌 `ui/tokens.js` 与 `prototype/styles/tokens.css` 设计系统保持一致
 
 ---
 
@@ -202,13 +202,13 @@ JD-Auction-Search/
 
 ## 5.1 原型与代码一致性约定
 
-`prototype/index.html` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。为避免原型与扩展代码脱节，约定如下：
+`prototype/` 是高保真设计系统原型，作为 UI 实现的单一可信源参考。目录结构固定为 `index.html` + `styles/{tokens,layout,components}.css` + `js/{spec,data,search,app}.js`，以经典 `<script src>` 顺序加载，保证 `file://` 直开可用。为避免原型与扩展代码脱节，约定如下：
 
-- **版本号同步**：原型导航与页脚显示的版本号必须与 `manifest.json` 的 `version` 字段保持一致（当前 `1.6.22`）。每次发布 bump 版本时，原型版本号随文档一并更新。
-- **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `:root` 令牌与之对齐；改动令牌需两处同改，并补注释说明维护约定。
-- **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；原型改动后需回写本约定说明。
-- **交互行为对齐**：搜索防抖、历史下拉（工具栏 focusout 收起）、分页「加载更多」（首屏 60 + 追加）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
-- **数据真实性**：原型演示数据应体现真实数量级（>60 条以演示分页）；英雄区指标仅展示诚实可验证项（商品总数 / 双语 / 防抖延迟 / 轻量注入式），不虚构延迟或包体数值。
+- **版本号同步**：原型导航（`#proto-version`）与页脚显示的版本号必须与 `package.json` / `manifest.json` 的 `version` 一致；`scripts/bump-version.js` 会替换 `prototype/index.html` 内的版本字面量并做包含性校验，因此版本值至少保留一处字面量（footer 由 `app.js` 读取导航文本后拼接）。
+- **设计令牌单一来源**：设计变量（颜色 / 间距 `--space-*` / 字体栈 / 圆角 / 阴影）以 `ui/tokens.js` 为权威，原型 `styles/tokens.css` 与之对齐；改动令牌需两处同改，并补注释说明维护约定。原型色值卡随主题动态读取 CSS 变量，避免"深色色块配浅色色值"。
+- **卡片结构对齐**：原型商品卡的信息层级、价格区（现价 / 起拍 / 划线原价 / 出价人数 / 倒计时）与 `ui/products.js` + `ui/price-render.js` 保持一致；命中字段以 `product-tags` 单独标注，状态不再重复渲染两遍。
+- **交互行为对齐**：搜索防抖（`DEBOUNCE_MS`）、历史下拉（锚定 `.ext-search-wrap`，点击外部/Esc 收起）、分页聚合（首屏 `DEMO_PAGE=12`、结果区内滚动，真实实现 `PAGE_SIZE=60`）等交互以 `ui/toolbar/*` + `ui/results.js` 为权威，原型须如实反映，不得用静态截断提示替代。
+- **数据真实性**：原型演示数据为 62 条示例商品（演示分页按 12 条/批），英雄区指标仅展示诚实可验证项：62 示例商品 / 6 检索字段 / 12 组件（6/4/2）/ 5 加载状态；不得再出现未经验证的包体大小或延迟数值。
 
 ---
 
@@ -233,7 +233,7 @@ JD-Auction-Search/
 - 同一角色在页面上有多份（如每张卡的价格行）时，**不使用重复 id**，改用 `data-jds-role="..."` 属性；id 只用于唯一节点。
 - 内部模块取节点优先用 id 查询（`#jds-*`），类名只用于样式，避免样式重命名打断逻辑。
 
-**原型（`prototype/index.html`）以 `proto-` 为前缀**，与代码一一对应：`proto-toolbar`、`proto-search-input`、`proto-search-clear`、`proto-search-submit`、`proto-result-count`、`proto-history-panel`、`proto-history-list`、`proto-history-clear`、`proto-history-empty`、`proto-product-grid`、`proto-card-<id>`、`proto-toast-stack` 等；商品卡内重复节点同样用 `data-proto-role`。页内锚点（`#top` / `#demo` / `#tokens` / `#components` / `#patterns` / `#mobile`）保持语义名不变，避免破坏外链深链接。
+**原型（`prototype/index.html` + `js/app.js`）以 `proto-` 为前缀**，与代码一一对应：`proto-toolbar`、`proto-search-input`、`proto-search-clear`、`proto-search-submit`、`proto-history-panel`、`proto-history-list`、`proto-history-clear`、`proto-history-empty`、`proto-count-wrap` / `proto-count`、`proto-status` / `proto-status-text` / `proto-status-action`、`proto-product-grid`、`proto-mode-group`、`proto-phone-input` / `proto-phone-submit` / `proto-phone-count` / `proto-phone-list`、`proto-theme-toggle`、`proto-toast-stack` 等；商品卡不复用重复 id，单卡以 `data-proto-card-id` 标记，卡内重复节点用 `data-proto-role`。页内锚点（`#top` / `#demo` / `#tokens` / `#components` / `#patterns` / `#mobile`）保持语义名不变，避免破坏外链深链接。
 
 **落地页（根 `index.html`）以 `page-` 为前缀**：`page-nav`、`page-theme-toggle`；章节锚点（`#features` / `#screenshots` / `#architecture` / `#install` / `#docs` / `#faq`）同为对外深链接，保持不变。
 
