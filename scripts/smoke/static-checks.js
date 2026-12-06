@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/smoke/static-checks.js v1.6.27
+// JD-Auction-Search/scripts/smoke/static-checks.js v1.6.28
 // 静态门禁：版本一致性、manifest 脚本完整性、全量 node --check
 const fs = require('fs');
 const path = require('path');

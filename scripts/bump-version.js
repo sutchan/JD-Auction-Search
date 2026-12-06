@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/bump-version.js v1.6.27
+// JD-Auction-Search/scripts/bump-version.js v1.6.28
 // 版本 CLI：唯一可编辑源为根目录 VERSION（纯 x.y.z 文本）
 //   node scripts/bump-version.js            读取 VERSION 并同步全部派生物
 //   node scripts/bump-version.js --check    只读校验全部派生物与 VERSION 一致

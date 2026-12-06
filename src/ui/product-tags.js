@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/ui/product-tags.js v1.6.27
+// JD-Auction-Search/src/ui/product-tags.js v1.6.28
 // 商品标签（备件库自营 / 99成新 等）：多态字段归一 + 标题派生 + 标签行渲染
 // 卡片整体构建见 ./products.js
 

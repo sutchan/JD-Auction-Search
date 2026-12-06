@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/version.js v1.6.27
+// JD-Auction-Search/scripts/version.js v1.6.28
 // 版本单一来源内核：唯一可编辑源为根目录 VERSION（纯 x.y.z 文本）
 // 所有其余位置均为派生物，由 sync() 统一写入、check() 统一校验；本模块只声明清单与规则
 const fs = require('fs');

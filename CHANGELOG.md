@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.6.28 (fix: 审查整改——桥接信任边界、XHR 漏捕与销毁取消)
+
+### 安全
+- 桥接通道新增一次性令牌：content 写入 `data-jds-bridge-token`，桥接回传携带；content 端严格同源校验并拒绝无令牌消息，封堵同页脚本伪造 capture
+- 桥接载荷增加结构白名单（模板/商品数据必须为对象），畸形注入不再进入模板与首页缓存
+
+### 修复
+- XHR `responseType='json'` 时读取 `responseText` 抛错导致整页漏捕；新增 `_readXhrPayload` 统一归一，桥接侧同样回退序列化 `response`
+- 新增聚合代际 `cancelRun()`：`destroy` 后分页循环立即停止，不再继续发出最多 300 次请求
+- 商品图 URL 增加主机白名单（`*.jd.com` / `*.360buyimg.com`），阻断接口数据指向第三方追踪域
+
+### 工程
+- 清除 2 条 lint 告警，`npm run lint` 恢复 0 error 0 warning
+- 新增 4 条回归断言（桥接结构校验、XHR json/text 读取、取消代际），断言 208→212
+- 文档口径校正：断言数统一 212，README 请求预算表述改为「每轮 300 次 + 单片 20 / 全局 120 / 跨轮 200 页」
+- 删除仓库根残留 0 字节 `cond`；`package.json` 增加 `engines.node >= 18`
+
 ## v1.6.27 (refactor: 版本号单一来源)
 
 ### 版本管理机制

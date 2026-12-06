@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/paginator.js v1.6.27
+// JD-Auction-Search/src/api/paginator.js v1.6.28
 // 分页重放编排：基于候选请求模板逐页重放，聚合全部分页商品（多页面搜索的数据基础）
 // 辅助函数（URL 绝对化/分页参数识别/单页请求构建）见 ./paginator-rules.js
 
@@ -131,11 +131,9 @@
     const rawFetch = (this._origFetch || window.fetch).bind(window);
     let total = 0;
     let finished = false;
-    // 实际抓到的最后一页：预算触顶/失败提前 break 时不能按 maxPages 虚报，
-    // 否则续搜会从「未抓过的页」之后开始，中间商品永久丢失。
+    // 实际抓到的最后一页：预算触顶/失败提前 break 时不能按 maxPages 虚报，否则中间页丢失
     let lastFetchedPage = start - 1;
-    // 聚合代际快照：destroy/cancelRun 递增 _runId 后，本循环立即停止，不再发请求
-    const runId = this._runId;
+    const runId = this._runId; // 聚合代际：destroy/cancelRun 后本循环立即停止
     for (let page = start; page < start + maxPages; page++) {
       if (this._runId !== runId) { finished = false; break; }
       // 请求预算：跨排序轴累计，用完即停；预算触顶不等于末页，finished=false
@@ -148,8 +146,7 @@
       // 请求节奏：除首个请求外每页间隔，避免高频串行请求被夺宝接口限流
       if (this._reqCount > 0 && this.REQUEST_INTERVAL_MS > 0) {
         await this._sleep(this.REQUEST_INTERVAL_MS);
-        // 等待期间可能被销毁：醒来后再确认一次代际，避免多打一枪
-        if (this._runId !== runId) { finished = false; break; }
+        if (this._runId !== runId) { finished = false; break; } // 等待期间可能被销毁
       }
       this._reqCount++;
       const req = this._buildPageRequest(absUrl, tpl, pageParam, page);

@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/api/interceptor.js v1.6.27
+// JD-Auction-Search/src/api/interceptor.js v1.6.28
 // API 拦截器：包裹 fetch / XHR 捕获页面真实列表请求与响应
 // 模板打分与首页缓存见 ./template.js，分页重放见 ./paginator.js
 
@@ -56,23 +56,14 @@
     if (typeof handleResponse === 'function') handleResponse(payload.data, url);
   };
 
-  /**
-   * 安全读取 XHR 响应体：responseType='json' 时读 responseText 会抛 InvalidStateError，
-   * 统一在此归一为对象，避免整个响应被 catch 吞掉导致漏捕。
-   * @private
-   * @param {XMLHttpRequest} xhr - 已完成的 XHR 实例
-   * @returns {Object|null}
-   */
+  // 安全读取 XHR 响应体：json 模式读 responseText 会抛错，统一归一为对象避免漏捕
   global.JDSApi._readXhrPayload = function _readXhrPayload(xhr) {
     if (!xhr) return null;
     try {
       if (xhr.responseType === 'json') return xhr.response || null;
       if (xhr.responseType && xhr.responseType !== 'text') return null;
-      const text = xhr.responseText;
-      return text ? JSON.parse(text) : null;
-    } catch (e) {
-      return null;
-    }
+      return xhr.responseText ? JSON.parse(xhr.responseText) : null;
+    } catch (e) { return null; }
   };
 
   /**

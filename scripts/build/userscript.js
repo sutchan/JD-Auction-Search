@@ -1,4 +1,4 @@
-// JD-Auction-Search/scripts/build/userscript.js v1.6.27
+// JD-Auction-Search/scripts/build/userscript.js v1.6.28
 // 油猴单文件构建：manifest 脚本顺序校验 + 元数据头 + IIFE 拼接
 const fs = require('fs');
 const path = require('path');

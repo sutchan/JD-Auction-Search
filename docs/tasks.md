@@ -23,11 +23,27 @@ _（当前无进行中任务）_
 - [ ] T-FEAT-02 搜索结果按价格 / 热度排序选项
 - [ ] T-FEAT-03 关键词高亮与命中字段提示
 
+### 工程质量（来源：2026-12-06 代码审查）
+
+- [ ] T-QUAL-01 依赖升级：eslint 8（已 EOL）→ 9/10、archiver 6→8、jsdom 30→31；接入 Dependabot 与 `npm audit` 门禁
+- [ ] T-QUAL-02 接入覆盖率统计（c8）并设下限；补真实浏览器/扩展 E2E（桥接、XHR、销毁取消路径）
+- [ ] T-QUAL-03 发布包入库策略：停止逐版本入库 zip（现 7 个历史 zip 与 v1.6.27 白名单），仅保留 `.user.js`，zip 走 Release 附件
+- [ ] T-QUAL-04 拆分贴顶文件（host/extract/deep-search 等 199 行）与跨 world 重复的 `bodyToText`/`headersToObject`
+- [ ] T-QUAL-05 收紧 `.gitignore` 的 `*.txt` / `*report.md` 规则，避免误伤文档与数据文件
+
 ---
 
 ## 已完成任务（归档）
 
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
+
+### v1.6.28（审查整改）
+- [x] 桥接一次性令牌 + 严格同源 + 载荷结构白名单，封堵同页脚本伪造 capture
+- [x] XHR `responseType='json'` 安全读取，修复整页漏捕；桥接侧同步兜底
+- [x] 聚合代际 `cancelRun()`，destroy 后在途分页立即停止
+- [x] 商品图 URL 主机白名单（jd.com / 360buyimg.com）
+- [x] lint 清零（2 条未用变量）；新增 4 条回归断言（208→212）；文档口径与预算表述校正
+- [x] 删除根残留 `cond`，补 `engines.node`；剩余依赖/覆盖率/发布包事项登记为 T-QUAL-01~05
 
 ### v1.6.27（版本管理机制）
 - [x] 新增根 `VERSION` 作为唯一可编辑版本源，全部版本展示位降为派生物，禁止多处手动维护

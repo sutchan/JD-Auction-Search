@@ -5,7 +5,7 @@
 # 京东夺宝岛搜索增强（JD Auction Search）
 
 <p align="center">
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.27-blue.svg" alt="version"></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.28-blue.svg" alt="version"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="license"></a>
   <a href="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml"><img src="https://github.com/sutchan/JD-Auction-Search/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/userscript-Tampermonkey%20%7C%20Violentmonkey-orange.svg" alt="userscript">
@@ -103,7 +103,7 @@
 - **🔍 深度后台搜索**：边显示当前结果、边后台持续搜更多页——每翻完一页即时增量刷新面板，命中数实时增长；单片 20 页，一轮未达末页后按间隔在后台续翻后续页面，直到末页（跨轮硬刹车 200 页）。
 - **🧭 排序维度深搜**：自动识别列表排序参数，翻完**默认排序**后逐一重放其它排序值（最多 3 个），聚合不同排序下才暴露的不同商品。
 - **🛡 接口兜底**：夺宝接口不可用时自动降级为页面 DOM 数据提取，搜索体验不中断。
-- **🚦 请求预算**：串行请求固定间隔 220ms，单次搜索上限 300 次请求，触顶即停并如实提示，不会把页面拖垮或被风控。
+- **🚦 请求预算**：串行请求固定间隔 220ms，每轮聚合最多 300 次请求（后台续搜每轮重置预算），并受单片 20 页 / 全局 120 页 / 跨轮 200 页硬刹车约束，触顶即停并如实提示。
 - **🕘 搜索历史**：本地持久化最近 10 条关键词，刷新不丢失；支持单条删除与一键清空。
 - **➕ 加载进度提示**：结果面板顶部吸顶状态条，仅在真实加载中显示「正在继续加载 · 已聚合 N 条」；停止或完成后自动隐藏。
 - **🌐 多语言**：简体中文 / 英文界面，跟随浏览器语言自动切换。
@@ -144,7 +144,7 @@
 
 ### 方式二：浏览器扩展
 
-- **Chrome / Edge（111+）**：打开 `chrome://extensions/` → 开启「开发者模式」→「加载已解压的扩展程序」→ 选择本项目文件夹（或解压 `releases/jd-auction-search-v1.6.27.zip`）。
+- **Chrome / Edge（111+）**：打开 `chrome://extensions/` → 开启「开发者模式」→「加载已解压的扩展程序」→ 选择本项目文件夹（或解压 `releases/jd-auction-search-v1.6.28.zip`）。
 - **Firefox**：建议直接用上面的油猴脚本；扩展形态依赖 `world: "MAIN"` 声明，仅在支持该字段的浏览器上完整生效。
 
 > 扩展不再申请 `permissions` / `host_permissions`：接口捕获由页面主世界的桥接脚本旁路观测后回传，不注入远程代码、不读写站点 Cookie。
@@ -169,7 +169,7 @@ graph LR
 - **两种运行形态，一套拦截逻辑**：
   - 油猴脚本：`@grant none` 运行在页面主世界，直接包裹页面自身的 `fetch` / `XMLHttpRequest`，捕获真实列表请求作模板；
   - MV3 扩展：content script 处于隔离世界，改不到页面的 `fetch`，因此由 `src/platform/bridge.js` 在主世界旁路观测（只读响应、不改写），再用 `postMessage` 把「请求 URL + 模板 + 响应体」回传，content 侧二次校验 URL 与响应结构后才采用。
-- **限流与预算**：所有重放请求串行、固定 220ms 间隔；单片 20 页、全局 120 页、单次搜索最多 300 次请求，达到任一上限即停止并提示，避免打爆接口或被风控。
+- **限流与预算**：所有重放请求串行、固定 220ms 间隔；单片 20 页、全局 120 页、每轮最多 300 次请求（后台续搜每轮重置），跨轮硬刹车 200 页，达到任一上限即停止并提示，避免打爆接口或被风控。
 - **优雅降级**：接口失效时自动回退到页面 DOM 提取，搜索体验不中断。
 - **样式隔离**：搜索栏使用 closed Shadow DOM，结果面板用浅 DOM + 设计令牌，避免被京东页面 CSS 干扰。
 
@@ -181,7 +181,7 @@ graph LR
 |------|------|
 | 页面加载后没出现搜索栏 | 确认脚本已启用（管理器图标有数字角标）、地址是 `1paipai.jd.com`；刷新页面再等 1~2 秒 |
 | 搜索无结果 / 接口失败 | 会自动降级为页面数据提取模式，只覆盖当前页已加载的商品 |
-| 只聚合到一部分商品 | 触到了请求预算或页数上限（300 次 / 120 页），属预期保护；换个更精确的关键词可提高命中率 |
+| 只聚合到一部分商品 | 触到了预算或页数上限（每轮 300 次 / 120 页 / 跨轮 200 页），属预期保护；换个更精确的关键词可提高命中率 |
 | 想更新到新版本 | 油猴：管理器里「检查更新」或重新打开 `releases/*.user.js` 覆盖；扩展：重新加载目录 |
 | 和同类插件冲突 | 两个都会包裹 `fetch`，建议只留一个；本项目的脚本可先禁用再排查 |
 
@@ -192,7 +192,7 @@ graph LR
 欢迎提交 Issue 与 PR。开发约定：
 
 - 代码风格遵循 ESLint（`.eslintrc.json`），提交前运行 `npm run lint`（0 error 0 warning）。
-- 测试：`npm test`（`node scripts/smoke.js`，jsdom 全链路冒烟，211 项断言，覆盖平台层/拦截/桥接/请求预算/i18n/价格/安全/DOM/深搜/倒计时/持久化）。
+- 测试：`npm test`（`node scripts/smoke.js`，jsdom 全链路冒烟，212 项断言，覆盖平台层/拦截/桥接/请求预算/i18n/价格/安全/DOM/深搜/倒计时/持久化）。
 - 交付物校验：`npm run build:all && npm run check:userscript`（把构建出的 `.user.js` 当真脚本在 jsdom 里执行，断言元数据、命名空间、拦截挂钩与 UI 挂载）。
 - 一键全链路：`npm run verify`（lint → test → build → check）。CI 走同一套命令。
 - 目录结构：`src/platform/` 是唯一的环境差异层（`adapter.js` 适配存储/样式注入/桥接监听，`bridge.js` 仅扩展使用），其余模块只依赖 `window.__JDS__`；新增模块必须登记到 `manifest.json` 的 `content_scripts`，`build.js` 会校验遗漏。

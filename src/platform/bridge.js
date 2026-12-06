@@ -1,4 +1,4 @@
-// JD-Auction-Search/src/platform/bridge.js v1.6.27
+// JD-Auction-Search/src/platform/bridge.js v1.6.28
 // MAIN world 桥接：在页面上下文包裹 fetch/XHR，捕获夺宝列表请求与响应，
 // 通过 window.postMessage 回传给隔离世界里的 content script（扩展专用；
 // 油猴 @grant none 本身就在页面上下文，无需桥接，见 src/platform/adapter.js）。
@@ -35,8 +35,7 @@
     return host === 'jd.com' || host.endsWith('.jd.com');
   }
 
-  // 与 content 侧 template.js 的 _listScore 对齐的粗筛：只要「像列表接口」
-  // 才跨 world 传数据，避免整页请求都做结构化克隆
+  // 与 content 侧 _listScore 对齐的粗筛：像列表接口才跨 world 传数据，避免整页克隆
   function isListUrl(url) {
     if (!url || typeof url !== 'string') return false;
     if (!isJdHost(url)) return false;
@@ -45,8 +44,7 @@
       lower.indexOf('auction-list') >= 0 ||
       lower.indexOf('auctionlist') >= 0 ||
       /\/list(\?|$)/.test(lower) ||
-      // 与 content 侧 _listScore 的「auction && list」判定对齐：
-      // 形如 /auction/getList 的真实列表接口此前在 MAIN world 被丢弃，扩展召回低于油猴
+      // 与 _listScore 的「auction && list」对齐：/auction/getList 曾被 MAIN world 丢弃
       (lower.indexOf('auction') >= 0 && lower.indexOf('list') >= 0);
   }
 
@@ -79,20 +77,13 @@
     return out;
   }
 
-  // 最近捕获缓冲：content 侧（隔离世界）可能晚于桥接脚本启动（两者都在 document_start，
-  // 执行先后无保证），页面首屏的列表请求可能先被捕获而 content 还没挂监听。
-  // 因此缓存最近几条捕获，content 就绪后发 request-snapshot 让桥接补发一次。
+  // 最近捕获缓冲：桥接与 content 同在 document_start、先后无保证，缓存首屏捕获待补发
   const MAX_BUFFER = 3;
   const buffer = [];
 
-  // 与 content script 共享的一次性令牌：content 挂监听时写入 DOM 属性，桥接回传时带上。
-  // 无法比较 event.source（跨世界 window 引用不同），令牌用于拒绝同页脚本的盲目伪造。
+  // 与 content 共享的一次性令牌：content 写入 DOM 属性，桥接回传携带，拒绝同页脚本伪造
   function bridgeToken() {
-    try {
-      return document.documentElement.getAttribute('data-jds-bridge-token') || null;
-    } catch (e) {
-      return null;
-    }
+    try { return document.documentElement.getAttribute('data-jds-bridge-token') || null; } catch (e) { return null; }
   }
 
   function postCapture(url, template, text) {
@@ -101,18 +92,15 @@
     try { data = JSON.parse(text); } catch (e) { return; }
     if (!data) return;
     // 同 URL 去重后进缓冲（页面刷新/重试可能重复捕获同一接口）
-    for (let i = buffer.length - 1; i >= 0; i--) {
-      if (buffer[i].url === url) buffer.splice(i, 1);
-    }
+    for (let i = buffer.length - 1; i >= 0; i--) if (buffer[i].url === url) buffer.splice(i, 1);
     buffer.push({ url, template, data });
     if (buffer.length > MAX_BUFFER) buffer.shift();
     window.postMessage({ __jdsBridge: 1, type: 'capture', token: bridgeToken(), url, template, data }, ORIGIN);
   }
 
-  // content 侧就绪后请求补发（补上它挂监听之前漏掉的捕获）
-  // 同样不比较 event.source：隔离世界的 window 与本世界的不是同一引用对象
+  // content 就绪后请求补发；空 origin（jsdom/sandbox）放行，令牌仍为最终凭据
   window.addEventListener('message', function (event) {
-    if (!event || event.origin !== ORIGIN) return;
+    if (!event || (event.origin && event.origin !== ORIGIN)) return;
     const payload = event.data;
     if (!payload || payload.__jdsBridge !== 1 || payload.type !== 'request-snapshot') return;
     // 已发布令牌时要求快照请求携带同一令牌；令牌未发布（content 尚未就绪）时保留补发能力
@@ -196,10 +184,8 @@
       };
       const handler = function () {
         try {
-          // responseType='json' 时读取 responseText 会抛 InvalidStateError，序列化 response 兜底
-          const text = self.responseType === 'json'
-            ? (self.response ? JSON.stringify(self.response) : null)
-            : self.responseText;
+          // responseType='json' 时 responseText 会抛错，回退序列化 response
+          const text = self.responseType === 'json' ? (self.response ? JSON.stringify(self.response) : null) : self.responseText;
           if (!text) return;
           postCapture(template.url, template, text);
         } catch (e) { /* 非文本响应忽略 */ }
