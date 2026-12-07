@@ -28,10 +28,11 @@
 | README_EN | 与中文版结构对齐（Overview / Usage / Examples / Limits / FAQ / Links） |
 | 落地页 | title 60 字；description 127 字；canonical、OG、Twitter、SoftwareApplication + FAQPage JSON-LD 齐全 |
 | AI 可读资源 | `llms.txt`、`robots.txt`（含 GPTBot / OAI-SearchBot / PerplexityBot 等）、`sitemap.xml`、`CITATION.cff` |
-| Wiki | 8 篇源文件（Home / Installation / FAQ / How-It-Works / Limits / Contributing / Sidebar / Footer） |
+| Wiki | 8 篇已上线（Home / Installation / FAQ / How-It-Works / Limits / Contributing / Sidebar / Footer），与 `docs/seo/wiki/` 逐字一致 |
 | 社交预览图 | `docs/social-preview-1280x640.jpg` 1280×640，90 KB（<1 MB） |
 | Release 说明 | `docs/releases/v1.6.28.md` 结构化，Release 工作流校验必需段落 |
 | 静态审计得分 | 100 / 100（`docs/seo/after.json`） |
+| 发布状态（2026-12-07） | 代码已推送 `main`；Pages 已构建；Wiki 已发布；社交预览仍待 UI 上传 |
 
 ## 三、关键词覆盖矩阵
 
@@ -52,9 +53,9 @@
 2. **文件级 diff**：`git diff README.md README_EN.md index.html .github/` 可直接查看新增结构；`git status` 列出新增的 `llms.txt` / `robots.txt` / `sitemap.xml` / `CITATION.cff` / `docs/seo/`。
 3. **线上元信息**：抓取 `https://github.com/sutchan/JD-Auction-Search` 的 `<meta name="description">` 与 `og:title`，应包含新描述；`https://api.github.com/repos/sutchan/JD-Auction-Search` 的 `description` / `topics` / `homepage` 应与 `docs/seo/repo-meta.json` 一致。
 4. **落地页**：Pages 构建后访问 `/`、`/llms.txt`、`/robots.txt`、`/sitemap.xml`，检查 HTTP 200 与 JSON-LD 可解析。
-5. **Wiki**：`https://github.com/sutchan/JD-Auction-Search/wiki` 创建首页后，核对 6 个导航页与 `_Sidebar`。
+5. **Wiki**：访问 `https://github.com/sutchan/JD-Auction-Search/wiki`，核对 6 个导航页与 `_Sidebar`；`git clone https://github.com/sutchan/JD-Auction-Search.wiki.git` 后可与 `docs/seo/wiki/` 做逐字 diff。
 
-## 五、上线后观测口径（需 push 后一段时间，非即时）
+## 五、上线后观测口径（推送后需等待重新索引，非即时）
 
 | 指标 | 位置 | 记录方式 |
 |---|---|---|
@@ -75,6 +76,6 @@
 ## 六、限制与待办
 
 - **社交预览图**：GitHub 未提供公开 API，需在 Settings → General → Social preview 手动上传 `docs/social-preview-1280x640.jpg`。
-- **Wiki 首次页面**：GitHub 要求先在网页点一次 “Create the first page” 才会生成 wiki git 仓库；源文件已放在 `docs/seo/wiki/`，创建首页后可直接 push 同步。
+- **Wiki 同步**：已于 2026-12-07 发布 8 篇并与源文件逐字一致；后续修改需 clone `.wiki.git` 后推送，或重新执行发布脚本。
 - **仓库改名**：保留 `JD-Auction-Search`。名称已覆盖品牌词（JD）、类目词（Auction）与意图词（Search），改名会断开 Release、文档与外链，收益低于成本。
 - **观测数据**：所有排名 / 流量 / AI 引用结果需在推送并重新索引后记录，本文档不预填任何未测得数值。
