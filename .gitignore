@@ -5,6 +5,7 @@
 .codebuddy/
 /.codebuddy
 *report.md
+!.github/ISSUE_TEMPLATE/bug_report.md
 .dedup-trash/
 .playwright-cli/
 *.log
