@@ -15,8 +15,8 @@
 
 请通过以下方式私下联系维护者：
 
-- 在 GitHub 仓库创建**私密封存的 Issue**（若启用），或
-- 通过仓库主页维护者（@Sut）提供的联系方式报告。
+- 打开 [私密安全 Advisory](https://github.com/sutchan/JD-Auction-Search/security/advisories/new) 提交报告，或
+- 通过仓库主页维护者（[@sutchan](https://github.com/sutchan)）公开资料中的联系方式报告。
 
 请在报告中尽量包含：
 

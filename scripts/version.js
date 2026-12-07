@@ -61,8 +61,12 @@ const TEXT_SLOTS = [
   ['prototype/index.html', /id="proto-footer-version">Design System v(\d+\.\d+\.\d+)</g],
   ['README.md', /version-(\d+\.\d+\.\d+)-blue\.svg/g],
   ['README.md', /jd-auction-search-v(\d+\.\d+\.\d+)\.zip/g],
+  ['README.md', /\| 当前版本 \| v(\d+\.\d+\.\d+) \|/g],
   ['README_EN.md', /version-(\d+\.\d+\.\d+)-blue\.svg/g],
   ['README_EN.md', /jd-auction-search-v(\d+\.\d+\.\d+)\.zip/g],
+  ['README_EN.md', /\| Current version \| v(\d+\.\d+\.\d+) \|/g],
+  ['llms.txt', /当前版本：(\d+\.\d+\.\d+)/g],
+  ['CITATION.cff', /\nversion: (\d+\.\d+\.\d+)/g],
   ['docs/spec.md', /\*\*版本\*\*: (\d+\.\d+\.\d+)/g],
   ['docs/check_list.md', /jd-auction-search-v(\d+\.\d+\.\d+)\.zip/g],
   ['docs/check_list.md', /一致（(\d+\.\d+\.\d+)）/g],
@@ -95,9 +99,16 @@ function check() {
     }
   }
   for (const rel of codeFiles()) {
-    const first = readText(rel).split('\n')[0];
-    const m = HEADER_RE.exec(first);
-    if (!m || m[2] !== version) mismatches.push(`${rel}: 文件头版本 ≠ ${version}`);
+    const lines = readText(rel).split('\n');
+    let found = false;
+    for (const line of lines.slice(0, 5)) {
+      const m = HEADER_RE.exec(line);
+      if (!m) continue;
+      found = true;
+      if (m[2] !== version) mismatches.push(`${rel}: 文件头版本 ≠ ${version}`);
+      break;
+    }
+    if (!found) mismatches.push(`${rel}: 文件头版本 ≠ ${version}`);
   }
   return { version, mismatches };
 }
@@ -121,7 +132,11 @@ function sync() {
   }
   for (const rel of codeFiles()) {
     const lines = readText(rel).split('\n');
-    lines[0] = lines[0].replace(HEADER_RE, (full, prefix) => prefix + version);
+    for (let i = 0; i < Math.min(5, lines.length); i++) {
+      if (!HEADER_RE.test(lines[i])) continue;
+      lines[i] = lines[i].replace(HEADER_RE, (full, prefix) => prefix + version);
+      break;
+    }
     fs.writeFileSync(path.join(ROOT, rel), lines.join('\n'), 'utf8');
   }
   return version;

@@ -1,8 +1,9 @@
 {
   "name": "jd-auction-search",
   "version": "1.6.28",
-  "description": "京东夺宝岛搜索增强 - 浏览器扩展 + 油猴脚本双产物（接口拦截 + 跨页聚合 + DOM 兜底）",
+  "description": "京东夺宝岛 / 拍拍（1paipai.jd.com）列表页关键词搜索增强：跨页聚合、后台续搜、拍卖倒计时；油猴脚本 + Chrome MV3 扩展双产物",
   "main": "src/content.js",
+  "homepage": "https://sutchan.github.io/JD-Auction-Search/",
   "scripts": {
     "build": "node build.js",
     "build:extension": "node build.js --target=extension",
@@ -11,7 +12,9 @@
     "test": "node scripts/smoke.js",
     "check:userscript": "node scripts/check-userscript.js",
     "proto:check": "node scripts/check-prototype.js",
-    "verify": "npm run version:check && npm run lint && npm run proto:check && npm test && npm run build:all && npm run check:userscript",
+    "seo:check": "node scripts/seo-audit.js",
+    "release:check": "node scripts/release-notes.js",
+    "verify": "npm run version:check && npm run lint && npm run proto:check && npm run seo:check && npm run release:check && npm test && npm run build:all && npm run check:userscript",
     "version:check": "node scripts/bump-version.js --check",
     "version:sync": "node scripts/bump-version.js",
     "clean": "node -e \"const fs=require('fs');for(const p of ['releases','dist','smoke.out.txt'])fs.rmSync(p,{recursive:true,force:true})\""
@@ -19,17 +22,25 @@
   "keywords": [
     "jd",
     "jd-auction",
+    "jd-auction-search",
     "京东夺宝岛",
     "拍拍",
+    "1paipai",
+    "paipai",
     "search",
+    "product-search",
+    "cross-page-aggregation",
     "userscript",
     "tampermonkey",
+    "violentmonkey",
     "browser-extension",
     "chrome-extension",
+    "edge-extension",
+    "manifest-v3",
     "跨页聚合",
     "商品筛选"
   ],
-  "author": "Developer",
+  "author": "Sut",
   "license": "MIT",
   "engines": {
     "node": ">=18"

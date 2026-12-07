@@ -3,9 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>京东夺宝岛搜索增强 · JD-Auction-Search</title>
-  <meta name="description" content="京东夺宝岛搜索增强（JD-Auction-Search）是一个浏览器扩展，为京东夺宝岛列表页注入实时搜索、跨页聚合、分类筛选与拍卖倒计时，性能优先、隐私友好、零依赖。">
+  <title>京东夺宝岛搜索增强（JD-Auction-Search）｜1paipai 商品搜索 · 油猴脚本 · Chrome 扩展</title>
+  <meta name="description" content="京东夺宝岛搜索增强（JD-Auction-Search）为 1paipai.jd.com 拍拍拍卖列表页提供关键词实时搜索、跨页聚合、后台续搜与拍卖倒计时；支持 Tampermonkey 油猴脚本和 Chrome/Edge MV3 扩展，零后端、免登录。">
+  <meta name="keywords" content="京东夺宝岛搜索, 拍拍搜索, 1paipai 商品搜索, 京东拍卖搜索, 夺宝岛筛选, 跨页聚合, Tampermonkey 油猴脚本, Chrome 扩展, Edge 扩展, 浏览器扩展">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://sutchan.github.io/JD-Auction-Search/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="JD-Auction-Search">
+  <meta property="og:title" content="京东夺宝岛搜索增强（JD-Auction-Search）｜1paipai 商品搜索 · 油猴脚本 · Chrome 扩展">
+  <meta property="og:description" content="为京东夺宝岛 / 拍拍列表页补齐关键词搜索、跨页聚合、后台续搜与拍卖倒计时；油猴脚本与 MV3 扩展双产物，零后端、免登录。">
+  <meta property="og:url" content="https://sutchan.github.io/JD-Auction-Search/">
+  <meta property="og:image" content="https://sutchan.github.io/JD-Auction-Search/docs/social-preview-1280x640.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="京东夺宝岛搜索增强：关键词实时搜索、跨页聚合、接口自动兜底">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="京东夺宝岛搜索增强（JD-Auction-Search）">
+  <meta name="twitter:description" content="1paipai 京东夺宝岛 / 拍拍列表页关键词搜索、跨页聚合、后台续搜；油猴脚本与 Chrome 扩展双产物。">
+  <meta name="twitter:image" content="https://sutchan.github.io/JD-Auction-Search/docs/social-preview-1280x640.jpg">
   <link rel="icon" type="image/png" href="icons/icon128.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "JD-Auction-Search",
+    "alternateName": ["京东夺宝岛搜索增强", "JD Auction Search Enhancer"],
+    "applicationCategory": "BrowserApplication",
+    "operatingSystem": "Chrome, Edge, Firefox",
+    "description": "为京东夺宝岛 / 拍拍（1paipai.jd.com）列表页提供关键词搜索、跨页聚合、后台续搜与拍卖倒计时的开源浏览器端工具，支持 Tampermonkey 油猴脚本与 Chrome/Edge MV3 扩展。",
+    "url": "https://sutchan.github.io/JD-Auction-Search/",
+    "codeRepository": "https://github.com/sutchan/JD-Auction-Search",
+    "downloadUrl": "https://github.com/sutchan/JD-Auction-Search/releases",
+    "license": "https://github.com/sutchan/JD-Auction-Search/blob/main/LICENSE",
+    "author": {"@type": "Person", "name": "Sut"},
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY"},
+    "keywords": "京东夺宝岛搜索, 拍拍搜索, 1paipai, 京东拍卖搜索, 油猴脚本, Tampermonkey, Chrome 扩展, 跨页聚合"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "支持哪些浏览器？", "acceptedAnswer": {"@type": "Answer", "text": "油猴脚本支持安装对应脚本管理器的 Chrome、Edge、Firefox 与 Safari；MV3 扩展支持 Chrome / Edge 111+，Firefox 扩展形态暂未官方验证。"}},
+      {"@type": "Question", "name": "会收集我的数据吗？", "acceptedAnswer": {"@type": "Answer", "text": "不会。项目不使用后端，不登录，不读写站点 Cookie，也不上传个人信息；搜索历史仅保存在浏览器本地。"}},
+      {"@type": "Question", "name": "官方接口失效会怎样？", "acceptedAnswer": {"@type": "Answer", "text": "接口不可用或变更时自动降级为解析页面 DOM 提取商品信息，并通过轻提示告知，核心搜索体验不中断。"}},
+      {"@type": "Question", "name": "可以自动出价或代拍吗？", "acceptedAnswer": {"@type": "Answer", "text": "不可以。本项目只做列表搜索与浏览增强，不提供自动出价、代拍、账号登录或交易能力。"}}
+    ]
+  }
+  </script>
   <script>document.documentElement.classList.add('js');</script>
   <script>
     (function () {
@@ -236,15 +283,15 @@
   <header class="hero" id="top">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="container">
-      <span class="hero-tag reveal"><span class="dot"></span>Chrome 扩展 · Manifest V3 · 零依赖</span>
+      <span class="hero-tag reveal"><span class="dot"></span>油猴脚本 + Chrome/Edge 扩展 · 零后端 · 免登录</span>
       <h1 class="reveal reveal-d1">京东夺宝岛<br><em>搜索增强</em></h1>
-      <p class="lead reveal reveal-d2">为京东夺宝岛列表页注入实时搜索、跨页聚合、分类筛选与拍卖倒计时。性能优先、隐私友好，纯原生 JS 实现，全程 Shadow DOM 隔离。</p>
+      <p class="lead reveal reveal-d2">为京东夺宝岛（1paipai.jd.com / 拍拍）列表页注入关键词搜索、跨页聚合、后台续搜与拍卖倒计时。纯前端、免登录、不上传数据，一份源码同时产出油猴脚本与 MV3 扩展。</p>
       <div class="hero-actions reveal reveal-d3">
         <a href="#install" class="btn btn-primary">
           开始使用
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-        <a href="https://github.com/Sut/JD-Auction-Search" class="btn btn-outline">查看源码</a>
+        <a href="https://github.com/sutchan/JD-Auction-Search" class="btn btn-outline">查看源码</a>
       </div>
       <div class="hero-banner reveal">
         <img src="docs/banner.png" alt="京东夺宝岛搜索增强横幅" loading="lazy">
@@ -258,7 +305,7 @@
       <div class="stats reveal">
         <div class="stat"><div class="stat-value">7+</div><div class="stat-label">夺宝岛分类筛选</div></div>
         <div class="stat"><div class="stat-value">≤120ms</div><div class="stat-label">搜索防抖延迟</div></div>
-        <div class="stat"><div class="stat-value">26KB</div><div class="stat-label">注入脚本体积</div></div>
+        <div class="stat"><div class="stat-value">120</div><div class="stat-label">全局聚合页上限</div></div>
         <div class="stat"><div class="stat-value">0</div><div class="stat-label">运行时依赖</div></div>
       </div>
     </div>
@@ -348,9 +395,10 @@
   <section class="section" id="install" style="background: var(--muted);">
     <div class="container">
       <span class="eyebrow reveal">本地安装</span>
-      <h2 class="h2 reveal reveal-d1" style="margin-top:14px;">三步加载到浏览器</h2>
+      <h2 class="h2 reveal reveal-d1" style="margin-top:14px;">两种安装方式，任选其一</h2>
+      <p class="lead reveal reveal-d2" style="max-width:760px;margin:16px auto 0;">推荐油猴脚本：安装 Tampermonkey / Violentmonkey 后，打开 <a href="releases/jd-auction-search.user.js">releases/jd-auction-search.user.js</a> 即可。也可以按下面步骤加载 MV3 扩展。</p>
       <div class="steps">
-        <div class="step reveal"><h4>构建产物</h4><p>运行 <code>npm run build</code>，产物输出至 <code>releases/jd-auction-search-vX.Y.Z.zip</code>，解压得到扩展目录。</p></div>
+        <div class="step reveal"><h4>下载扩展 zip</h4><p>从 Releases 下载 <code>jd-auction-search-vX.Y.Z.zip</code>，或直接运行 <code>npm run build</code> 构建后解压。</p></div>
         <div class="step reveal reveal-d1"><h4>开启开发者模式</h4><p>浏览器地址栏访问 <code>chrome://extensions</code>，右上角开启「开发者模式」。</p></div>
         <div class="step reveal reveal-d2"><h4>加载解压的扩展</h4><p>点击「加载已解压的扩展程序」，选择解压后的目录即可启用。</p></div>
         <div class="step reveal reveal-d3"><h4>开始使用</h4><p>打开京东夺宝岛列表页，顶部即出现搜索工具栏，开始检索。</p></div>
@@ -400,19 +448,23 @@
       <div class="faq">
         <details class="reveal" open>
           <summary>支持哪些浏览器？</summary>
-          <p>基于 Manifest V3，支持 Chrome 及兼容 Chromium 内核的浏览器（Edge、Brave 等）。Firefox 需做少量适配，暂未官方验证。</p>
+          <p>油猴脚本支持安装了 Tampermonkey / Violentmonkey 的 Chrome、Edge、Firefox 与 Safari；MV3 扩展支持 Chrome / Edge 111+，Firefox 扩展形态暂未官方验证。</p>
         </details>
         <details class="reveal">
           <summary>会收集我的数据吗？</summary>
-          <p>不会。扩展仅在本地处理夺宝岛页面内容，搜索历史保存在浏览器本地，不上传任何个人信息。隐私数据默认关闭。</p>
+          <p>不会。项目不使用后端、不登录、不读写站点 Cookie，也不上传个人信息；搜索历史仅保存在浏览器本地。</p>
         </details>
         <details class="reveal">
           <summary>官方接口失效会怎样？</summary>
-          <p>扩展已内置兜底逻辑：当官方接口不可用或变更时，自动降级为解析页面 DOM 提取商品信息，并通过轻提示告知，核心搜索体验不中断。</p>
+          <p>接口不可用或变更时自动降级为解析页面 DOM 提取商品信息，并通过轻提示告知，核心搜索体验不中断。</p>
+        </details>
+        <details class="reveal">
+          <summary>可以自动出价或代拍吗？</summary>
+          <p>不可以。本项目只做列表搜索与浏览增强，不提供自动出价、代拍、账号登录或交易能力。</p>
         </details>
         <details class="reveal">
           <summary>为什么是零依赖？</summary>
-          <p>为控制注入脚本体积（约 26KB）与启动性能，所有逻辑以原生 JS + CSS 实现，并通过 Shadow DOM 隔离样式，避免引入第三方库带来的开销与冲突。</p>
+          <p>所有逻辑以原生 JS + CSS 实现，通过 Shadow DOM 隔离样式，不引入第三方运行时库；构建脚本仅用于把同一份源码打包成油猴脚本与 MV3 扩展。</p>
         </details>
       </div>
     </div>

@@ -1,0 +1,48 @@
+# JD-Auction-Search（京东夺宝岛搜索增强）
+
+> 为京东夺宝岛 / 拍拍（1paipai.jd.com）列表页补齐关键词搜索、跨页聚合、后台续搜与拍卖倒计时的开源浏览器端工具；同一份源码产出 Tampermonkey 油猴脚本与 Chrome/Edge Manifest V3 扩展，零后端、免登录、不上传数据。
+
+## 项目
+
+- 仓库：https://github.com/sutchan/JD-Auction-Search
+- 主页：https://sutchan.github.io/JD-Auction-Search/
+- 许可证：MIT
+- 当前版本：1.6.28
+- 目标站点：https://1paipai.jd.com/
+- 形态：油猴单文件脚本（Tampermonkey / Violentmonkey）+ MV3 浏览器扩展（Chrome / Edge 111+）
+- 技术栈：原生 JavaScript、Manifest V3、Shadow DOM、零第三方运行时依赖
+
+## 能力
+
+- 七字段实时搜索：名称、编号、分类、店铺、副标题、品牌、标签。
+- 跨页聚合：重放列表接口，汇总全部分页商品。
+- 后台续搜：先出结果，再按 1.5 秒间隔继续翻页，命中数实时增长。
+- 排序维度深搜：默认排序之外最多重放 3 个排序轴。
+- 接口兜底：接口不可用时降级为页面 DOM 提取。
+- 请求保护：220 ms 串行间隔；单片 20 页、全局 120 页、跨轮 200 页、每轮 300 次请求。
+- 本地搜索历史：最近 10 条，可删除与清空。
+- 中英双语与拍卖倒计时。
+
+## 安装
+
+1. 油猴：安装 Tampermonkey 或 Violentmonkey，打开 https://github.com/sutchan/JD-Auction-Search/blob/main/releases/jd-auction-search.user.js 安装。
+2. 扩展：下载 Releases 中的 zip，解压后在 chrome://extensions/ 开启开发者模式并「加载已解压的扩展程序」。
+3. 打开 https://1paipai.jd.com/ 任意列表页，顶部出现搜索栏即安装成功。
+
+## 常见问题
+
+- 京东夺宝岛原生支持搜索吗？不支持，本项目通过注入搜索栏与接口重放补齐。
+- 为什么只显示 60 条？60 条是首屏分页，点击「加载更多」继续展示。
+- 会收集数据吗？不会，零后端、不登录、不读写 Cookie。
+- 可以自动出价吗？不可以，仅做只读搜索与浏览增强。
+- 支持哪些浏览器？油猴支持 Chrome/Edge/Firefox/Safari；MV3 扩展支持 Chrome/Edge 111+。
+
+## 链接
+
+- README：https://github.com/sutchan/JD-Auction-Search/blob/main/README.md
+- 英文说明：https://github.com/sutchan/JD-Auction-Search/blob/main/README_EN.md
+- 更新日志：https://github.com/sutchan/JD-Auction-Search/blob/main/CHANGELOG.md
+- Releases：https://github.com/sutchan/JD-Auction-Search/releases
+- Wiki：https://github.com/sutchan/JD-Auction-Search/wiki
+- 项目规范：https://github.com/sutchan/JD-Auction-Search/blob/main/docs/spec.md
+- 问题反馈：https://github.com/sutchan/JD-Auction-Search/issues

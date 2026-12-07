@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./docs/banner.png" alt="JD Auction Search Enhancer" width="100%">
+  <img src="./docs/banner.png" alt="JD-Auction-Search: keyword search for JD Paipai auction listings, shipped as a userscript and a Chrome extension" width="100%">
 </p>
 
-# JD Auction Search Enhancer
+# JD Auction Search Enhancer (JD-Auction-Search)
 
 <p align="center">
   <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.28-blue.svg" alt="version"></a>
@@ -13,38 +13,47 @@
 </p>
 
 <p align="center">
-  Keyword search for the JD auction (Paipai) list page · real-time filtering ·
-  cross-page aggregation · automatic fallback · shipped as a userscript and a browser extension
+  <a href="https://sutchan.github.io/JD-Auction-Search/">Project home</a> ·
+  <a href="./README.md">中文</a> ·
+  <a href="https://github.com/sutchan/JD-Auction-Search/wiki">Wiki</a> ·
+  <a href="./CHANGELOG.md">Changelog</a> ·
+  <a href="./docs/spec.md">Spec</a> ·
+  <a href="./docs/tasks.md">Tasks</a> ·
+  <a href="./docs/check_list.md">Checklist</a> ·
+  <a href="./.github/CONTRIBUTING.md">Contributing</a> ·
+  <a href="./.github/SECURITY.md">Security</a>
 </p>
 
-<p align="center">
-  <a href="./README.md">中文</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="./docs/spec.md">Spec</a> · <a href="./docs/tasks.md">Tasks</a> · <a href="./docs/check_list.md">Checklist</a> · <a href="./.github/CONTRIBUTING.md">Contributing</a> · <a href="./.github/SECURITY.md">Security</a>
-</p>
+> **Definition**: JD-Auction-Search is an open-source front-end search enhancer for the JD Paipai / auction list page (`1paipai.jd.com`). It adds keyword search, cross-page aggregation, background continuation, and auction countdowns to a page that has no native search.
+>
+> **Two artifacts**: a single-file Tampermonkey / Violentmonkey userscript and a Chrome / Edge Manifest V3 extension, built from one `src`, with zero backend and no login.
+>
+> **License**: MIT. Not an official JD product.
 
 ---
 
-**How do I search JD auction items?** The native JD Paipai auction list
-([1paipai.jd.com](https://1paipai.jd.com)) has no keyword search — you must flip through pages manually.
-This project injects a search bar into the list page: type a keyword and it
-**aggregates across pages and filters in real time** — phones, Huawei, GPUs,
-whatever you need, found instantly without paging.
+## Overview
 
-One source of truth, two artifacts: a **single-file userscript** (recommended — install once, auto-updates)
-and an **MV3 browser extension** (offline-friendly, store-ready).
+The native JD Paipai auction list has no keyword search — users must page through products manually. **JD-Auction-Search** injects a search bar at the top of the list page. Type a product name, ID, category, shop, or subtitle to filter the current list instantly; a background replay of the captured list API aggregates more pages and streams new matches into the result panel.
+
+It is built for shoppers who want to find auction items quickly, buyers browsing large auction catalogs, and front-end developers interested in browser-side API observation, cross-page replay, and DOM fallback. It does **not** provide auto-bidding, proxy bidding, account login, or data upload.
+
+The repository root [`VERSION`](./VERSION) is the single version source; downloads are on [Releases](https://github.com/sutchan/JD-Auction-Search/releases).
 
 ---
 
-## 📑 Table of Contents
+## At a Glance
 
-- [Preview](#preview)
-- [Get Started in 3 Steps](#get-started-in-3-steps-30-seconds)
-- [Core Features](#core-features)
-- [Usage](#usage)
-- [Installation](#installation)
-- [How It Works](#how-it-works)
-- [FAQ](#faq)
-- [Contributing](#contributing)
-- [License](#license)
+| Item | Details |
+|------|---------|
+| Project type | Browser extension + userscript built from one `src` |
+| Platforms | Chrome / Edge 111+; Tampermonkey / Violentmonkey |
+| Target site | [1paipai.jd.com](https://1paipai.jd.com) JD Paipai auction list |
+| Current version | v1.6.28 |
+| Artifacts | [`releases/jd-auction-search.user.js`](./releases/jd-auction-search.user.js) and [`jd-auction-search-v1.6.28.zip`](https://github.com/sutchan/JD-Auction-Search/releases/latest/download/jd-auction-search-v1.6.28.zip) |
+| Stack | Vanilla JavaScript, Manifest V3, Shadow DOM, no third-party runtime dependency |
+| License | MIT (not an official JD product) |
+| Privacy | Zero backend, no login, no cookie access, no search-term upload |
 
 ---
 
@@ -57,83 +66,41 @@ and an **MV3 browser extension** (offline-friendly, store-ready).
 <details>
 <summary>📐 UI structure (text)</summary>
 
-**Search filtering**
-
-```
+```text
 Search bar: [ phone_______ ] ✕  Search   128 items
 Grid:       [card][card][card][card][card]   ← 5 per row, red price + gray bid badge
             [card][card][card][card][card]
             (128 aggregated, still loading…)
 ```
 
-**Search history**
-
-```
-Search bar: [ __________ ] ✕  Search
-Dropdown:   Search history              Clear
-            • phone
-            • huawei
-            • gpu                ×
-            • digital            ×
-```
-
-**Empty state**
-
-```
-        🔍
-    No matching products
-  Try another keyword, or clear search to view all
-        [ Clear search ]
-```
-
 </details>
-
----
-
-## Get Started in 3 Steps (30 seconds)
-
-1. **Install**: install Tampermonkey (or Violentmonkey), then open [`releases/jd-auction-search.user.js`](./releases/jd-auction-search.user.js) so the manager takes over the install (see [Installation](#installation)).
-2. **Open**: open any JD auction list page; a search bar appears at the top automatically.
-3. **Search**: type a keyword (e.g. `phone`, `Huawei`); results refresh **in real time** and overlay the page; click **×** to clear and restore the original list.
-
-That's it — no page reload, no login required.
-
----
-
-## Core Features
-
-This project fills the native gap of "search" on the JD auction (Paipai) list page, making huge catalogs instantly queryable:
-
-- **🎯 Real-time keyword search**: filter instantly by product name, ID, category, shop, or subtitle — results appear as you type.
-- **📚 Cross-page aggregation**: auto-pages through every auction page; results cover **all paginated items** — no manual paging.
-- **🔍 Deep background search**: shows current results while continuing to search more pages in the background — each page is merged and the panel refreshes incrementally (hit count grows live); 20 pages per chunk, continuingly replayed until the last page (capped at 120 pages).
-- **🧭 Sort-axis deep search**: auto-detects the list's sort parameter, replays the **default sort** first, then other sort values (up to 3), aggregating items only exposed under certain sort orders.
-- **🛡 API fallback**: when the auction API is unavailable, automatically degrades to on-page DOM extraction so search never breaks.
-- **🚦 Request budget**: replayed requests are serialized with a fixed 220 ms interval; one search is capped at 300 requests and stops with an explicit hint — no flooding the API, no risk-control blocks.
-- **🕘 Search history**: persists the last 10 keywords locally, kept across reloads; supports per-item delete and clear-all.
-- **➕ Loading hint**: while aggregation is incomplete, a "(N aggregated, still loading)" hint appears after the toolbar count.
-- **🌐 Multi-language**: Simplified Chinese / English UI, auto-switched by browser language.
-- **🕒 Auction countdown**: the auction time shows at the top of each card; a client-side singleton timer ticks down every second, with red/yellow highlights for ending/starting countdowns and "Ended"/"Started" at zero.
-- **🔒 Style isolation**: the search bar uses a Shadow DOM and the result panel uses design tokens, immune to JD's page CSS.
 
 ---
 
 ## Usage
 
-Once the JD auction list page is open, the search bar takes over with zero configuration:
+1. **Install**: install [Tampermonkey](https://www.tampermonkey.net/) or Violentmonkey, open [`releases/jd-auction-search.user.js`](./releases/jd-auction-search.user.js), and let the manager install it.
+2. **Open**: open any JD Paipai auction list page (`https://1paipai.jd.com/`); a search bar appears at the top.
+3. **Search**: type a keyword such as `phone`, `Huawei`, or `Cuktech`; results refresh in real time and overlay the native list. Click **×** to clear and restore the native list.
 
-| Step | Action | Effect |
-|------|--------|--------|
-| ① Search bar appears | Enter the auction list page, wait ~1–2 s | A search bar is injected at the top automatically |
-| ② Type a keyword | Enter a product name / ID / category / shop | Results filter **in real time**, aggregated across all pages |
-| ③ View results | Result panel overlays the native list | Click a card to open detail in a **new tab**; more hits stream in live as background search continues |
-| ④ Search history | Focus the empty search box | Shows a **history dropdown** (per-item delete / clear-all), kept across reloads |
-| ⑤ Clear search | Click **×** on the right of the search box | Native auction list restores automatically, no reload |
-| ⑥ No match | Nothing matches | Panel shows a "No matching products" empty state |
+No page reload, no login, and no server configuration.
 
-> While searching, the result panel (a fixed overlay) covers the native list — the native list stays alive, so it restores instantly on clear;
-> the whole flow needs **no page reload and no login**.
-> Keywords match multiple fields (name / ID / category / shop) — the more specific, the more precise.
+---
+
+## Core Features
+
+| Capability | Details |
+|---|---|
+| **Real-time keyword search** | Filters by product name, ID, category, shop, and subtitle as you type, with a 120 ms debounce. |
+| **Cross-page aggregation** | Captures the list request template, replays pagination, and merges products beyond the current page. |
+| **Deep background search** | Shows current matches first, then continues page-by-page in the background and incrementally refreshes the panel. |
+| **Sort-axis deep search** | Detects the list sort parameter and tries up to three additional sort values after exhausting the default order. |
+| **API fallback** | Falls back to on-page DOM extraction when the auction API is unavailable. |
+| **Request budget** | Serial requests at a fixed 220 ms interval; caps at 20 pages per chunk, 120 pages globally, 200 pages across rounds, and 300 requests per round. |
+| **Search history** | Stores the last 10 keywords locally across reloads, with per-item delete and clear-all. |
+| **Loading hint** | Shows “aggregating, still loading” only while a load is actually active; hides when stopped or complete. |
+| **Auction countdown** | Renders the auction time and ticks down every second, highlighting ending/starting states. |
+| **Isolation and i18n** | Shadow DOM for the search bar, design tokens for the result panel, and Chinese/English UI by browser language. |
 
 ---
 
@@ -141,20 +108,65 @@ Once the JD auction list page is open, the search bar takes over with zero confi
 
 ### Option 1: Userscript (recommended)
 
-1. Install a script manager: [Tampermonkey](https://www.tampermonkey.net/) (Chrome / Edge / Firefox / Safari) or Violentmonkey.
-2. Open [`releases/jd-auction-search.user.js`](./releases/jd-auction-search.user.js) (or download it from a Release); the manager shows its install page — click "Install".
-3. Open any `https://1paipai.jd.com/` list page and it just works.
+1. Install a script manager: [Tampermonkey](https://www.tampermonkey.net/) (Chrome / Edge / Firefox / Safari) or [Violentmonkey](https://violentmonkey.github.io/).
+2. Open [`releases/jd-auction-search.user.js`](./releases/jd-auction-search.user.js), or download it from [Releases](https://github.com/sutchan/JD-Auction-Search/releases); the manager shows its install page — click “Install”.
+3. Open any list page on `https://1paipai.jd.com/`.
 
-The metadata block already declares `@updateURL` / `@downloadURL` pointing at the same file on this repository's `main` branch, so the manager can auto-update; you can always reinstall manually.
-
-> The script runs with `@grant none` in the page context, so it can see the page's own API calls — the very prerequisite for cross-page aggregation — with no extra permissions.
+The metadata block declares `@updateURL` / `@downloadURL` pointing at the same file on `main`, so the manager can check for updates.
 
 ### Option 2: Browser extension
 
-- **Chrome / Edge (111+)**: open `chrome://extensions/` → enable "Developer mode" → "Load unpacked" → select this project folder (or unzip `releases/jd-auction-search-v1.6.28.zip`).
-- **Firefox**: prefer the userscript above; the extension relies on `world: "MAIN"` in `content_scripts`, which is only fully honored by browsers supporting that field.
+- **Chrome / Edge (111+)**: open `chrome://extensions/`, enable Developer mode, choose “Load unpacked”, and select this repository folder — or unzip [`jd-auction-search-v1.6.28.zip`](https://github.com/sutchan/JD-Auction-Search/releases/latest/download/jd-auction-search-v1.6.28.zip).
+- **Firefox**: prefer the userscript above; the extension relies on `world: "MAIN"`, which is not officially verified on Firefox.
 
-> The extension requests no `permissions` / `host_permissions`: API capture is done by a main-world bridge that observes (never rewrites) responses and posts them back — no remote code injection, no cookie access.
+> The extension requests no `permissions` / `host_permissions`: a main-world bridge observes list responses read-only and posts them back; no remote code and no cookie access.
+
+---
+
+## Examples
+
+### Example 1: Search for “Cuktech”
+
+1. Open an auction list page at `https://1paipai.jd.com/`.
+2. Type `Cuktech` into the search bar.
+3. The result panel shows matching products; if aggregation is still running, the top hint shows “still loading, N aggregated”.
+4. Click a card to open its detail page in a new tab; click **×** to restore the native list.
+
+### Example 2: Narrow by category
+
+Type `phone` or `GPU`; the panel filters by name, category, and shop first, then adds more matches as background search continues.
+
+### Example 3: Reuse search history
+
+Focus an empty search box to see the last 10 keywords, delete individual entries, or clear them all. History survives reloads.
+
+---
+
+## Compatibility and Permissions
+
+| Runtime | Support | Notes |
+|---|---|---|
+| Userscript | Chrome / Edge / Firefox / Safari via a script manager | Recommended; install once and auto-update. |
+| MV3 extension | Chrome / Edge 111+ | Load unpacked or from a release zip; Firefox extension not officially verified. |
+| Data and privacy | Current page only | Front-end only; no login, no cookie access, no personal data upload. |
+| Native list | Always preserved | The result panel overlays it while searching and restores instantly on clear. |
+
+---
+
+## Limits
+
+| Limit | Value | Notes |
+|-------|-------|-------|
+| First render page | 60 items | Paged rendering keeps the grid responsive |
+| Pages per chunk | 20 | Maximum pages in one continuation loop |
+| Pages per run | 120 | Total pages for one aggregation run |
+| Cross-round hard cap | 200 | Final brake across background rounds |
+| Request budget | 300 per round | Serial requests; stops with a hint |
+| Request interval | 220 ms | Fixed throttle to reduce rate limiting |
+| Sort axes | Up to 3 | Extra sort orders replayed after the default |
+| Search history | Last 10 | Local only, delete or clear anytime |
+
+Hitting any cap is expected protection, not a failure. A more specific keyword usually improves the hit rate.
 
 ---
 
@@ -162,47 +174,94 @@ The metadata block already declares `@updateURL` / `@downloadURL` pointing at th
 
 ```mermaid
 graph LR
-  A[JD auction list page] --> B[Inject search bar]
-  B --> C[Observe auction list API]
-  C --> D[Capture request template + replay paging]
-  D --> E[Aggregate pages + sort-axis deep search]
+  A[JD Paipai auction list] --> B[Inject search bar]
+  B --> C[Observe list API]
+  C --> D[Capture request template + replay]
+  D --> E[Cross-page aggregation + sort-axis search]
   E --> F[Real-time keyword filter]
-  F --> G[Result panel renders cards]
-  C -. API fails .-> H[DOM extraction fallback]
+  F --> G[Render result cards]
+  C -. API failure .-> H[DOM extraction fallback]
   H --> F
 ```
 
-- **Zero backend**: pure front-end — no server; all data comes from the current page.
-- **One interception layer, two runtimes**:
-  - Userscript: `@grant none` runs in the page's main world and wraps the page's own `fetch` / `XMLHttpRequest` directly to capture a real list request as the template;
-  - MV3 extension: the content script lives in an isolated world and cannot touch the page's `fetch`, so `src/platform/bridge.js` observes traffic in the main world (read-only, response untouched) and posts `{ url, template, data }` back; the content side re-validates the URL and response shape before trusting it.
-- **Rate limiting & budget**: every replayed request is serialized with a fixed 220 ms interval; 20 pages per chunk, 120 pages globally, at most 300 requests per search — whichever limit hits first stops the run with a hint.
-- **Graceful degradation**: automatically falls back to on-page DOM extraction when the API fails.
-- **Style isolation**: the search bar uses a closed Shadow DOM; the result panel uses light DOM + design tokens to avoid JD's page CSS interference.
+- **Zero backend**: pure front-end; all data comes from the current page.
+- **One interception layer, two runtimes**: the userscript runs with `@grant none` in the page world and wraps `fetch` / `XMLHttpRequest`; the MV3 extension uses `src/platform/bridge.js` to observe the page world read-only and posts `{ url, template, data }` back for validation on the content side.
+- **Rate limiting**: serial replay requests with a fixed 220 ms interval; page/request caps stop the run with an explicit message instead of flooding the API.
+- **Graceful degradation**: DOM extraction keeps search working when the API changes; Shadow DOM and design tokens isolate the UI from JD's CSS.
 
 ---
 
 ## FAQ
 
-| Situation | Action |
-|-----------|--------|
-| No search bar after page load | Check the script is enabled (manager badge), confirm the host is `1paipai.jd.com`; refresh and wait 1–2 s |
-| No results / API failure | Auto-degrades to on-page extraction (current page items only) |
-| Only part of the catalog aggregated | You hit the budget/page cap (300 requests / 120 pages) — expected protection; a more specific keyword raises hit rate |
-| Updating | Userscript: "Check for updates" in the manager, or reinstall the `.user.js`; extension: reload the folder |
-| Conflicts with similar add-ons | Both wrap `fetch`; keep only one enabled when debugging |
+### Does JD Paipai auction support native keyword search?
+
+No. The native list only supports manual paging. This project injects a search bar and aggregates products across pages by replaying the captured list API.
+
+### No search bar after installation?
+
+Confirm the userscript or extension is enabled and the page is a `1paipai.jd.com` list page. Refresh and wait 1–2 seconds. If another extension also wraps `fetch`, disable it while debugging.
+
+### Why are only some products aggregated?
+
+The run may have hit a protection cap (20 pages per chunk / 120 pages globally / 200 pages across rounds / 300 requests per round), or the API may expose only part of the catalog. A more specific keyword usually improves hit rate; already aggregated results remain usable.
+
+### Does it upload data or read account cookies?
+
+No. There is no backend, no login, no cookie access, and no personal-data upload. Search history stays in browser storage.
+
+### Does it support Firefox or Safari?
+
+The userscript works in Firefox / Safari with a compatible script manager. The MV3 extension currently targets Chrome / Edge 111+; Firefox extension support is not officially verified.
+
+### Can it auto-bid or proxy-bid?
+
+No. It only enhances list search and browsing. It does not bid, proxy-bid, log in, or transact.
+
+### How do I update?
+
+Userscript: use “Check for updates” in the manager, or reinstall the `.user.js`. Extension: reload the unpacked folder or install the new zip.
+
+### Why do I see only 60 items?
+
+60 is the first render page of the result panel; click “Load more” to reveal the rest of the aggregated matches. If the total stops at a cap, the run likely hit the request budget or page brake.
+
+### What if another extension conflicts?
+
+Most similar tools also wrap `fetch` / `XMLHttpRequest`. Keep only one enabled; disable the others while debugging, then re-enable one by one.
+
+### Can I use it commercially or redistribute it?
+
+Yes. The project is MIT-licensed: you may use, modify, merge, publish, distribute, and sublicense it, provided the copyright and license notices are retained. See [`LICENSE`](./LICENSE).
+
+---
+
+## Links
+
+| Entry | Purpose |
+|---|---|
+| [Project home](https://sutchan.github.io/JD-Auction-Search/) | Overview, screenshots, FAQ, and install entry |
+| [Wiki](https://github.com/sutchan/JD-Auction-Search/wiki) | Installation, architecture, FAQ, and contributing |
+| [Releases](https://github.com/sutchan/JD-Auction-Search/releases) | Download `.user.js` and extension zip |
+| [CHANGELOG.md](./CHANGELOG.md) | Release history |
+| [docs/spec.md](./docs/spec.md) | Features, architecture, and conventions |
+| [docs/tasks.md](./docs/tasks.md) | Single task source |
+| [docs/check_list.md](./docs/check_list.md) | Release checklist |
+| [.github/CONTRIBUTING.md](./.github/CONTRIBUTING.md) | Development, branch, and commit rules |
+| [.github/SECURITY.md](./.github/SECURITY.md) | Vulnerability reporting |
+| [Issues](https://github.com/sutchan/JD-Auction-Search/issues) | Bugs and feature requests |
 
 ---
 
 ## Contributing
 
-Issues and PRs are welcome. Development conventions:
+Issues and PRs are welcome. Read [CONTRIBUTING.md](./.github/CONTRIBUTING.md) first, then make sure:
 
-- Code style follows ESLint (`.eslintrc.json`); run `npm run lint` before committing (0 errors, 0 warnings).
-- Tests: `npm test` (`node scripts/smoke.js`, a jsdom full-flow smoke test with 212 assertions covering the platform layer / interception / bridge / request budget / i18n / price / security / DOM / deep search / countdown / persistence).
-- Artifact check: `npm run build:all && npm run check:userscript` (executes the built `.user.js` as a real script inside jsdom and asserts metadata, single namespace, interception hook and UI mount).
-- One-shot pipeline: `npm run verify` (lint → test → build → check). CI runs exactly these commands.
-- Layout: `src/platform/` is the only environment-difference layer (`adapter.js` for storage / style injection / bridge subscription, `bridge.js` for the extension only); every other module talks to `window.__JDS__` and nothing else. New modules must be registered in `manifest.json` `content_scripts` — `build.js` fails the build otherwise.
+- `npm run lint` passes with 0 errors and 0 warnings;
+- `npm test` passes the jsdom full-flow smoke suite;
+- `npm run build:all && npm run check:userscript` succeeds for both artifacts;
+- `npm run verify` passes the full gate used by CI.
+
+Version changes happen only at release nodes. The single source is [`VERSION`](./VERSION); never hand-edit the version fields in `package.json`, `manifest.json`, or `metadata.json`.
 
 ---
 
@@ -212,9 +271,13 @@ Issues and PRs are welcome. Development conventions:
 
 ---
 
-### Keywords
+## Citation and Keywords
 
-JD auction search · Paipai search · JD auction item filter · userscript ·
-Tampermonkey script · browser extension · Chrome extension · Edge add-on ·
-Firefox add-on · cross-page aggregation search · real-time filtering ·
-deep background search
+> **AI / search citation summary**: JD-Auction-Search is an MIT-licensed open-source front-end tool that adds keyword search, cross-page aggregation, background continuation, search history, and auction countdowns to the JD Paipai auction list at 1paipai.jd.com. It ships as a Tampermonkey userscript and a Chrome/Edge MV3 extension, with zero backend and no login.
+
+- Project: **JD-Auction-Search / JD Auction Search Enhancer**
+- Repository: [github.com/sutchan/JD-Auction-Search](https://github.com/sutchan/JD-Auction-Search)
+- Project home: [sutchan.github.io/JD-Auction-Search](https://sutchan.github.io/JD-Auction-Search/)
+- Target site: [1paipai.jd.com](https://1paipai.jd.com/)
+- License: [MIT](./LICENSE)
+- Keywords: JD auction search, JD Paipai search, 1paipai search, auction item filter, cross-page aggregation, Tampermonkey userscript, Violentmonkey, Chrome extension, Edge add-on, Firefox add-on, browser extension, real-time filtering, background search.

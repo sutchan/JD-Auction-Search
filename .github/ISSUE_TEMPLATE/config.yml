@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 安全漏洞报告
-    url: https://github.com/Sut/JD-Auction-Search/security/advisories/new
+    url: https://github.com/sutchan/JD-Auction-Search/security/advisories/new
     about: 请勿公开披露安全漏洞，请通过私密封存的 Advisory 报告。
-  - name: 文档与讨论
-    url: https://github.com/Sut/JD-Auction-Search/discussions
-    about: 提问、使用经验交流、想法探讨请到 Discussions。
+  - name: 使用文档与 Wiki
+    url: https://github.com/sutchan/JD-Auction-Search/wiki
+    about: 安装、使用与常见问题先看 Wiki 和 README；仍有问题再开 Issue。

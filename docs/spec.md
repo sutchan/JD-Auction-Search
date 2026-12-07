@@ -40,9 +40,17 @@ JD-Auction-Search/
 ├── .github/workflows/       # ci.yml：PR/main 校验与产物上传；release.yml：v* 标签构建并发布 Release
 ├── CHANGELOG.md             # 版本变更日志
 ├── README.md / README_EN.md # 使用文档
+├── index.html               # GitHub Pages 落地页（OG/Twitter/canonical/JSON-LD）
+├── llms.txt / robots.txt    # GEO：AI 可读摘要与爬虫声明
+├── sitemap.xml              # Pages 站点地图
+├── .nojekyll                # 关闭 GitHub Pages 的 Jekyll 处理
+├── CITATION.cff             # 可引用的项目元数据
 ├── releases/                # 构建产物（jd-auction-search.user.js / jd-auction-search-v*.zip）
 ├── prototype/               # 设计原型（index.html 设计系统）
-├── docs/                    # 文档集：spec.md（规范）/ check_list.md（验收）/ tasks.md（唯一任务来源）+ 展示素材
+├── docs/                    # 文档集：spec.md（规范）/ check_list.md（验收）/ tasks.md（唯一任务来源）
+│   ├── seo/                 # SEO/GEO 基线、仓库元信息与 Wiki 源文件
+│   ├── releases/            # 每个版本的结构化 Release 说明
+│   └── ...                  # 展示素材、版本管理规范等
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
@@ -59,6 +67,9 @@ JD-Auction-Search/
 │   │   ├── userscript.js    #     油猴产物：manifest 校验 + 元数据头 + IIFE 拼接
 │   │   └── extension.js     #     扩展产物：dist 组装 + zip 打包 + 清理
 │   ├── check-userscript.js  #   构建产物校验（以页面上下文执行 .user.js 并断言）
+│   ├── check-prototype.js   #   原型与设计系统一致性校验
+│   ├── seo-audit.js         #   SEO/GEO 静态审计（README/meta/社区文件/落地页/GEO 资源）
+│   ├── release-notes.js     #   Release 说明结构校验与草稿生成
 │   └── bump-version.js      #   版本 CLI：--check 校验 / 无参从 VERSION 同步 / 传参写入并同步
 ├── src/
 │   ├── platform/            # 唯一的环境差异层
@@ -193,10 +204,10 @@ JD-Auction-Search/
 - **选择器集中**：所有京东 DOM 依赖集中在 `dom/selectors.js`，改版只改一处
 - **模块契约**：每个模块 IIFE 接收 `window.__JDS__` 单一命名空间；`manifest.json` 的脚本列表即构建顺序，`build.js` 会校验「src 下每个 js 都已登记」「无重复登记」「MAIN world 桥接不得混入页面序列」
 - **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
-- **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息二次校验 URL 与响应结构
+- **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息带一次性令牌并二次校验 URL、来源与响应结构；商品图主机限制为 `*.jd.com` / `*.360buyimg.com`
 - **版本单一来源**：根目录 `VERSION`（纯文本 `x.y.z`，无 `v` 前缀）是唯一可编辑版本源；其余全部位置均为派生物，禁止手工修改。派生物清单集中在 `scripts/version.js`，由 `npm run version:sync` 自动写入、`npm run version:check` 只读校验；`npm test` 与 `npm run verify`、CI/Release 均强制校验。改版本只做三步：改 `VERSION` → `npm run version:sync` → `npm run verify`。也可用 `node scripts/bump-version.js <ver>` 一步写入 `VERSION` 并同步。规则：仅接受 `x.y.z`，禁止降级，同版本空跑不写入。
-- **质量门禁**：`npm run verify` = lint（0 error 0 warning）→ `npm test`（212 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
-- **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与唯一源 `VERSION` 一致并跑完整门禁，再创建 GitHub Release 并上传 `.user.js` 与 `v*.zip`，Release 说明取自 CHANGELOG 当前版本段
+- **质量门禁**：`npm run verify` = `version:check` → lint（0 error 0 warning）→ `proto:check` → `seo:check`（SEO/GEO 100 分）→ `release:check` → `npm test`（212 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与唯一源 `VERSION` 一致并跑完整门禁，再创建 GitHub Release；发布说明只接受 `docs/releases/v<ver>.md`，资产只上传当前版本 `.user.js` 与 `jd-auction-search-v<ver>.zip`，不带历史 zip
 - **构建可复现**：扩展 zip 打包时固定条目时间戳，同一源码连续构建 SHA256 一致（便于 Release 资产校验）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
 

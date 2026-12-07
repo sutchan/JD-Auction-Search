@@ -9,6 +9,8 @@
 | [`check_list.md`](./check_list.md) | 发布前验收清单（不维护任务状态） |
 | [`tasks.md`](./tasks.md) | 唯一任务来源（未完成 / 剩余任务与历史归档） |
 | [`prototype-review.md`](./prototype-review.md) | 原型评审（信息架构 / 核心流程 / 交互一致性 / 视觉可用性 / 代码组织）与改进优先级（不维护任务状态） |
+| [`seo/`](./seo/) | SEO/GEO：优化前基线、仓库 About/Topics 单一事实源、Wiki 源文件 |
+| [`releases/`](./releases/) | 每个版本的结构化 Release 说明（发布工作流直接读取） |
 
 ## screenshots/
 
@@ -25,7 +27,17 @@
 
 > 截图请勿包含个人隐私或登录信息。截图替换任务统一记录在 [`tasks.md`](./tasks.md)（T-RELEASE-03），本页不维护任务状态。
 
-## social-preview.png
+## social-preview-1280x640.jpg
 
-仓库头部社交预览图（1280×640，GitHub 推荐尺寸），作为仓库分享到社交平台时的封面。
-上传任务统一记录在 [`tasks.md`](./tasks.md)（T-RELEASE-02），本页不维护任务状态。
+GitHub 社交预览图（1280×640，JPEG < 1 MB），用于仓库分享卡片与 GitHub Pages 的 `og:image`。源图为 `social-preview.png`（1376×768），裁切版本由构建前的素材流程生成。
+
+上传与仓库元信息配置记录见 [`tasks.md`](./tasks.md)（T-RELEASE-01 / T-RELEASE-02），本页不维护任务状态。
+
+## SEO / GEO 资源
+
+- [`seo/README.md`](./seo/README.md)：优化方案、前后对比、关键词矩阵与上线后观测口径。
+- [`seo/baseline.json`](./seo/baseline.json)：优化前审计基线（score 29）。
+- [`seo/after.json`](./seo/after.json)：优化后审计结果（score 100）。
+- [`seo/repo-meta.json`](./seo/repo-meta.json)：About 描述与 Topics 的单一事实源。
+- [`seo/wiki/`](./seo/wiki/)：GitHub Wiki 源文件（Home / Installation / How-It-Works / FAQ / Limits / Contributing / Sidebar / Footer）。
+- 仓库根目录：`llms.txt`、`robots.txt`、`sitemap.xml`、`.nojekyll`、`CITATION.cff`。

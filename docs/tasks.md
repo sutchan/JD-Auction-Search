@@ -11,11 +11,11 @@ _（当前无进行中任务）_
 
 ### 发布与运营（来源：openspec/check_list.md「发布前」）
 
-- [ ] T-RELEASE-01 仓库 About 描述与 Topics 设置（jd-auction-search / 油猴脚本 / 浏览器扩展 / 京东夺宝岛）
-- [ ] T-RELEASE-02 Social Preview 封面图上传（GitHub Settings → General → Social preview；素材见 docs/social-preview.png）
+- [ ] T-RELEASE-02 Social Preview 上传（素材已就绪：docs/social-preview-1280x640.jpg，1280×640 / 90 KB；GitHub 无公开 API，需 Settings → General → Social preview 手动上传）
 - [ ] T-RELEASE-03 真实运行截图替换 AI 演示图（docs/screenshots：search.png / empty.png / history.png）
 - [ ] T-RELEASE-04 推送后确认 CI 首次全绿，再打 Release 并附 .user.js + zip
 - [ ] T-RELEASE-05 Chrome 商店 / Firefox 附加组件上架或内部分发（Firefox 优先分发脚本）
+- [ ] T-RELEASE-06 Wiki 首次首页创建并推送 docs/seo/wiki 的 8 篇源文件（GitHub 要求先在网页点一次 Create the first page）
 
 ### 功能增强（来源：openspec/tasks.md「待规划」）
 
@@ -34,6 +34,19 @@ _（当前无进行中任务）_
 ---
 
 ## 已完成任务（归档）
+
+### SEO / GEO 优化（2026-12-07，v1.6.28）
+
+- [x] T-SEO-01 仓库 About 描述（139 字）与 Topics（18 个）、homepage 更新并写入线上
+- [x] T-SEO-02 README / README_EN 结构化：项目速览、简介、功能、安装、使用、示例、限制、FAQ（≥10）、相关链接
+- [x] T-SEO-03 社区文件核验与补强：LICENSE（MIT）、CONTRIBUTING（版本源/分支/门禁更新）、CODE_OF_CONDUCT、SECURITY
+- [x] T-SEO-04 落地页 title/description、canonical、Open Graph、Twitter Card、SoftwareApplication + FAQPage JSON-LD
+- [x] T-SEO-05 GEO 资源：llms.txt、robots.txt（AI 爬虫 + Sitemap）、sitemap.xml、CITATION.cff、.nojekyll
+- [x] T-SEO-06 社交预览图 1280×640 JPEG（90 KB，<1 MB），并接入 og:image / twitter:image
+- [x] T-SEO-07 Wiki 源文件 8 篇（Home / Installation / FAQ / How-It-Works / Limits / Contributing / Sidebar / Footer）
+- [x] T-SEO-08 Release 说明结构化（docs/releases/v1.6.28.md），release.yml 校验变更 / 安装 / 验证 / 链接
+- [x] T-SEO-09 新增 scripts/seo-audit.js（34 项断言）与 release-notes.js，接入 verify、CI、Release
+- [x] T-SEO-10 前后对比与观测口径：docs/seo/baseline.json（29）→ after.json（100），报告见 docs/seo/README.md
 
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
 

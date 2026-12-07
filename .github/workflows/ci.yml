@@ -41,6 +41,12 @@ jobs:
       - name: Prototype checks
         run: npm run proto:check
 
+      - name: SEO / GEO checks
+        run: npm run seo:check
+
+      - name: Release notes check
+        run: npm run release:check
+
       - name: Smoke tests (jsdom)
         run: npm test
 

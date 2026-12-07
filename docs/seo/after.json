@@ -1,0 +1,210 @@
+﻿{
+  "score": 100,
+  "version": "1.6.28",
+  "checks": [
+    {
+      "id": "meta:file",
+      "weight": 2,
+      "pass": true,
+      "detail": "docs/seo/repo-meta.json 可解析"
+    },
+    {
+      "id": "meta:description",
+      "weight": 5,
+      "pass": true,
+      "detail": "描述 139 字符（要求 40–350）"
+    },
+    {
+      "id": "meta:keywords",
+      "weight": 5,
+      "pass": true,
+      "detail": "描述覆盖核心检索词"
+    },
+    {
+      "id": "meta:topics",
+      "weight": 5,
+      "pass": true,
+      "detail": "Topics 18 个（要求 12–20）"
+    },
+    {
+      "id": "meta:core-topics",
+      "weight": 3,
+      "pass": true,
+      "detail": "核心 Topics 齐全"
+    },
+    {
+      "id": "readme:sections",
+      "weight": 8,
+      "pass": true,
+      "detail": "H2 段落 15 个"
+    },
+    {
+      "id": "readme:definition",
+      "weight": 5,
+      "pass": true,
+      "detail": "首屏含一句话定义"
+    },
+    {
+      "id": "readme:faq",
+      "weight": 6,
+      "pass": true,
+      "detail": "问答式 FAQ 10 条（要求 ≥9）"
+    },
+    {
+      "id": "readme:links",
+      "weight": 4,
+      "pass": true,
+      "detail": "许可证/贡献/行为准则/日志/主页/产物链接齐全"
+    },
+    {
+      "id": "readme:version",
+      "weight": 3,
+      "pass": true,
+      "detail": "速览版本 1.6.28 / VERSION 1.6.28"
+    },
+    {
+      "id": "readme:keywords",
+      "weight": 4,
+      "pass": true,
+      "detail": "关键词覆盖 12/12"
+    },
+    {
+      "id": "readme:no-hype",
+      "weight": 3,
+      "pass": true,
+      "detail": "无不可验证营销词"
+    },
+    {
+      "id": "readme-en:sections",
+      "weight": 5,
+      "pass": true,
+      "detail": "英文 H2 段落 15 个"
+    },
+    {
+      "id": "readme-en:faq",
+      "weight": 3,
+      "pass": true,
+      "detail": "英文 FAQ ≥9 条"
+    },
+    {
+      "id": "community:license",
+      "weight": 4,
+      "pass": true,
+      "detail": "MIT 许可证文件"
+    },
+    {
+      "id": "community:contributing",
+      "weight": 3,
+      "pass": true,
+      "detail": "贡献指南且无过期口径"
+    },
+    {
+      "id": "community:coc",
+      "weight": 3,
+      "pass": true,
+      "detail": "行为准则"
+    },
+    {
+      "id": "community:security",
+      "weight": 2,
+      "pass": true,
+      "detail": "安全报告路径可执行"
+    },
+    {
+      "id": "community:templates",
+      "weight": 2,
+      "pass": true,
+      "detail": "Issue/PR 模板"
+    },
+    {
+      "id": "landing:title",
+      "weight": 4,
+      "pass": true,
+      "detail": "标题 60 字符"
+    },
+    {
+      "id": "landing:description",
+      "weight": 3,
+      "pass": true,
+      "detail": "描述 127 字符"
+    },
+    {
+      "id": "landing:canonical",
+      "weight": 2,
+      "pass": true,
+      "detail": "canonical"
+    },
+    {
+      "id": "landing:og",
+      "weight": 4,
+      "pass": true,
+      "detail": "Open Graph 完整"
+    },
+    {
+      "id": "landing:twitter",
+      "weight": 2,
+      "pass": true,
+      "detail": "Twitter Card"
+    },
+    {
+      "id": "landing:h1",
+      "weight": 2,
+      "pass": true,
+      "detail": "唯一 H1"
+    },
+    {
+      "id": "landing:jsonld",
+      "weight": 4,
+      "pass": true,
+      "detail": "JSON-LD 类型 SoftwareApplication/FAQPage"
+    },
+    {
+      "id": "geo:llms",
+      "weight": 4,
+      "pass": true,
+      "detail": "llms.txt 结构完整"
+    },
+    {
+      "id": "geo:robots",
+      "weight": 2,
+      "pass": true,
+      "detail": "robots.txt 声明 Sitemap 与 AI 爬虫"
+    },
+    {
+      "id": "geo:sitemap",
+      "weight": 2,
+      "pass": true,
+      "detail": "sitemap ≥4 条 URL"
+    },
+    {
+      "id": "geo:citation",
+      "weight": 2,
+      "pass": true,
+      "detail": "CITATION.cff"
+    },
+    {
+      "id": "geo:wiki",
+      "weight": 3,
+      "pass": true,
+      "detail": "Wiki 源文件 8 篇（要求 ≥7）"
+    },
+    {
+      "id": "geo:release-notes",
+      "weight": 2,
+      "pass": true,
+      "detail": "结构化 Release 说明（含安装与链接）"
+    },
+    {
+      "id": "social:image",
+      "weight": 3,
+      "pass": true,
+      "detail": "1280×640, 90 KB"
+    },
+    {
+      "id": "changelog:version",
+      "weight": 2,
+      "pass": true,
+      "detail": "CHANGELOG 顶部 1.6.28 / VERSION 1.6.28"
+    }
+  ]
+}

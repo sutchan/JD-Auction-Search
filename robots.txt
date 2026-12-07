@@ -1,0 +1,26 @@
+User-agent: *
+Allow: /
+
+# 生成式引擎与检索型爬虫：允许抓取公开项目页，便于准确引用
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+Sitemap: https://sutchan.github.io/JD-Auction-Search/sitemap.xml

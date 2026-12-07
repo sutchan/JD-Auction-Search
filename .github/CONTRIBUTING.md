@@ -1,39 +1,42 @@
 # 贡献指南（Contributing）
 
-感谢你考虑为 **京东夺宝岛搜索增强（JD Auction Search）** 做出贡献！本文件说明如何参与开发与提交流程。
+感谢你考虑为 **京东夺宝岛搜索增强（JD-Auction-Search）** 做出贡献。本文件说明参与开发、测试和提交 Pull Request 的方式。
 
 ## 开始之前
 
-- 阅读 [README.md](./README.md) 了解项目背景与功能。
-- 设计类变更请先查阅 [docs/spec.md](../docs/spec.md)、[docs/check_list.md](../docs/check_list.md) 与唯一任务来源 [docs/tasks.md](../docs/tasks.md)。
-- 重要功能或破坏性变更，建议先在 Issue 中讨论，或先更新 `docs/tasks.md` 与对应的规范/验收文档后再实现。
+- 阅读 [README.md](../README.md)，了解项目定位、双产物与功能边界。
+- 设计类变更先查阅 [docs/spec.md](../docs/spec.md)、[docs/check_list.md](../docs/check_list.md) 与唯一任务来源 [docs/tasks.md](../docs/tasks.md)。
+- 重要功能或破坏性变更，先在 Issue 中说明动机与影响面，再更新任务和规范文档后实现。
+- 安全问题不要公开开 Issue，按 [SECURITY.md](./SECURITY.md) 私下报告。
 
 ## 开发环境
 
 ```bash
-npm install        # 安装依赖（仅开发期，如 jsdom 用于冒烟测试）
-npm test           # 运行 jsdom 全链路冒烟测试（node scripts/smoke.js，176 断言）
-npm run build      # 构建扩展产物至 releases/jd-auction-search-vX.Y.Z.zip
-npm run version:sync   # 从 manifest.json 全量同步版本号（node scripts/bump-version.js）
+npm install              # 安装开发依赖（jsdom 用于冒烟测试）
+npm run lint             # ESLint，要求 0 error / 0 warning
+npm test                 # jsdom 全链路冒烟测试
+npm run build:all        # 同时构建油猴脚本与 MV3 扩展 zip
+npm run check:userscript # 校验构建出的 .user.js 元数据与挂载
+npm run verify           # 完整门禁（CI 使用同一套命令）
 ```
 
-## 分支策略
+要求 Node.js 18+。仓库使用 npm，`package-lock.json` 必须随依赖变更一起提交。
 
-| 分支         | 用途                     |
-|--------------|--------------------------|
-| `main`       | 生产环境代码             |
-| `develop`    | 集成分支                 |
-| `feature/*`  | 新功能开发               |
-| `fix/*`      | 修复分支                 |
-| `hotfix/*`   | 紧急生产修复             |
+## 分支与提交
 
-请从 `develop` 或 `main` 切出 `feature/*` / `fix/*` 分支进行开发。
+仓库只有 `main` 一个长期分支。请从 `main` 切出短期分支：
 
-## 提交规范
+| 分支 | 用途 |
+|---|---|
+| `main` | 生产代码，保持可发布 |
+| `feat/<topic>` | 新功能 |
+| `fix/<topic>` | 缺陷修复 |
+| `docs/<topic>` | 文档与 SEO 内容 |
+| `chore/<topic>` | 构建、依赖、工作流维护 |
 
-提交信息遵循 Conventional Commits：
+提交信息使用 Conventional Commits：
 
-```
+```text
 <type>: <description>
 
 [可选正文]
@@ -41,38 +44,42 @@ npm run version:sync   # 从 manifest.json 全量同步版本号（node scripts/
 [可选页脚]
 ```
 
-类型：`feat` / `fix` / `docs` / `refactor` / `style` / `test` / `chore` / `perf`。
+类型：`feat` / `fix` / `docs` / `refactor` / `style` / `test` / `chore` / `perf`。描述不超过 50 字符，动词开头，不以句号结尾。
 
-- 描述简短明了，≤50 字符，首字母小写，动词开头，无句号结尾。
-- 涉及版本变更时，正文或页脚标注新版本号。
+## 版本号与发布
 
-## 版本号规则（SemVer）
+唯一版本源是仓库根目录 [`VERSION`](../VERSION)。**不要手工修改** `package.json`、`manifest.json`、`metadata.json` 或 README 中的版本字段；它们由同步脚本维护。
 
-每次修改都需升级一次最小版本号（见 [CHANGELOG.md](./CHANGELOG.md)）：
+```bash
+npm run version:check  # 只读校验所有版本槽位是否一致
+npm run version:sync   # 按 VERSION 同步到全部项目文件
+node scripts/bump-version.js X.Y.Z  # 发布节点写入 VERSION 并同步
+```
 
-- **patch**：修复、文档、重构、样式、配置等任意修改 → 第三位 +1
-- **minor**：新功能、向后兼容变更 → 第二位 +1
-- **major**：破坏性变更 → 第一位 +1
+规则：
 
-发版流程：
+- 日常 PR 不改版本号；版本号只在发布节点变更。
+- 修复 / 文档 / 重构默认 patch；新增功能 minor；破坏性变更 major。
+- 发布前更新 `CHANGELOG.md` 的对应小节，并在 `docs/releases/vX.Y.Z.md` 准备发布说明。
+- 发布工作流只上传当前版本 zip 与 `.user.js`，并创建 annotated tag 与 GitHub Release。
 
-1. 修改 `manifest.json` 的 `version` 字段；
-2. 运行 `npm run version:sync` 同步全局版本；
-3. 更新 `CHANGELOG.md` 对应小节；
-4. 提交并创建 PR。
+当前版本见 [`VERSION`](../VERSION)；完整规范见 [docs/version-management.md](../docs/version-management.md)。
 
 ## 代码质量
 
-- 源码文件（`.ts/.js/.vue/.py` 等）超过 **200 行**需按职责拆分为更小模块。
-- 关键逻辑添加中文注释；函数超过 20 行考虑拆分。
-- 提交前确保 `npm test` 与 `npm run build` 通过，无 `console.log` / `debugger` 遗留。
+- 源码文件超过 **200 行**时按职责拆分；新增文件必须登记到 `manifest.json` 的 `content_scripts`，构建脚本会校验遗漏。
+- 环境差异只能放在 `src/platform/`；其余模块不得直接访问浏览器扩展 API。
+- 关键逻辑写中文注释；函数超过 20 行考虑拆分；不要遗留 `console.log` / `debugger`。
+- UI 变更需说明对 Shadow DOM、设计令牌和移动端宽度的影响。
+- 提交前跑 `npm run verify`，确保 lint、测试、双产物构建与用户脚本校验全部通过。
 
 ## 提交 Pull Request
 
-1. 将分支推送到你的 Fork 或本仓库；
-2. 向 `main` 或 `develop` 创建 PR，标题格式同提交规范；
-3. PR 描述包含：变更总结 + 动机 + 测试说明；
-4. 勾选 PR 模板中的审查清单。
+1. 从 `main` 切出分支并提交改动；
+2. 向 `main` 发起 PR，标题遵循提交规范；
+3. PR 描述包含：变更摘要、动机、测试命令与结果、影响的文件或产物；
+4. 勾选 PR 模板中的审查清单；
+5. 至少一位维护者 approve 后 squash merge。
 
 ## 行为准则
 

@@ -43,6 +43,12 @@ jobs:
       - name: Prototype checks
         run: npm run proto:check
 
+      - name: SEO / GEO checks
+        run: npm run seo:check
+
+      - name: Release notes check
+        run: npm run release:check
+
       - name: Smoke tests (jsdom)
         run: npm test
 
@@ -52,16 +58,22 @@ jobs:
       - name: Verify userscript artifact
         run: npm run check:userscript
 
-      # 取 CHANGELOG 顶部当前版本段落作为 Release 说明
+      # 发布说明必须随版本提交，确保每个 Release 都能被搜索引擎与 AI 稳定引用
       - name: Prepare release notes
-        run: awk 'BEGIN{p=0} /^## v/{p++} p==1{print}' CHANGELOG.md > release-notes.md
+        run: |
+          test -s "docs/releases/${GITHUB_REF_NAME}.md" || {
+            echo "缺少 docs/releases/${GITHUB_REF_NAME}.md，请先提交发布说明" >&2
+            exit 1
+          }
 
+      # 只上传当前版本的两个资产，避免把 releases/ 下历史 zip 全部带上
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file release-notes.md \
+            --verify-tag \
+            --title "JD-Auction-Search ${GITHUB_REF_NAME}" \
+            --notes-file "docs/releases/${GITHUB_REF_NAME}.md" \
             releases/jd-auction-search.user.js \
-            releases/jd-auction-search-v*.zip
+            "releases/jd-auction-search-${GITHUB_REF_NAME}.zip"

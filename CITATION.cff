@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "引用本项目时请使用以下元数据。"
+title: "JD-Auction-Search: 京东夺宝岛搜索增强"
+abstract: "为京东夺宝岛 / 拍拍（1paipai.jd.com）列表页提供关键词搜索、跨页聚合、后台续搜与拍卖倒计时的开源浏览器端工具，支持 Tampermonkey 油猴脚本与 Chrome/Edge MV3 扩展。"
+type: software
+version: 1.6.28
+license: MIT
+repository-code: "https://github.com/sutchan/JD-Auction-Search"
+url: "https://sutchan.github.io/JD-Auction-Search/"
+authors:
+  - family-names: "sutchan"
+    name: "sutchan"
+keywords:
+  - 京东夺宝岛搜索
+  - 拍拍搜索
+  - JD auction search
+  - userscript
+  - Tampermonkey
+  - browser extension
+  - Manifest V3
+  - cross-page aggregation

@@ -1,0 +1,28 @@
+{
+  "name": "JD-Auction-Search",
+  "description": "京东夺宝岛（拍拍）列表页搜索增强：跨页聚合全部拍卖商品，按名称/编号/分类/店铺/品牌等字段实时过滤，支持后台续搜、接口失败 DOM 兜底与搜索历史；同一份源码产出油猴脚本（Tampermonkey/Violentmonkey）与 MV3 浏览器扩展（Chrome/Edge）。",
+  "topics": [
+    "jd",
+    "jd-auction",
+    "jd-auction-search",
+    "paipai",
+    "auction",
+    "auction-search",
+    "cross-page-aggregation",
+    "product-search",
+    "keyword-search",
+    "userscript",
+    "tampermonkey",
+    "violentmonkey",
+    "browser-extension",
+    "chrome-extension",
+    "edge-extension",
+    "manifest-v3",
+    "javascript",
+    "e-commerce"
+  ],
+  "homepage": "https://sutchan.github.io/JD-Auction-Search/",
+  "wiki": "https://github.com/sutchan/JD-Auction-Search/wiki",
+  "socialPreview": "docs/social-preview.png",
+  "nameDecision": "保留 JD-Auction-Search：已同时包含品牌词（JD）、类目词（Auction）与意图词（Search），改名会断开 Release、文档与外部引用链接，收益低于成本。"
+}

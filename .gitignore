@@ -58,3 +58,7 @@ releases/*.zip
 docs/*histo*.png
 icons/icon-1024.png
 
+# GEO / 搜索引擎入口文件必须入库
+!llms.txt
+!robots.txt
+
