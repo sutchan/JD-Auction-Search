@@ -51,7 +51,7 @@
 
 1. **静态审计**：`npm run seo:check`，逐项输出 34 个断言与得分；`node scripts/seo-audit.js --json` 可与 `docs/seo/baseline.json` 做机器 diff。
 2. **文件级 diff**：`git diff README.md README_EN.md index.html .github/` 可直接查看新增结构；`git status` 列出新增的 `llms.txt` / `robots.txt` / `sitemap.xml` / `CITATION.cff` / `docs/seo/`。
-3. **线上元信息**：抓取 `https://github.com/sutchan/JD-Auction-Search` 的 `<meta name="description">` 与 `og:title`，应包含新描述；`https://api.github.com/repos/sutchan/JD-Auction-Search` 的 `description` / `topics` / `homepage` 应与 `docs/seo/repo-meta.json` 一致。
+3. **线上元信息**：抓取 `https://github.com/sutchan/JD-Auction-Search` 的 `<meta name="description">` 与 `og:image`；实测描述 167 字符（含仓库名后缀，正文 139 字符）、UTF-8 中文正常、`og:image` 为自定义 repository-images；`https://api.github.com/repos/sutchan/JD-Auction-Search` 的 `description` / `topics` / `homepage` 与 `docs/seo/repo-meta.json` 一致。
 4. **落地页**：Pages 构建后访问 `/`、`/llms.txt`、`/robots.txt`、`/sitemap.xml`，检查 HTTP 200 与 JSON-LD 可解析。
 5. **Wiki**：访问 `https://github.com/sutchan/JD-Auction-Search/wiki`，核对 6 个导航页与 `_Sidebar`；`git clone https://github.com/sutchan/JD-Auction-Search.wiki.git` 后可与 `docs/seo/wiki/` 做逐字 diff。
 

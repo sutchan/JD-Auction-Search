@@ -23,6 +23,6 @@
   ],
   "homepage": "https://sutchan.github.io/JD-Auction-Search/",
   "wiki": "https://github.com/sutchan/JD-Auction-Search/wiki",
-  "socialPreview": "docs/social-preview.png",
+  "socialPreview": "docs/social-preview-1280x640.jpg",
   "nameDecision": "保留 JD-Auction-Search：已同时包含品牌词（JD）、类目词（Auction）与意图词（Search），改名会断开 Release、文档与外部引用链接，收益低于成本。"
 }
