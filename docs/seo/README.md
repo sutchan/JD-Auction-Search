@@ -8,8 +8,8 @@
 |---|---|
 | 仓库 About 描述 | `为京东夺宝岛网页版增加商品搜索功能`（14 字，未覆盖油猴 / 扩展 / 聚合） |
 | Topics | 9 个：auction / browser-extension / greasemonkey / javascript / jd / jd-auction / shopping / tampermonkey / userscript |
-| README 结构 | 13 个 H2，缺「项目速览」「使用说明」「示例」「相关链接」等固定段落 |
-| README FAQ | 7 条问答式标题 |
+| README 结构 | 10 个 H2，缺「项目速览」「使用说明」「示例」「相关链接」等固定段落 |
+| README FAQ | 0 条问答式标题（原为表格式常见问题） |
 | 落地页元信息 | title 29 字；description 83 字；无 canonical、Open Graph、Twitter Card、JSON-LD |
 | AI 可读资源 | 无 `llms.txt`、`robots.txt`、`sitemap.xml`、`CITATION.cff` |
 | Wiki | 未初始化（0 篇） |
@@ -32,7 +32,7 @@
 | 社交预览图 | `docs/social-preview-1280x640.jpg` 1280×640，90 KB（<1 MB） |
 | Release 说明 | `docs/releases/v1.6.28.md` 结构化，Release 工作流校验必需段落 |
 | 静态审计得分 | 100 / 100（`docs/seo/after.json`） |
-| 发布状态（2026-12-07） | 代码已推送 `main`；Pages 已构建；Wiki 已发布；社交预览仍待 UI 上传 |
+| 发布状态（2026-12-07） | 代码已推送 `main`；CI #39 / Release #3 全绿；v1.6.28 Release 已发布；Pages 已构建；Wiki 已发布；社交预览图已上传并生效 |
 
 ## 三、关键词覆盖矩阵
 
@@ -75,7 +75,7 @@
 
 ## 六、限制与待办
 
-- **社交预览图**：GitHub 未提供公开 API，需在 Settings → General → Social preview 手动上传 `docs/social-preview-1280x640.jpg`。
+- **社交预览图**：已于 2026-12-07 通过 Settings → General → Social preview 上传，仓库页 `og:image` 已切换为 `repository-images.githubusercontent.com` 自定义图（91,773 bytes / image/jpeg）。
 - **Wiki 同步**：已于 2026-12-07 发布 8 篇并与源文件逐字一致；后续修改需 clone `.wiki.git` 后推送，或重新执行发布脚本。
 - **仓库改名**：保留 `JD-Auction-Search`。名称已覆盖品牌词（JD）、类目词（Auction）与意图词（Search），改名会断开 Release、文档与外链，收益低于成本。
 - **观测数据**：所有排名 / 流量 / AI 引用结果需在推送并重新索引后记录，本文档不预填任何未测得数值。

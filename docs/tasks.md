@@ -11,9 +11,7 @@ _（当前无进行中任务）_
 
 ### 发布与运营（来源：openspec/check_list.md「发布前」）
 
-- [ ] T-RELEASE-02 Social Preview 上传（素材已就绪：docs/social-preview-1280x640.jpg，1280×640 / 90 KB；GitHub 无公开 API，需 Settings → General → Social preview 手动上传）
 - [ ] T-RELEASE-03 真实运行截图替换 AI 演示图（docs/screenshots：search.png / empty.png / history.png）
-- [ ] T-RELEASE-04 推送后确认 CI 首次全绿，再打 Release 并附 .user.js + zip
 - [ ] T-RELEASE-05 Chrome 商店 / Firefox 附加组件上架或内部分发（Firefox 优先分发脚本）
 
 ### 功能增强（来源：openspec/tasks.md「待规划」）
@@ -47,6 +45,8 @@ _（当前无进行中任务）_
 - [x] T-SEO-09 新增 scripts/seo-audit.js（34 项断言）与 release-notes.js，接入 verify、CI、Release
 - [x] T-SEO-10 前后对比与观测口径：docs/seo/baseline.json（29）→ after.json（100），报告见 docs/seo/README.md
 - [x] T-SEO-11 Wiki 发布上线：8 篇已推送至 `.wiki.git`，与 `docs/seo/wiki/` 逐字一致；Pages 已构建，仓库代码已推送 `main`
+- [x] T-RELEASE-02 社交预览图已上传并生效：仓库页 `og:image` 指向 repository-images，实测 91,773 bytes / image/jpeg
+- [x] T-RELEASE-04 推送后 CI #39 与 Release #3 全绿；v1.6.28 Release 已发布，附 `.user.js` 与 `v1.6.28.zip` 双资产
 
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
 

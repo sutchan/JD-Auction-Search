@@ -36,7 +36,7 @@
       "id": "readme:sections",
       "weight": 8,
       "pass": false,
-      "detail": "H2 段落 13 个"
+      "detail": "H2 段落 10 个"
     },
     {
       "id": "readme:definition",
@@ -48,7 +48,7 @@
       "id": "readme:faq",
       "weight": 6,
       "pass": false,
-      "detail": "问答式 FAQ 7 条（要求 ≥9）"
+      "detail": "问答式 FAQ 0 条（要求 ≥9）"
     },
     {
       "id": "readme:links",
