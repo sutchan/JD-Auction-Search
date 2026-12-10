@@ -176,6 +176,7 @@ module.exports = async function runReviewSuite() {
   JDSApi._requestTemplate = { url: 'https://api.jd.com/auction/list?page=1', method: 'GET' };
   JDSApi.loadAllProducts = async () => { throw new Error('403'); };
   enhancer._resumeFailures = 2;
+  enhancer._resumeStopped = false; // 前序 UI 用例清空搜索会置停止标记，此处显式复位
   const resumeStop = await enhancer._resumeRound();
   ok('后台续搜连续失败三次停止: ' + (resumeStop === false && enhancer._resumeFailures === 3 &&
     enhancer.state.isLoading === false));

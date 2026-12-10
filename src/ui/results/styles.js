@@ -167,8 +167,11 @@
     }
     #jds-results-host .jds-load-more:hover { border-color: var(--primary); color: var(--primary); }
 
-    /* Grid 网格（每行固定 5 个结果，间距对齐京东原生列表的紧凑节奏） */
+    /* Grid 网格（桌面每行 5 个，间距对齐京东原生列表的紧凑节奏；窄屏逐级降列避免卡片挤压） */
     #jds-results-host .jds-product-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 16px 20px 24px; min-height: 420px; }
+    @media (max-width: 1100px) { #jds-results-host .jds-product-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 860px) { #jds-results-host .jds-product-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) { #jds-results-host .jds-product-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px 12px 20px; } }
 
     @media (prefers-reduced-motion: reduce) {
       #jds-results-host .jds-product-card,

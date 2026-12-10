@@ -81,6 +81,9 @@
       const prefix = timeText.replace(/[\d]+\s*天/g, '')
         .replace(/\d{1,3}:\d{1,2}(?::\d{1,2})?/g, '').replace(/\s+/g, ' ').trim();
       el.__jdsRemain = remain;
+      // 截止时间戳：每 tick 用「截止时间 - 当前时间」重算剩余秒数，
+      // 避免 setInterval 被主线程长任务延迟后逐秒累减造成的累计漂移（几十秒后比真实倒计时慢）
+      el.__jdsDeadline = Date.now() + remain * 1000;
       el.__jdsPrefix = prefix ? prefix + ' ' : '';
       el.__jdsType = typeCls;
       el.dataset.remain = String(remain);
@@ -108,7 +111,10 @@
             _els.splice(i, 1);
             continue;
           }
-          el.__jdsRemain = Math.max(0, (el.__jdsRemain || 0) - 1);
+          // 按截止时间戳重算：主线程卡顿/后台标签页节流后仍与真实剩余时间对齐
+          el.__jdsRemain = el.__jdsDeadline
+            ? Math.max(0, Math.round((el.__jdsDeadline - Date.now()) / 1000))
+            : Math.max(0, (el.__jdsRemain || 0) - 1);
           inner.textContent = this.formatRemain(el.__jdsPrefix || '', el.__jdsRemain, el.__jdsType || 'is-ending');
         }
       }, 1000);

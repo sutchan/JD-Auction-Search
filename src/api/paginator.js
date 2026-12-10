@@ -34,9 +34,7 @@
       this._reqCount = 0;
     }
 
-    // 候选模板顺序：最优模板优先，其次拦截过程中缓存的候选（按分数降序）。
-    // 最优模板无法分页重放（无分页参数/接口异常）时回退尝试候选，提升全量召回，
-    // 避免「只有当前页」导致后续页大量符合关键字的商品搜不到。
+    // 候选模板顺序：最优模板优先，其次按分数降序的候选（最优模板无法分页时回退，避免只有当前页）
     const candidates = [];
     if (this._requestTemplate) candidates.push(this._requestTemplate);
     if (this._candidateTemplates && this._candidateTemplates.length) {
@@ -87,8 +85,7 @@
     }
 
     // 锁定最终采用的最优模板，避免后续其它接口覆盖。
-    // 仅锁定「真正可分页」的模板：无分页能力的模板被锁定后会一直只回首页数据，
-    // 后续即使捕获到真正的列表接口也无法替换（结果不全的隐性来源）
+    // 仅锁定「真正可分页」的模板：无分页能力的模板被锁定后会一直只回首页数据（结果不全的隐性来源）
     if (bestTpl && bestPaginated && !this._requestTemplateLocked) {
       this._requestTemplate = bestTpl;
       this._lockRequestTemplate();
@@ -126,8 +123,7 @@
     const start = fromPage || 1;
     let firstPageCount = 0; // 首页（本片起点页）的条数，用于判断「试探注入的 page 是否真的生效」
     // 分页重放须使用「未被拦截器包裹」的原始 fetch：否则分页请求会被自身拦截器二次捕获
-    // （覆盖模板/误把分页响应当首页缓存），且拦截器 clone 响应可能拖慢/报错。
-    // bind(window)：直接取出 window.fetch 引用后裸调用会丢失 this，Chrome 下抛 Illegal invocation
+    // （覆盖模板/误把分页响应当首页缓存）；bind(window) 避免 Chrome 下 Illegal invocation
     const rawFetch = (this._origFetch || window.fetch).bind(window);
     let total = 0;
     let finished = false;
@@ -167,6 +163,12 @@
         finished = false;
         break;
       }
+      // HTTP 200 + 业务错误（限流/风控/参数失效）：不是末页，不能按「0 条」收尾
+      if (this._isBusinessErrorPayload && this._isBusinessErrorPayload(data)) {
+        if (page === start) throw new Error('API业务错误: ' + (data.code != null ? data.code : 'unknown'));
+        finished = false;
+        break;
+      }
       const items = global.JDSUtils.extractProductsFromResponse(data);
       if (!items.length) { finished = true; break; }
       lastFetchedPage = page;
@@ -186,9 +188,7 @@
       }
       // 整页都是重复项：真实末页（服务端忽略分页参数也会在此终止）
       if (added === 0) { finished = true; break; }
-      // 说明：不再用「本页条数 < 首页页大小」提前判末页。接口在末页前也可能返回偏少
-      // 的条数（下架/过滤导致），提前终止会吞掉后续页 → 结果不全。
-      // 统一靠「空页」与「整页重复」两种确定信号终止，最多多花 1 次请求确认末页。
+      // 说明：不按「本页条数 < 首页页大小」提前判末页（末页前可能因下架返回短页），统一靠空页/整页重复信号终止
     }
     // 试探注入的 page 若确实翻出首页之外的新商品 → 视为分页生效
     const paginated = !injected || all.length > firstPageCount;

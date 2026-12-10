@@ -148,4 +148,24 @@
   global.JDSApi._sleep = function _sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   };
+
+  /**
+   * 判断响应体是否为「HTTP 200 但业务失败」的报错载荷。
+   * 京东接口限流/风控常用 200 + { code: 403, message: '...' } 回包，
+   * 旧实现把这种回包当作「本页 0 条 = 末页」，直接停止聚合并标记全量完成，结果被截断。
+   * 只认显式失败信号（success=false 或非成功 code），没有 code 字段的正常列表不受影响。
+   * @private
+   * @param {*} data - 响应 JSON
+   * @returns {boolean}
+   */
+  global.JDSApi._isBusinessErrorPayload = function _isBusinessErrorPayload(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    if (data.success === false || data.ok === false) return true;
+    const code = data.code != null ? data.code
+      : (data.status != null ? data.status
+        : (data.errCode != null ? data.errCode : null));
+    if (code == null) return false;
+    const s = String(code).trim().toLowerCase();
+    return !['0', '200', 'ok', 'success', 'true'].includes(s);
+  };
 })(window.__JDS__ || (window.__JDS__ = {}));

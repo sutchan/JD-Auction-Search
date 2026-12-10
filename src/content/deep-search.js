@@ -36,6 +36,8 @@
     this.state.isLoading = true; this.state._loadingAll = true;
     if (this.state.searchMode && typeof this._syncLoadingHint === 'function') this._syncLoadingHint();
     let keepLoading = false;
+    // 本轮起点商品数：用于判断「本次是否真的拿到新数据」，决定重试计数是清零还是累加
+    const baselineCount = this.state.products.length;
     const pageProgress = (prog) => {
       // 轮内被销毁（清空/离开页面）：忽略迟到回调，不再触碰已卸掉的 UI
       if (!this._inited) return;
@@ -118,7 +120,7 @@
           this._detailRetryTimer = setTimeout(() => {
             this._detailRetryTimer = null;
             if (!this._inited) return;
-            this._autoLoadProducts();
+            this._loadSingle();
           }, 1500);
           // 重试进行中：保持 isLoading=true（搜索态将看到骨架屏），先刷新一次展示
           this._applyFilterAndUpdate();
@@ -132,12 +134,8 @@
       }
 
       // 列表页降级：API 全量分页失败后的兜底。
-      // 关键：京东夺宝岛列表由 AJAX 渲染，API 失败时「页面 DOM 往往也为空」，
-      // 故绝不能把「依赖页面内容」当作唯一退路并就此放弃重试。
-      // - 优先保留拦截器已增量捕获到的任何商品（state.products 已有则不覆盖）；
-      // - DOM 提取结果作为「补充合并」而非「覆盖替换」；
-      // - DOM 也为空且尚无任何数据时：只要未达重试上限，保持加载态等待后续接口恢复
-      //   （_handleApiResponse 会在模板/首页数据抵达时重新触发全量重放），而非永久白屏。
+      // 京东列表由 AJAX 渲染，API 失败时页面 DOM 往往也为空，故不能把 DOM 当唯一退路；
+      // DOM 结果只做「补充合并」，且未达重试上限时保持加载态等待接口恢复。
       const domProducts = global.JDSDom.extractProductsFromDOM();
       if (domProducts.length > 0) {
         // 合并 DOM 提取结果（含拦截器已捕获数据），去重避免重复计数
@@ -154,13 +152,9 @@
         return;
       }
 
-      // 接口与 DOM 双双无数据：勿过早放弃。若仍可能拿到接口数据（未耗尽重试），
-      // 保持 isLoading=true 让面板显示骨架/加载态，等待后续 _handleApiResponse 恢复；
-      // 仅当重试已耗尽且仍无数据时，明确告知用户接口加载失败，由 _applyFilterAndUpdate
-      // 在搜索态展示空态（而非白屏）。无论哪种，都不在这里强行结束重试链路。
+      // 接口与 DOM 双双无数据：未达重试上限时保持加载态，等待后续接口恢复
       if ((this._loadRetries || 0) >= 3) {
-        // 重试已耗尽且仍无任何数据：明确标记接口加载失败（不再期待恢复），
-        // 由 _applyFilterAndUpdate 在搜索态展示失败空态，而非一直挂骨架屏白等。
+        // 重试耗尽仍无任何数据：明确标记接口加载失败，由面板展示失败空态而非白屏
         global.JDSUtils.showToast('toastApiFailed');
         this.state._apiFailed = true;
         this.state.isLoading = false;
@@ -181,7 +175,8 @@
         // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
         // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
         if (!this.state._allLoaded) {
-          this._loadRetries = (this._loadRetries || 0) + 1; // 已排程下一轮续搜时保持 isLoading
+          // 有新数据即清零，连续无新增才累加（旧实现无条件自增会把可用链路一起毒化）
+          this._noteLoadOutcome(baselineCount);
           if (!keepLoading && !this._resumeTimer) this.state.isLoading = false;
           // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
           // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的

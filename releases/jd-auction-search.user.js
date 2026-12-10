@@ -766,13 +766,47 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 
   /**
+   * 同 ID 商品的易变字段清单：后到的捕获（翻页/刷新/竞价推送）应覆盖先到的快照
+   * 名称、图片、链接等稳定字段不在此列，避免接口偶发空值把正确信息冲掉
+   */
+  const FRESH_FIELDS = [
+    'currentPrice', 'price', 'startPrice', 'cappedPrice', 'priceInfo',
+    'recordCount', 'bidCount', 'bidNum', 'bidderCount', 'bidUserCount',
+    'offerCount', 'applyNum', 'applyCount', 'joinCount', 'personCount', 'signUpCount',
+    'status', 'statusText', 'auctionStatus', 'timeText', 'timeLeft', 'remainTime', 'endTime'
+  ];
+
+  /**
+   * 用后到的同 ID 商品刷新易变字段（价格、出价人数、倒计时、状态）
+   * @private
+   * @param {Object} prev - 已收录商品
+   * @param {Object} next - 新捕获的同 ID 商品
+   * @returns {Object} 刷新后的商品（无变化时返回原对象，避免无谓复制）
+   */
+  global.JDSUtils._mergeFreshFields = function _mergeFreshFields(prev, next) {
+    let merged = null;
+    for (const key of FRESH_FIELDS) {
+      const v = next[key];
+      if (v === undefined || v === null || v === '') continue;
+      if (prev[key] === v) continue;
+      if (!merged) merged = { ...prev };
+      merged[key] = v;
+    }
+    return merged || prev;
+  };
+
+  /**
    * 去重商品列表
+   * 同 ID 重复项保留首次出现的位置，但用后到数据的易变字段刷新价格/出价人数/倒计时——
+   * 旧实现「首条即定稿」，拍卖价格与出价人数在翻页、竞价推送后永不更新。
    * @param {Array} products - 商品数组
-   * @returns {Array} - 去重后的数组
+   * @returns {Array} - 去重（并刷新易变字段）后的数组
    */
   global.JDSUtils.deduplicateProducts = function deduplicateProducts(products) {
-    const seen = new Set();
-    return products.filter(product => {
+    const indexByKey = new Map();
+    const out = [];
+    for (const product of products) {
+      if (!product || typeof product !== 'object') continue;
       const id = this.getProductId(product);
       // 有 id 用 id 去重（精确）；无 id 的商品（接口部分对象不带 id 字段）不能用「无 id 即丢弃」，
       // 否则会被整条静默丢失 → 搜索结果不全。改用内容指纹（名称+价格+主图）兜底去重，
@@ -784,10 +818,15 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
             this.getProductPrice(product) || '',
             this.getProductImage(product) || ''
           ].join('|');
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+      if (!indexByKey.has(key)) {
+        indexByKey.set(key, out.length);
+        out.push(product);
+        continue;
+      }
+      const idx = indexByKey.get(key);
+      out[idx] = this._mergeFreshFields(out[idx], product);
+    }
+    return out;
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
@@ -1562,6 +1601,26 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSApi._sleep = function _sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   };
+
+  /**
+   * 判断响应体是否为「HTTP 200 但业务失败」的报错载荷。
+   * 京东接口限流/风控常用 200 + { code: 403, message: '...' } 回包，
+   * 旧实现把这种回包当作「本页 0 条 = 末页」，直接停止聚合并标记全量完成，结果被截断。
+   * 只认显式失败信号（success=false 或非成功 code），没有 code 字段的正常列表不受影响。
+   * @private
+   * @param {*} data - 响应 JSON
+   * @returns {boolean}
+   */
+  global.JDSApi._isBusinessErrorPayload = function _isBusinessErrorPayload(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    if (data.success === false || data.ok === false) return true;
+    const code = data.code != null ? data.code
+      : (data.status != null ? data.status
+        : (data.errCode != null ? data.errCode : null));
+    if (code == null) return false;
+    const s = String(code).trim().toLowerCase();
+    return !['0', '200', 'ok', 'success', 'true'].includes(s);
+  };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
 // ---- 14/44 src/api/paginator.js ----
@@ -1601,9 +1660,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       this._reqCount = 0;
     }
 
-    // 候选模板顺序：最优模板优先，其次拦截过程中缓存的候选（按分数降序）。
-    // 最优模板无法分页重放（无分页参数/接口异常）时回退尝试候选，提升全量召回，
-    // 避免「只有当前页」导致后续页大量符合关键字的商品搜不到。
+    // 候选模板顺序：最优模板优先，其次按分数降序的候选（最优模板无法分页时回退，避免只有当前页）
     const candidates = [];
     if (this._requestTemplate) candidates.push(this._requestTemplate);
     if (this._candidateTemplates && this._candidateTemplates.length) {
@@ -1654,8 +1711,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     }
 
     // 锁定最终采用的最优模板，避免后续其它接口覆盖。
-    // 仅锁定「真正可分页」的模板：无分页能力的模板被锁定后会一直只回首页数据，
-    // 后续即使捕获到真正的列表接口也无法替换（结果不全的隐性来源）
+    // 仅锁定「真正可分页」的模板：无分页能力的模板被锁定后会一直只回首页数据（结果不全的隐性来源）
     if (bestTpl && bestPaginated && !this._requestTemplateLocked) {
       this._requestTemplate = bestTpl;
       this._lockRequestTemplate();
@@ -1693,8 +1749,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     const start = fromPage || 1;
     let firstPageCount = 0; // 首页（本片起点页）的条数，用于判断「试探注入的 page 是否真的生效」
     // 分页重放须使用「未被拦截器包裹」的原始 fetch：否则分页请求会被自身拦截器二次捕获
-    // （覆盖模板/误把分页响应当首页缓存），且拦截器 clone 响应可能拖慢/报错。
-    // bind(window)：直接取出 window.fetch 引用后裸调用会丢失 this，Chrome 下抛 Illegal invocation
+    // （覆盖模板/误把分页响应当首页缓存）；bind(window) 避免 Chrome 下 Illegal invocation
     const rawFetch = (this._origFetch || window.fetch).bind(window);
     let total = 0;
     let finished = false;
@@ -1734,6 +1789,12 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         finished = false;
         break;
       }
+      // HTTP 200 + 业务错误（限流/风控/参数失效）：不是末页，不能按「0 条」收尾
+      if (this._isBusinessErrorPayload && this._isBusinessErrorPayload(data)) {
+        if (page === start) throw new Error('API业务错误: ' + (data.code != null ? data.code : 'unknown'));
+        finished = false;
+        break;
+      }
       const items = global.JDSUtils.extractProductsFromResponse(data);
       if (!items.length) { finished = true; break; }
       lastFetchedPage = page;
@@ -1753,9 +1814,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       }
       // 整页都是重复项：真实末页（服务端忽略分页参数也会在此终止）
       if (added === 0) { finished = true; break; }
-      // 说明：不再用「本页条数 < 首页页大小」提前判末页。接口在末页前也可能返回偏少
-      // 的条数（下架/过滤导致），提前终止会吞掉后续页 → 结果不全。
-      // 统一靠「空页」与「整页重复」两种确定信号终止，最多多花 1 次请求确认末页。
+      // 说明：不按「本页条数 < 首页页大小」提前判末页（末页前可能因下架返回短页），统一靠空页/整页重复信号终止
     }
     // 试探注入的 page 若确实翻出首页之外的新商品 → 视为分页生效
     const paginated = !injected || all.length > firstPageCount;
@@ -1798,7 +1857,18 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       // 预算已耗尽：额外排序维度不再有意义，避免空转（把剩余预算留给默认维度的翻页）
       if (axis && this._reqCount >= this.MAX_REQUESTS_PER_RUN) break;
       const tplForAxis = axis ? this._applySortAxis(tpl, axis) : tpl;
-      const pageResult = await this._replayTemplate(tplForAxis, maxPages, onPage, seen, fromPage);
+      let pageResult;
+      try {
+        pageResult = await this._replayTemplate(tplForAxis, maxPages, onPage, seen, fromPage);
+      } catch (e) {
+        // 额外排序轴的首屏请求失败（限流/接口不认该排序值）只应放弃这一条轴，
+        // 不能把整个模板（含已聚合的默认维度结果）抛给上层丢弃 —— 旧实现会整块 continue，
+        // 表现为「默认排序明明翻到几十页，结果却只剩候选模板里的首页数据」。
+        if (!axis) throw e; // 默认维度都拿不到数据：交由上层换候选模板
+        finished = false;   // 额外维度失败 ≠ 已到末页，保留已聚合结果继续
+        if (global.JDSUtils && global.JDSUtils.log) global.JDSUtils.log('排序维度重放失败: ' + axis.key + '=' + axis.value, e);
+        continue;
+      }
       if (!pageResult) continue;
       if (pageResult.paginated) paginated = true;
       if (typeof pageResult.lastFetchedPage === 'number') {
@@ -2863,8 +2933,11 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     }
     #jds-results-host .jds-load-more:hover { border-color: var(--primary); color: var(--primary); }
 
-    /* Grid 网格（每行固定 5 个结果，间距对齐京东原生列表的紧凑节奏） */
+    /* Grid 网格（桌面每行 5 个，间距对齐京东原生列表的紧凑节奏；窄屏逐级降列避免卡片挤压） */
     #jds-results-host .jds-product-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 16px 20px 24px; min-height: 420px; }
+    @media (max-width: 1100px) { #jds-results-host .jds-product-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 860px) { #jds-results-host .jds-product-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) { #jds-results-host .jds-product-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px 12px 20px; } }
 
     @media (prefers-reduced-motion: reduce) {
       #jds-results-host .jds-product-card,
@@ -2914,15 +2987,12 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       background: #fff; padding: 0;
       display: none;
       pointer-events: auto;
-      /* 水平居中：固定宽度 1230px，left:50% + translateX(-50%) 实现居中 */
+      /* 水平居中：桌面 1230px（每行 5 个），窄屏由 max-width 收进视口，不再横向溢出 */
       left: 50%; right: auto; transform: translateX(-50%);
-      width: 1230px; max-width: 1230px;
+      width: 1230px; max-width: 100%;
     }
     #jds-results-host .jds-results-panel.is-visible { display: block; }
   `;
-
-  // 结果面板固定宽度（px），保证每行 5 个结果的稳定布局
-  const PANEL_WIDTH = 1230;
 
   /**
    * 初始化结果面板宿主 — 真实 DOM（非 Shadow）挂在 body
@@ -2950,11 +3020,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     panel.className = 'jds-results-panel';
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-label', getMessage('a11yResultsPanel'));
-    // 结果面板固定宽度并居中（由 CSS width/max-width + left:50%/translateX 控制），
-    // 不随原生列表宽度变化，保证每行 5 个结果的稳定布局。宽度是常量，只在初始化时写一次，
-    // 滚动帧内只更新 top，避免每帧写样式触发额外重排
-    panel.style.maxWidth = PANEL_WIDTH + 'px';
-    panel.style.width = PANEL_WIDTH + 'px';
+    // 宽度全部交给 CSS（1230px + max-width:100%）：
+    // 旧实现同时写死内联 width/max-width，窄屏无法收缩，面板右侧内容被裁掉；
+    // 且滚动帧内不再有样式写入，避免额外重排。
     host.appendChild(panel);
 
     // 「继续加载」吸顶状态条：放在结果面板内部顶端，随面板滚动始终可见，
@@ -3312,6 +3380,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       const prefix = timeText.replace(/[\d]+\s*天/g, '')
         .replace(/\d{1,3}:\d{1,2}(?::\d{1,2})?/g, '').replace(/\s+/g, ' ').trim();
       el.__jdsRemain = remain;
+      // 截止时间戳：每 tick 用「截止时间 - 当前时间」重算剩余秒数，
+      // 避免 setInterval 被主线程长任务延迟后逐秒累减造成的累计漂移（几十秒后比真实倒计时慢）
+      el.__jdsDeadline = Date.now() + remain * 1000;
       el.__jdsPrefix = prefix ? prefix + ' ' : '';
       el.__jdsType = typeCls;
       el.dataset.remain = String(remain);
@@ -3339,7 +3410,10 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
             _els.splice(i, 1);
             continue;
           }
-          el.__jdsRemain = Math.max(0, (el.__jdsRemain || 0) - 1);
+          // 按截止时间戳重算：主线程卡顿/后台标签页节流后仍与真实剩余时间对齐
+          el.__jdsRemain = el.__jdsDeadline
+            ? Math.max(0, Math.round((el.__jdsDeadline - Date.now()) / 1000))
+            : Math.max(0, (el.__jdsRemain || 0) - 1);
           inner.textContent = this.formatRemain(el.__jdsPrefix || '', el.__jdsRemain, el.__jdsType || 'is-ending');
         }
       }, 1000);
@@ -4623,6 +4697,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       this._detailRetry = false;
       this._resumeTimer = null;
       this._resumeRunning = false;
+      this._resumeStopped = false;
       this._resumeFromPage = 1;
       this._resumeFailures = 0;
 
@@ -4641,8 +4716,20 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
       // 观察DOM变化
       global.JDSDom.observeDOM(this.state, () => {
-        // 搜索模式下原生列表已隐藏，结果由面板渲染，跳过原生显示更新
-        if (this.state.searchMode) return;
+        // 搜索态：原生列表被结果面板遮挡，但京东仍会异步渲染卡片。
+        // 接口长时间无数据时，持续用 DOM 兜底补齐，避免「接口挂了 → 面板永远空」；
+        // 已有数据时不重复提取，防止每 150ms 全量扫描列表。
+        if (this.state.searchMode) {
+          if (this.state.products.length === 0 && !this._isDetailPage()) {
+            const domProducts = global.JDSDom.extractProductsFromDOM();
+            if (domProducts.length) {
+              this.state.products = global.JDSUtils.deduplicateProducts(domProducts);
+              this.state._apiFailed = false;
+              if (typeof this._scheduleFilterUpdate === 'function') this._scheduleFilterUpdate(0);
+            }
+          }
+          return;
+        }
         // 原生列表变化（DOM 提取价格缓存基于页面结构）需失效缓存，下次渲染重新构建
         global.JDSDom._priceTextCache = null;
         global.JDSDom.updateProductDisplay(this.state);
@@ -4658,8 +4745,26 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
           this.state.isLoading = false;
           return;
         }
-        this._autoLoadProducts();
+        this._loadSingle();
       }, 2000);
+    },
+
+    /**
+     * 全量聚合单飞入口：预热、首搜、详情页重试共用同一个在途 Promise。
+     * 旧实现三处各自调用 _autoLoadProducts()，会在「预热未完成时用户已搜索」等时序下并行跑两条
+     * 120 页重放链路，导致请求预算互相挤占、isLoading 反复复位、结果面板抖动。
+     * @private
+     * @returns {Promise<void>} 本次聚合结束（失败已吞掉，不向调用方抛错）
+     */
+    _loadSingle() {
+      if (this._loadPromise) return this._loadPromise;
+      const run = this._autoLoadProducts()
+        .catch(() => {})
+        .then(() => {
+          if (this._loadPromise === run) this._loadPromise = null;
+        });
+      this._loadPromise = run;
+      return run;
     },
 
     /**
@@ -4721,6 +4826,10 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     if (products.length > 0) {
       // 拦截器增量捕获到数据：清除先前的「加载失败」标记，恢复正常展示
       this.state._apiFailed = false;
+      // 真实接口已返回商品：复位「全量重放失败次数」。旧实现把计数当全局状态累计，
+      // 首屏模板晚到导致前 3 次空跑后，计数永久停在 3，后续即使模板就绪也再不会重放，
+      // 搜索结果永远只有当前页（毒化）。
+      this._loadRetries = 0;
       this.state.products = global.JDSUtils.deduplicateProducts([
         ...this.state.products,
         ...products
@@ -4765,6 +4874,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       // 导致「清除搜索后原生列表空白、商品不恢复」。改为仅用结果面板（fixed 白底覆盖层）
       // 遮挡原生列表，原生列表始终存活、京东持续维护，清除搜索后面板隐藏即天然恢复。
       this.state.searchMode = true;
+      // 用户重新进入搜索态：解除「清空搜索时的后台续搜停止」标记，允许继续聚合后续页面
+      this._resumeStopped = false;
 
       // 先立即用「当前已聚合的商品」渲染结果（首屏数据即可搜），
       // 避免卡在骨架屏等待全量分页加载完成才显示，导致接口慢/失败时结果长期不显示。
@@ -4788,19 +4899,22 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       // 仅在「尚未成功全量聚合」( !_allLoaded ) 且「无进行中加载」时触发；
       // 不依赖「成败都置位」的标志，否则首次全量加载失败（模板未就绪/接口慢）后
       // 后续捕获到模板或首页数据也不会重试 → 只渲染残缺的 state.products → 结果不全。
-      // _loadRetries 限制真实重放次数上限（最多 3 次），防止模板永久缺失时无限重放。
+      // _loadRetries 限制真实重放次数上限（最多 3 次），防止模板永久缺失时无限重放；
+      // 计数只在「连续无任何新增数据」时累加（见 deep-search.js finally），一旦接口返回商品即清零。
+      // 统一走 _loadSingle：与首屏预热、详情页重试共享同一个在途 Promise，避免并行跑多条重放链路。
       if (!this.state._allLoaded && !this._loadPromise && (this._loadRetries || 0) < 3) {
-        this._loadPromise = this._autoLoadProducts()
-          .catch(() => {})
-          .then(() => { this._loadPromise = null; });
+        this._loadSingle();
       }
     } else {
       // 浏览模式：退出搜索态、隐藏结果面板。
       // 原生列表始终存活（搜索态仅被结果面板覆盖层遮挡，从未 display:none），
       // 隐藏面板后即天然恢复显示，无需额外 showNativeProducts，彻底规避
       // 「清除搜索后原生列表空白/不恢复」的虚拟列表卸载问题。
+      // 仅「从搜索态退出」才算清空搜索：浏览态自身的刷新（预热/后台续搜进度）不能停掉续搜链
+      const wasSearching = this.state.searchMode === true;
       this.state.searchMode = false;
       global.JDSUI.hideResults();
+      if (wasSearching && typeof this._cancelBackgroundResume === 'function') this._cancelBackgroundResume();
       // 退出搜索态：清空一次性状态，下次搜索可重新走详情页延时重试
       this._detailRetry = false;
     }
@@ -4832,6 +4946,18 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       this._filterTimer = null;
       this._applyFilterAndUpdate();
     }, wait);
+  };
+
+  /**
+   * 记录一轮全量聚合的结果，维护「连续失败」计数。
+   * 有新数据即清零，只有连续 3 轮颗粒无收才判定接口失败；
+   * 避免旧实现「无条件自增 + 全局共享」把后续可用链路一起毒化。
+   * @private
+   * @param {number} baselineCount - 本轮开始前的商品数
+   */
+  enhancer._noteLoadOutcome = function (baselineCount) {
+    if (this.state.products.length > baselineCount) this._loadRetries = 0;
+    else this._loadRetries = (this._loadRetries || 0) + 1;
   };
 
   /**
@@ -4909,6 +5035,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     this.state.isLoading = true; this.state._loadingAll = true;
     if (this.state.searchMode && typeof this._syncLoadingHint === 'function') this._syncLoadingHint();
     let keepLoading = false;
+    // 本轮起点商品数：用于判断「本次是否真的拿到新数据」，决定重试计数是清零还是累加
+    const baselineCount = this.state.products.length;
     const pageProgress = (prog) => {
       // 轮内被销毁（清空/离开页面）：忽略迟到回调，不再触碰已卸掉的 UI
       if (!this._inited) return;
@@ -4991,7 +5119,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
           this._detailRetryTimer = setTimeout(() => {
             this._detailRetryTimer = null;
             if (!this._inited) return;
-            this._autoLoadProducts();
+            this._loadSingle();
           }, 1500);
           // 重试进行中：保持 isLoading=true（搜索态将看到骨架屏），先刷新一次展示
           this._applyFilterAndUpdate();
@@ -5005,12 +5133,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
       }
 
       // 列表页降级：API 全量分页失败后的兜底。
-      // 关键：京东夺宝岛列表由 AJAX 渲染，API 失败时「页面 DOM 往往也为空」，
-      // 故绝不能把「依赖页面内容」当作唯一退路并就此放弃重试。
-      // - 优先保留拦截器已增量捕获到的任何商品（state.products 已有则不覆盖）；
-      // - DOM 提取结果作为「补充合并」而非「覆盖替换」；
-      // - DOM 也为空且尚无任何数据时：只要未达重试上限，保持加载态等待后续接口恢复
-      //   （_handleApiResponse 会在模板/首页数据抵达时重新触发全量重放），而非永久白屏。
+      // 京东列表由 AJAX 渲染，API 失败时页面 DOM 往往也为空，故不能把 DOM 当唯一退路；
+      // DOM 结果只做「补充合并」，且未达重试上限时保持加载态等待接口恢复。
       const domProducts = global.JDSDom.extractProductsFromDOM();
       if (domProducts.length > 0) {
         // 合并 DOM 提取结果（含拦截器已捕获数据），去重避免重复计数
@@ -5027,13 +5151,9 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         return;
       }
 
-      // 接口与 DOM 双双无数据：勿过早放弃。若仍可能拿到接口数据（未耗尽重试），
-      // 保持 isLoading=true 让面板显示骨架/加载态，等待后续 _handleApiResponse 恢复；
-      // 仅当重试已耗尽且仍无数据时，明确告知用户接口加载失败，由 _applyFilterAndUpdate
-      // 在搜索态展示空态（而非白屏）。无论哪种，都不在这里强行结束重试链路。
+      // 接口与 DOM 双双无数据：未达重试上限时保持加载态，等待后续接口恢复
       if ((this._loadRetries || 0) >= 3) {
-        // 重试已耗尽且仍无任何数据：明确标记接口加载失败（不再期待恢复），
-        // 由 _applyFilterAndUpdate 在搜索态展示失败空态，而非一直挂骨架屏白等。
+        // 重试耗尽仍无任何数据：明确标记接口加载失败，由面板展示失败空态而非白屏
         global.JDSUtils.showToast('toastApiFailed');
         this.state._apiFailed = true;
         this.state.isLoading = false;
@@ -5054,7 +5174,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
         // 由 _handleApiResponse → _applyFilterAndUpdate 再次触发全量重放（受 _loadRetries<3 限制），
         // 避免首轮因模板未就绪/接口慢而失败 → 永久用残缺数据渲染（搜索结果不全）。
         if (!this.state._allLoaded) {
-          this._loadRetries = (this._loadRetries || 0) + 1; // 已排程下一轮续搜时保持 isLoading
+          // 有新数据即清零，连续无新增才累加（旧实现无条件自增会把可用链路一起毒化）
+          this._noteLoadOutcome(baselineCount);
           if (!keepLoading && !this._resumeTimer) this.state.isLoading = false;
           // 重试耗尽且依然没有任何数据：必须显式落到「接口失败」空态。
           // 触发条件（search.js 中 <3 才发起加载）在计数自增前判断，若只在上面的
@@ -5093,11 +5214,16 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
    * @private
    */
   enhancer._scheduleBackgroundResume = function () {
-    if (this._resumeTimer || this._resumeRunning) return;
+    if (this._resumeTimer || this._resumeRunning || this._resumeStopped) return;
     const delay = global.JDSApi.RESUME_INTERVAL_MS || 1500;
     this._resumeTimer = setTimeout(() => {
       this._resumeTimer = null;
-      if (!this._inited) return; // 排程后被销毁：不再发起请求
+      if (!this._inited || this._resumeStopped) return; // 排程后被销毁/被清空搜索：不再发起请求
+      // 全量聚合仍在途（预热/首搜/详情页重试）：让位给单飞链路，稍后再排，避免两条链路并行
+      if (this._loadPromise || this.state._loadingAll) {
+        this._scheduleBackgroundResume();
+        return;
+      }
       this._resumeRunning = true;
       this._resumeRound()
         // 未达末页则自动排下一轮（此前只跑一轮就停，后台续搜链在此断开）
@@ -5113,6 +5239,16 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 
   /**
+   * 停止后台续搜：清空定时器并置停止标记，使在途一轮结束后不再排下一轮。
+   * 由「清空搜索」触发——面板已隐藏时继续每 1.5 秒翻页只耗流量，用户看不到结果。
+   * @private
+   */
+  enhancer._cancelBackgroundResume = function () {
+    this._resumeStopped = true;
+    if (this._resumeTimer) { clearTimeout(this._resumeTimer); this._resumeTimer = null; }
+  };
+
+  /**
    * 执行一轮后台续搜：从上次续搜起点继续翻页，返回是否需要继续下一轮。
    * @private
    * @returns {Promise<boolean>} true 表示仍未到末页，应继续排程下一轮
@@ -5120,6 +5256,8 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   enhancer._resumeRound = async function () {
     // 销毁守卫：destroy 后不再发起任何重放请求
     if (!this._inited) return false;
+    // 停止标记（清空搜索）：在途一轮结束后不得再触发后续翻页
+    if (this._resumeStopped) return false;
     // 无真实列表模板：后台续搜无数据基础，停止（交由拦截器后续捕获到模板后再触发）
     if (!global.JDSApi._requestTemplate) { this.state.isLoading = false; global.JDSUI.setLoadingHint(false); return false; }
     // 跨轮总页数刹车：接口始终不返空页时兜底终止，避免后台无限续翻

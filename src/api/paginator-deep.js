@@ -30,7 +30,18 @@
       // 预算已耗尽：额外排序维度不再有意义，避免空转（把剩余预算留给默认维度的翻页）
       if (axis && this._reqCount >= this.MAX_REQUESTS_PER_RUN) break;
       const tplForAxis = axis ? this._applySortAxis(tpl, axis) : tpl;
-      const pageResult = await this._replayTemplate(tplForAxis, maxPages, onPage, seen, fromPage);
+      let pageResult;
+      try {
+        pageResult = await this._replayTemplate(tplForAxis, maxPages, onPage, seen, fromPage);
+      } catch (e) {
+        // 额外排序轴的首屏请求失败（限流/接口不认该排序值）只应放弃这一条轴，
+        // 不能把整个模板（含已聚合的默认维度结果）抛给上层丢弃 —— 旧实现会整块 continue，
+        // 表现为「默认排序明明翻到几十页，结果却只剩候选模板里的首页数据」。
+        if (!axis) throw e; // 默认维度都拿不到数据：交由上层换候选模板
+        finished = false;   // 额外维度失败 ≠ 已到末页，保留已聚合结果继续
+        if (global.JDSUtils && global.JDSUtils.log) global.JDSUtils.log('排序维度重放失败: ' + axis.key + '=' + axis.value, e);
+        continue;
+      }
       if (!pageResult) continue;
       if (pageResult.paginated) paginated = true;
       if (typeof pageResult.lastFetchedPage === 'number') {

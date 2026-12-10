@@ -19,11 +19,16 @@
    * @private
    */
   enhancer._scheduleBackgroundResume = function () {
-    if (this._resumeTimer || this._resumeRunning) return;
+    if (this._resumeTimer || this._resumeRunning || this._resumeStopped) return;
     const delay = global.JDSApi.RESUME_INTERVAL_MS || 1500;
     this._resumeTimer = setTimeout(() => {
       this._resumeTimer = null;
-      if (!this._inited) return; // 排程后被销毁：不再发起请求
+      if (!this._inited || this._resumeStopped) return; // 排程后被销毁/被清空搜索：不再发起请求
+      // 全量聚合仍在途（预热/首搜/详情页重试）：让位给单飞链路，稍后再排，避免两条链路并行
+      if (this._loadPromise || this.state._loadingAll) {
+        this._scheduleBackgroundResume();
+        return;
+      }
       this._resumeRunning = true;
       this._resumeRound()
         // 未达末页则自动排下一轮（此前只跑一轮就停，后台续搜链在此断开）
@@ -39,6 +44,16 @@
   };
 
   /**
+   * 停止后台续搜：清空定时器并置停止标记，使在途一轮结束后不再排下一轮。
+   * 由「清空搜索」触发——面板已隐藏时继续每 1.5 秒翻页只耗流量，用户看不到结果。
+   * @private
+   */
+  enhancer._cancelBackgroundResume = function () {
+    this._resumeStopped = true;
+    if (this._resumeTimer) { clearTimeout(this._resumeTimer); this._resumeTimer = null; }
+  };
+
+  /**
    * 执行一轮后台续搜：从上次续搜起点继续翻页，返回是否需要继续下一轮。
    * @private
    * @returns {Promise<boolean>} true 表示仍未到末页，应继续排程下一轮
@@ -46,6 +61,8 @@
   enhancer._resumeRound = async function () {
     // 销毁守卫：destroy 后不再发起任何重放请求
     if (!this._inited) return false;
+    // 停止标记（清空搜索）：在途一轮结束后不得再触发后续翻页
+    if (this._resumeStopped) return false;
     // 无真实列表模板：后台续搜无数据基础，停止（交由拦截器后续捕获到模板后再触发）
     if (!global.JDSApi._requestTemplate) { this.state.isLoading = false; global.JDSUI.setLoadingHint(false); return false; }
     // 跨轮总页数刹车：接口始终不返空页时兜底终止，避免后台无限续翻

@@ -60,6 +60,19 @@ _（当前无进行中任务）_
 - [x] T-SEO-19 方案文档 `docs/seo/page-plan.md`（页面矩阵 / 关键词分工 / 抓取索引 / GEO / 性能 / 可访问性 / 验证 / 优先级），并更新 docs/seo/README.md、docs/README.md、README、README_EN 链接表
 - [x] T-SEO-20 `.gitignore` 补 `/tmp/`，与「临时文件统一进 tmp/」约定一致
 
+### 功能与交互缺陷整改（2026-12-10）
+
+- [x] T-FIX-01 统一单飞：预热 / 首搜 / 详情页重试 / 续搜全部走 `_loadSingle()` 复用 `_loadPromise`，续搜遇到在途聚合时让位重排
+- [x] T-FIX-02 重试计数不再毒化：`_noteLoadOutcome(baseline)` 仅「连续无新增」累加，接口返回商品即清零
+- [x] T-FIX-03 排序轴异常隔离：额外轴失败只放弃该轴并保留已聚合结果，默认维度失败才换候选模板
+- [x] T-FIX-04 清空搜索停止后台续搜且不误杀：仅从搜索态退出时 `_cancelBackgroundResume()`，浏览态刷新不再断开续搜链
+- [x] T-FIX-05 结果面板宽度收敛：CSS `width:1230px; max-width:100%` + 1100/860/640 三档降列，删除 JS 内联宽度
+- [x] T-FIX-06 倒计时按绝对截止时间戳重算，消除累减漂移
+- [x] T-FIX-07 HTTP 200 业务错误识别：首屏抛错换模板，中途保留已完成页并标未完成
+- [x] T-FIX-08 搜索态 DOM 兜底：聚合为空且非详情页时从当前 DOM 提取并清除失败标记
+- [x] T-FIX-09 重复商品刷新易变字段：`FRESH_FIELDS` 合并价格 / 出价人数 / 状态 / 倒计时，稳定字段不被空值覆盖
+- [x] T-FIX-10 新增 `scripts/smoke/suites/hardening.js`（20 项断言）覆盖上述行为；断言 212→232，spec 补 §5.2 并发与容错契约
+
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
 
 ### v1.6.28（审查整改）

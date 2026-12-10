@@ -20,6 +20,10 @@
     if (products.length > 0) {
       // 拦截器增量捕获到数据：清除先前的「加载失败」标记，恢复正常展示
       this.state._apiFailed = false;
+      // 真实接口已返回商品：复位「全量重放失败次数」。旧实现把计数当全局状态累计，
+      // 首屏模板晚到导致前 3 次空跑后，计数永久停在 3，后续即使模板就绪也再不会重放，
+      // 搜索结果永远只有当前页（毒化）。
+      this._loadRetries = 0;
       this.state.products = global.JDSUtils.deduplicateProducts([
         ...this.state.products,
         ...products
@@ -64,6 +68,8 @@
       // 导致「清除搜索后原生列表空白、商品不恢复」。改为仅用结果面板（fixed 白底覆盖层）
       // 遮挡原生列表，原生列表始终存活、京东持续维护，清除搜索后面板隐藏即天然恢复。
       this.state.searchMode = true;
+      // 用户重新进入搜索态：解除「清空搜索时的后台续搜停止」标记，允许继续聚合后续页面
+      this._resumeStopped = false;
 
       // 先立即用「当前已聚合的商品」渲染结果（首屏数据即可搜），
       // 避免卡在骨架屏等待全量分页加载完成才显示，导致接口慢/失败时结果长期不显示。
@@ -87,19 +93,22 @@
       // 仅在「尚未成功全量聚合」( !_allLoaded ) 且「无进行中加载」时触发；
       // 不依赖「成败都置位」的标志，否则首次全量加载失败（模板未就绪/接口慢）后
       // 后续捕获到模板或首页数据也不会重试 → 只渲染残缺的 state.products → 结果不全。
-      // _loadRetries 限制真实重放次数上限（最多 3 次），防止模板永久缺失时无限重放。
+      // _loadRetries 限制真实重放次数上限（最多 3 次），防止模板永久缺失时无限重放；
+      // 计数只在「连续无任何新增数据」时累加（见 deep-search.js finally），一旦接口返回商品即清零。
+      // 统一走 _loadSingle：与首屏预热、详情页重试共享同一个在途 Promise，避免并行跑多条重放链路。
       if (!this.state._allLoaded && !this._loadPromise && (this._loadRetries || 0) < 3) {
-        this._loadPromise = this._autoLoadProducts()
-          .catch(() => {})
-          .then(() => { this._loadPromise = null; });
+        this._loadSingle();
       }
     } else {
       // 浏览模式：退出搜索态、隐藏结果面板。
       // 原生列表始终存活（搜索态仅被结果面板覆盖层遮挡，从未 display:none），
       // 隐藏面板后即天然恢复显示，无需额外 showNativeProducts，彻底规避
       // 「清除搜索后原生列表空白/不恢复」的虚拟列表卸载问题。
+      // 仅「从搜索态退出」才算清空搜索：浏览态自身的刷新（预热/后台续搜进度）不能停掉续搜链
+      const wasSearching = this.state.searchMode === true;
       this.state.searchMode = false;
       global.JDSUI.hideResults();
+      if (wasSearching && typeof this._cancelBackgroundResume === 'function') this._cancelBackgroundResume();
       // 退出搜索态：清空一次性状态，下次搜索可重新走详情页延时重试
       this._detailRetry = false;
     }
@@ -131,6 +140,18 @@
       this._filterTimer = null;
       this._applyFilterAndUpdate();
     }, wait);
+  };
+
+  /**
+   * 记录一轮全量聚合的结果，维护「连续失败」计数。
+   * 有新数据即清零，只有连续 3 轮颗粒无收才判定接口失败；
+   * 避免旧实现「无条件自增 + 全局共享」把后续可用链路一起毒化。
+   * @private
+   * @param {number} baselineCount - 本轮开始前的商品数
+   */
+  enhancer._noteLoadOutcome = function (baselineCount) {
+    if (this.state.products.length > baselineCount) this._loadRetries = 0;
+    else this._loadRetries = (this._loadRetries || 0) + 1;
   };
 
   /**

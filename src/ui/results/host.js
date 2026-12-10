@@ -22,15 +22,12 @@
       background: #fff; padding: 0;
       display: none;
       pointer-events: auto;
-      /* 水平居中：固定宽度 1230px，left:50% + translateX(-50%) 实现居中 */
+      /* 水平居中：桌面 1230px（每行 5 个），窄屏由 max-width 收进视口，不再横向溢出 */
       left: 50%; right: auto; transform: translateX(-50%);
-      width: 1230px; max-width: 1230px;
+      width: 1230px; max-width: 100%;
     }
     #jds-results-host .jds-results-panel.is-visible { display: block; }
   `;
-
-  // 结果面板固定宽度（px），保证每行 5 个结果的稳定布局
-  const PANEL_WIDTH = 1230;
 
   /**
    * 初始化结果面板宿主 — 真实 DOM（非 Shadow）挂在 body
@@ -58,11 +55,9 @@
     panel.className = 'jds-results-panel';
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-label', getMessage('a11yResultsPanel'));
-    // 结果面板固定宽度并居中（由 CSS width/max-width + left:50%/translateX 控制），
-    // 不随原生列表宽度变化，保证每行 5 个结果的稳定布局。宽度是常量，只在初始化时写一次，
-    // 滚动帧内只更新 top，避免每帧写样式触发额外重排
-    panel.style.maxWidth = PANEL_WIDTH + 'px';
-    panel.style.width = PANEL_WIDTH + 'px';
+    // 宽度全部交给 CSS（1230px + max-width:100%）：
+    // 旧实现同时写死内联 width/max-width，窄屏无法收缩，面板右侧内容被裁掉；
+    // 且滚动帧内不再有样式写入，避免额外重排。
     host.appendChild(panel);
 
     // 「继续加载」吸顶状态条：放在结果面板内部顶端，随面板滚动始终可见，

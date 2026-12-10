@@ -116,13 +116,47 @@
   };
 
   /**
+   * 同 ID 商品的易变字段清单：后到的捕获（翻页/刷新/竞价推送）应覆盖先到的快照
+   * 名称、图片、链接等稳定字段不在此列，避免接口偶发空值把正确信息冲掉
+   */
+  const FRESH_FIELDS = [
+    'currentPrice', 'price', 'startPrice', 'cappedPrice', 'priceInfo',
+    'recordCount', 'bidCount', 'bidNum', 'bidderCount', 'bidUserCount',
+    'offerCount', 'applyNum', 'applyCount', 'joinCount', 'personCount', 'signUpCount',
+    'status', 'statusText', 'auctionStatus', 'timeText', 'timeLeft', 'remainTime', 'endTime'
+  ];
+
+  /**
+   * 用后到的同 ID 商品刷新易变字段（价格、出价人数、倒计时、状态）
+   * @private
+   * @param {Object} prev - 已收录商品
+   * @param {Object} next - 新捕获的同 ID 商品
+   * @returns {Object} 刷新后的商品（无变化时返回原对象，避免无谓复制）
+   */
+  global.JDSUtils._mergeFreshFields = function _mergeFreshFields(prev, next) {
+    let merged = null;
+    for (const key of FRESH_FIELDS) {
+      const v = next[key];
+      if (v === undefined || v === null || v === '') continue;
+      if (prev[key] === v) continue;
+      if (!merged) merged = { ...prev };
+      merged[key] = v;
+    }
+    return merged || prev;
+  };
+
+  /**
    * 去重商品列表
+   * 同 ID 重复项保留首次出现的位置，但用后到数据的易变字段刷新价格/出价人数/倒计时——
+   * 旧实现「首条即定稿」，拍卖价格与出价人数在翻页、竞价推送后永不更新。
    * @param {Array} products - 商品数组
-   * @returns {Array} - 去重后的数组
+   * @returns {Array} - 去重（并刷新易变字段）后的数组
    */
   global.JDSUtils.deduplicateProducts = function deduplicateProducts(products) {
-    const seen = new Set();
-    return products.filter(product => {
+    const indexByKey = new Map();
+    const out = [];
+    for (const product of products) {
+      if (!product || typeof product !== 'object') continue;
       const id = this.getProductId(product);
       // 有 id 用 id 去重（精确）；无 id 的商品（接口部分对象不带 id 字段）不能用「无 id 即丢弃」，
       // 否则会被整条静默丢失 → 搜索结果不全。改用内容指纹（名称+价格+主图）兜底去重，
@@ -134,9 +168,14 @@
             this.getProductPrice(product) || '',
             this.getProductImage(product) || ''
           ].join('|');
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+      if (!indexByKey.has(key)) {
+        indexByKey.set(key, out.length);
+        out.push(product);
+        continue;
+      }
+      const idx = indexByKey.get(key);
+      out[idx] = this._mergeFreshFields(out[idx], product);
+    }
+    return out;
   };
 })(window.__JDS__ || (window.__JDS__ = {}));

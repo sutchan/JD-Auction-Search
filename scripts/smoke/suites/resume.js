@@ -27,6 +27,7 @@ module.exports = async function runResumeSuite(env) {
   enhancerRes._inited = true;
   enhancerRes._resumeFromPage = 21;
   enhancerRes._resumeRunning = false;
+  enhancerRes._resumeStopped = false;
   enhancerRes._resumeTimer = null;
   JDSApi._requestTemplate = {
     url: 'https://api.jd.com/auction/list?page=1',

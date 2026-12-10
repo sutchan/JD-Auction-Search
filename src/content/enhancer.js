@@ -80,6 +80,7 @@
       this._detailRetry = false;
       this._resumeTimer = null;
       this._resumeRunning = false;
+      this._resumeStopped = false;
       this._resumeFromPage = 1;
       this._resumeFailures = 0;
 
@@ -98,8 +99,20 @@
 
       // 观察DOM变化
       global.JDSDom.observeDOM(this.state, () => {
-        // 搜索模式下原生列表已隐藏，结果由面板渲染，跳过原生显示更新
-        if (this.state.searchMode) return;
+        // 搜索态：原生列表被结果面板遮挡，但京东仍会异步渲染卡片。
+        // 接口长时间无数据时，持续用 DOM 兜底补齐，避免「接口挂了 → 面板永远空」；
+        // 已有数据时不重复提取，防止每 150ms 全量扫描列表。
+        if (this.state.searchMode) {
+          if (this.state.products.length === 0 && !this._isDetailPage()) {
+            const domProducts = global.JDSDom.extractProductsFromDOM();
+            if (domProducts.length) {
+              this.state.products = global.JDSUtils.deduplicateProducts(domProducts);
+              this.state._apiFailed = false;
+              if (typeof this._scheduleFilterUpdate === 'function') this._scheduleFilterUpdate(0);
+            }
+          }
+          return;
+        }
         // 原生列表变化（DOM 提取价格缓存基于页面结构）需失效缓存，下次渲染重新构建
         global.JDSDom._priceTextCache = null;
         global.JDSDom.updateProductDisplay(this.state);
@@ -115,8 +128,26 @@
           this.state.isLoading = false;
           return;
         }
-        this._autoLoadProducts();
+        this._loadSingle();
       }, 2000);
+    },
+
+    /**
+     * 全量聚合单飞入口：预热、首搜、详情页重试共用同一个在途 Promise。
+     * 旧实现三处各自调用 _autoLoadProducts()，会在「预热未完成时用户已搜索」等时序下并行跑两条
+     * 120 页重放链路，导致请求预算互相挤占、isLoading 反复复位、结果面板抖动。
+     * @private
+     * @returns {Promise<void>} 本次聚合结束（失败已吞掉，不向调用方抛错）
+     */
+    _loadSingle() {
+      if (this._loadPromise) return this._loadPromise;
+      const run = this._autoLoadProducts()
+        .catch(() => {})
+        .then(() => {
+          if (this._loadPromise === run) this._loadPromise = null;
+        });
+      this._loadPromise = run;
+      return run;
     },
 
     /**

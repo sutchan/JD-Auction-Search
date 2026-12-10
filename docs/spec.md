@@ -59,7 +59,7 @@ JD-Auction-Search/
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
-│   ├── smoke.js             #   测试入口（212 断言；用例分片见 smoke/）
+│   ├── smoke.js             #   测试入口（232 断言；用例分片见 smoke/）
 │   ├── smoke/
 │   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
 │   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
@@ -212,7 +212,7 @@ JD-Auction-Search/
 - **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息带一次性令牌并二次校验 URL、来源与响应结构；商品图主机限制为 `*.jd.com` / `*.360buyimg.com`
 - **版本单一来源**：根目录 `VERSION`（纯文本 `x.y.z`，无 `v` 前缀）是唯一可编辑版本源；其余全部位置均为派生物，禁止手工修改。派生物清单集中在 `scripts/version.js`，由 `npm run version:sync` 自动写入、`npm run version:check` 只读校验；`npm test` 与 `npm run verify`、CI/Release 均强制校验。改版本只做三步：改 `VERSION` → `npm run version:sync` → `npm run verify`。也可用 `node scripts/bump-version.js <ver>` 一步写入 `VERSION` 并同步。规则：仅接受 `x.y.z`，禁止降级，同版本空跑不写入。
-- **质量门禁**：`npm run verify` = `version:check` → lint（0 error 0 warning）→ `proto:check` → `seo:check`（SEO/GEO 100 分）→ `release:check` → `npm test`（212 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **质量门禁**：`npm run verify` = `version:check` → lint（0 error 0 warning）→ `proto:check` → `seo:check`（SEO/GEO 100 分）→ `release:check` → `npm test`（232 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与唯一源 `VERSION` 一致并跑完整门禁，再创建 GitHub Release；发布说明只接受 `docs/releases/v<ver>.md`，资产只上传当前版本 `.user.js` 与 `jd-auction-search-v<ver>.zip`，不带历史 zip
 - **构建可复现**：扩展 zip 打包时固定条目时间戳，同一源码连续构建 SHA256 一致（便于 Release 资产校验）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
@@ -231,7 +231,23 @@ JD-Auction-Search/
 
 ---
 
-## 5.2 语义化 ID 约定
+## 5.2 搜索链路并发与容错契约
+
+聚合链路只允许一条在途：预热定时器、首屏搜索、详情页延时重试、后台续搜都必须通过 `enhancer._loadSingle()` 进入，内部复用 `_loadPromise`（失败吞掉、不向调用方抛错），任何直接调用 `_autoLoadProducts()` 的入口视为违规。后台续搜轮次额外让位：`_loadPromise || state._loadingAll` 为真时重新排程，不与在途聚合并行。
+
+失败计数只反映「连续颗粒无收」：每轮起点记录商品数快照，结束由 `_noteLoadOutcome(baselineCount)` 判定——有新数据清零 `_loadRetries`，否则自增；拦截器收到商品时直接复位。禁止把计数当全局累计状态。
+
+分页重放对异常分级处理：默认排序轴失败向上抛出（交由上层换候选模板），额外排序轴失败只置 `finished=false` 并继续，不清空已聚合结果；HTTP 200 但 `_isBusinessErrorPayload(data)` 为真（`success/ok === false` 或 code 不在 `0/200/ok/success/true`）不得当作末页——首屏抛错换模板，中途页保留已完成页并标未完成。
+
+去重合并语义：`deduplicateProducts` 以 id（缺失时用名称+图片指纹）为键保留首次出现位置，命中重复项时用后到值刷新易变字段（`FRESH_FIELDS`：价格 / 出价人数 / 状态 / 倒计时等），稳定字段（名称、图片、链接、分类等）不被空值覆盖，顺序稳定以避免面板跳动。
+
+清空搜索与续搜停止：仅「从搜索态退出」（上一次渲染 `state.searchMode === true`）才调用 `_cancelBackgroundResume()` 置 `_resumeStopped` 并清定时器；浏览态自身的刷新不得停链。用户重新输入关键词进入搜索态时复位 `_resumeStopped = false`。
+
+面板尺寸：结果面板宽度由样式表统一声明（`width: 1230px; max-width: 100%`）并按 1100/860/640px 三档降列，不得在 JS 中写死内联宽度；倒计时按注册时记录的绝对截止时间戳每 tick 重算，避免累减漂移。
+
+---
+
+## 5.3 语义化 ID 约定
 
 为便于调试定位（DevTools 选择器、自动化脚本、问题复现），原型与运行代码的可交互结构一律带语义化 id，命名规则固定为 `<前缀>-<区域>-<角色>`，用小写 kebab-case。
 
@@ -258,7 +274,7 @@ JD-Auction-Search/
 
 ---
 
-## 5.3 任务记录唯一来源
+## 5.4 任务记录唯一来源
 
 `docs/tasks.md` 是本项目**唯一**的未完成 / 剩余任务来源（single source of truth），涵盖功能、发布、文档、运维等所有待办。
 
