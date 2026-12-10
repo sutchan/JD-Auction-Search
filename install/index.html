@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>京东夺宝岛搜索增强安装指南｜油猴脚本与 Chrome 扩展</title>
+  <meta name="description" content="两种安装方式逐步说明：Tampermonkey / Violentmonkey 油猴脚本，以及 Chrome / Edge MV3 扩展；包含安装后验证、更新、卸载与常见故障排查。">
+  <meta name="keywords" content="京东夺宝岛油猴脚本安装, Tampermonkey 安装教程, 夺宝岛 Chrome 扩展, 1paipai 搜索插件安装, Violentmonkey">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://sutchan.github.io/JD-Auction-Search/install/">
+  <link rel="icon" type="image/png" href="../icons/icon128.png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="JD-Auction-Search">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="京东夺宝岛搜索增强安装指南｜油猴脚本与 Chrome 扩展">
+  <meta property="og:description" content="两种安装方式逐步说明：油猴脚本与 Chrome / Edge MV3 扩展；含验证、更新、卸载与故障排查。">
+  <meta property="og:url" content="https://sutchan.github.io/JD-Auction-Search/install/">
+  <meta property="og:image" content="https://sutchan.github.io/JD-Auction-Search/docs/social-preview-1280x640.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="京东夺宝岛搜索增强安装指南">
+  <meta name="twitter:description" content="油猴脚本与 Chrome / Edge 扩展的逐步安装、验证与卸载。">
+  <meta name="twitter:image" content="https://sutchan.github.io/JD-Auction-Search/docs/social-preview-1280x640.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "安装京东夺宝岛搜索增强（油猴脚本）",
+    "description": "通过 Tampermonkey 或 Violentmonkey 安装京东夺宝岛搜索增强油猴脚本，并在 1paipai.jd.com 列表页验证生效。",
+    "totalTime": "PT3M",
+    "tool": [
+      {"@type": "HowToTool", "name": "Chrome、Edge、Firefox 或 Safari 浏览器"},
+      {"@type": "HowToTool", "name": "Tampermonkey 或 Violentmonkey 脚本管理器"}
+    ],
+    "step": [
+      {"@type": "HowToStep", "position": 1, "name": "安装脚本管理器", "text": "从浏览器扩展商店安装 Tampermonkey 或 Violentmonkey，并确认扩展已启用。"},
+      {"@type": "HowToStep", "position": 2, "name": "打开油猴脚本文件", "text": "打开 releases/jd-auction-search.user.js，脚本管理器会弹出安装页。"},
+      {"@type": "HowToStep", "position": 3, "name": "确认安装", "text": "在安装页点击“安装”，脚本管理器列表中出现 JD-Auction-Search。"},
+      {"@type": "HowToStep", "position": 4, "name": "在夺宝岛列表页验证", "text": "打开 https://1paipai.jd.com/ 的列表页，等待 1–2 秒，页面顶部出现搜索栏即安装成功。"}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "首页", "item": "https://sutchan.github.io/JD-Auction-Search/"},
+      {"@type": "ListItem", "position": 2, "name": "安装指南", "item": "https://sutchan.github.io/JD-Auction-Search/install/"}
+    ]
+  }
+  </script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('jd-landing-theme');
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var valid = saved === 'dark' || saved === 'light' ? saved : null;
+        document.documentElement.setAttribute('data-theme', valid || (dark ? 'dark' : 'light'));
+      } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <nav class="nav" id="page-nav" aria-label="主导航">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html" aria-label="JD-Auction-Search 首页">
+        <img class="brand-logo" src="../icons/icon128.png" alt="" width="30" height="30">
+        <span class="brand-name">京东夺宝岛搜索增强</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../install/" aria-current="page">安装</a></li>
+        <li><a href="../how-it-works/">原理</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="../prototype/">原型</a></li>
+      </ul>
+      <button class="theme-toggle" id="page-theme-toggle" type="button" aria-pressed="false" aria-label="切换深色模式">
+        <svg class="icon-moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="面包屑">
+        <a href="../index.html">首页</a>
+        <span class="crumbs-sep" aria-hidden="true">/</span>
+        <span aria-current="page">安装指南</span>
+      </nav>
+      <h1>安装京东夺宝岛搜索增强</h1>
+      <p class="lead">同一份源码有两种安装形态：油猴脚本即装即用、支持自动更新；MV3 扩展适合离线加载与固定浏览器环境。按需选择一种，不要同时启用。</p>
+      <div class="page-meta">
+        <span>最后更新：2026-12-10</span>
+        <span>阅读约 6 分钟</span>
+        <span>适用于 Chrome / Edge / Firefox / Safari</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="container doc-layout">
+      <aside class="toc" aria-label="本页目录">
+        <p>本页目录</p>
+        <ol>
+          <li><a href="#before">安装前确认</a></li>
+          <li><a href="#userscript">方式一：油猴脚本</a></li>
+          <li><a href="#extension">方式二：浏览器扩展</a></li>
+          <li><a href="#verify">如何确认成功</a></li>
+          <li><a href="#update">更新与卸载</a></li>
+          <li><a href="#troubleshoot">安装故障排查</a></li>
+          <li><a href="#privacy">安全与隐私边界</a></li>
+        </ol>
+      </aside>
+
+      <article class="prose">
+        <div class="answer">
+          <p><strong>最短路径：</strong>安装 Tampermonkey 或 Violentmonkey → 打开 <code>releases/jd-auction-search.user.js</code> → 点“安装” → 打开 <code>1paipai.jd.com</code> 的列表页，顶部出现搜索栏即完成。</p>
+        </div>
+
+        <h2 id="before">安装前确认</h2>
+        <p>项目只在前台页面运行，不需要服务器、账号或 API Key。开始前确认以下四项：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>项目</th><th>要求</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>浏览器</td><td>Chrome / Edge 111+，或支持脚本管理器的 Firefox / Safari</td><td>MV3 扩展依赖 <code>world: "MAIN"</code>，旧版 Chromium 内核可能不生效</td></tr>
+              <tr><td>脚本管理器</td><td>Tampermonkey 或 Violentmonkey</td><td>仅油猴方式需要；扩展方式不需要</td></tr>
+              <tr><td>目标页面</td><td><code>https://1paipai.jd.com/</code> 的商品列表页</td><td>普通京东搜索页与帮助页不会注入</td></tr>
+              <tr><td>网络</td><td>能正常访问京东夺宝岛</td><td>项目自身不发起任何第三方请求</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">两种形态的功能一致，但油猴脚本运行在页面主世界，接口观测最直接；扩展通过主世界桥接旁路观测，适合不能安装脚本管理器的环境。</p>
+
+        <h2 id="userscript">方式一：油猴脚本（推荐）</h2>
+        <ol>
+          <li><strong>安装脚本管理器。</strong>从浏览器扩展商店安装 <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener noreferrer">Tampermonkey</a> 或 <a href="https://violentmonkey.github.io/" target="_blank" rel="noopener noreferrer">Violentmonkey</a>，并确认扩展处于启用状态。</li>
+          <li><strong>打开脚本文件。</strong>访问 <a href="../releases/jd-auction-search.user.js">releases/jd-auction-search.user.js</a>，或在 <a href="https://github.com/sutchan/JD-Auction-Search/releases" target="_blank" rel="noopener noreferrer">Releases</a> 下载同名文件后拖入浏览器。</li>
+          <li><strong>确认安装。</strong>脚本管理器会打开安装页，核对脚本名称为 <strong>JD-Auction-Search</strong>，点击“安装”。</li>
+          <li><strong>打开列表页。</strong>访问 <code>https://1paipai.jd.com/</code> 任意夺宝列表页，等待 1–2 秒，页面顶部出现搜索栏与商品计数。</li>
+        </ol>
+        <p>脚本头已声明 <code>@updateURL</code> 与 <code>@downloadURL</code>，指向仓库 <code>main</code> 分支的同一文件；脚本管理器可自动检查更新。首次安装后无需再手动下载。</p>
+
+        <h2 id="extension">方式二：Chrome / Edge 扩展</h2>
+        <ol>
+          <li><strong>下载扩展包。</strong>从 <a href="https://github.com/sutchan/JD-Auction-Search/releases" target="_blank" rel="noopener noreferrer">Releases</a> 下载 <code>jd-auction-search-vX.Y.Z.zip</code> 并解压到固定目录；也可以克隆仓库后执行 <code>npm run build:all</code>，使用 <code>releases/</code> 下的 zip。</li>
+          <li><strong>打开扩展管理页。</strong>地址栏访问 <code>chrome://extensions</code>（Edge 为 <code>edge://extensions</code>），打开右上角“开发者模式”。</li>
+          <li><strong>加载已解压的扩展。</strong>点击“加载已解压的扩展程序”，选择解压后的目录，列表中出现 JD-Auction-Search 即加载成功。</li>
+          <li><strong>刷新目标页面。</strong>回到夺宝岛列表页刷新一次，让 content script 在 <code>document_start</code> 重新注入。</li>
+        </ol>
+        <p class="note">扩展不申请 <code>permissions</code> / <code>host_permissions</code>，接口观测由页面主世界的桥接脚本完成，只读响应、不改写页面请求。</p>
+
+        <h2 id="verify">如何确认安装成功</h2>
+        <p>满足以下任意两条即可判定生效：</p>
+        <ul>
+          <li>列表页顶部出现搜索框、蓝色计数与“搜索”按钮；</li>
+          <li>聚焦搜索框时出现“搜索历史”下拉（首次为空）；</li>
+          <li>输入关键词后出现覆盖原生列表的结果面板，卡片含价格、出价人数与倒计时；</li>
+          <li>清空搜索后原生列表立即恢复，无需刷新页面。</li>
+        </ul>
+        <p>如果只出现搜索栏但搜索结果为空，先看 <a href="../faq/">常见问题</a> 中的“搜索栏出现了但没有结果”。</p>
+
+        <h2 id="update">更新与卸载</h2>
+        <h3>更新油猴脚本</h3>
+        <p>在脚本管理器的“已安装脚本”中点击“检查更新”，或重新打开 <code>releases/jd-auction-search.user.js</code> 覆盖安装。版本号以仓库根目录 <code>VERSION</code> 为唯一来源，脚本头会同步更新。</p>
+        <h3>更新扩展</h3>
+        <p>下载新版本 zip 并解压覆盖原目录，回到 <code>chrome://extensions</code> 点击扩展卡片上的“重新加载”；随后刷新夺宝岛页面。</p>
+        <h3>卸载</h3>
+        <ul>
+          <li>油猴脚本：在脚本管理器中删除 JD-Auction-Search，刷新页面即可恢复原生列表。</li>
+          <li>扩展：在扩展管理页点击“移除”，刷新页面。</li>
+        </ul>
+        <p>卸载后可同时在浏览器设置中清理本站的本地存储，以删除搜索历史；项目不会在服务端保留任何数据。</p>
+
+        <h2 id="troubleshoot">安装故障排查</h2>
+        <h3>安装后没有出现搜索栏</h3>
+        <ul>
+          <li>确认当前地址是 <code>1paipai.jd.com</code> 的列表页，而不是 <code>/search</code>、帮助页或普通京东搜索页；</li>
+          <li>确认脚本或扩展已启用，且浏览器没有在无痕窗口中禁用扩展；</li>
+          <li>刷新页面后等待 1–2 秒，注入发生在 <code>document_start</code> 与 DOM 就绪之后；</li>
+          <li>如果同时启用了多个会包裹 <code>fetch</code> 的插件，先只保留本项目再排查。</li>
+        </ul>
+        <h3>扩展加载时报 manifest 错误</h3>
+        <p>确认浏览器版本不低于 111，并选择解压后的<strong>目录</strong>而不是 zip 文件本身；目录中应能看到 <code>manifest.json</code>。</p>
+        <h3>脚本管理器提示“无法安装”</h3>
+        <p>部分浏览器要求先允许脚本管理器访问文件网址或开发者模式。按管理器的提示开启对应权限后重试，或改用扩展形态。</p>
+
+        <h2 id="privacy">安全与隐私边界</h2>
+        <ul>
+          <li><strong>零后端</strong>：没有服务器，不上传搜索词、商品数据或浏览记录；</li>
+          <li><strong>不登录、不读 Cookie</strong>：只读取当前页面已经渲染的列表数据与页面自身发出的列表响应；</li>
+          <li><strong>只读观测</strong>：扩展桥接不修改页面响应，接口模板只用于重放分页请求；</li>
+          <li><strong>本地历史</strong>：最近 10 条搜索词保存在浏览器本地存储，可单条删除或一键清空。</li>
+        </ul>
+        <p>项目不提供自动出价、代拍、账号登录或交易能力，也不属于京东官方产品。</p>
+
+        <h2>下一步</h2>
+        <div class="next-grid">
+          <a class="link-card" href="../how-it-works/">
+            <span class="ic"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h6v6H4z"/><path d="M14 12h6v6h-6z"/><path d="M10 9h4v6"/></svg></span>
+            <span class="txt"><h3>工作原理</h3><p>跨页聚合、后台续搜与预算刹车</p></span>
+          </a>
+          <a class="link-card" href="../faq/">
+            <span class="ic"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8"/><path d="M12 17h.01"/></svg></span>
+            <span class="txt"><h3>常见问题</h3><p>安装失败、插件冲突与聚合上限</p></span>
+          </a>
+          <a class="link-card" href="../index.html">
+            <span class="ic"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>
+            <span class="txt"><h3>返回首页</h3><p>功能、截图、FAQ 与下载入口</p></span>
+          </a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-mark">京东<span>夺宝岛</span>搜索增强</div>
+      <div class="footer-meta">
+        <nav class="footer-nav" aria-label="页脚导航">
+          <a href="../index.html">首页</a>
+          <a href="../how-it-works/">工作原理</a>
+          <a href="../faq/">常见问题</a>
+          <a href="../prototype/">交互原型</a>
+          <a href="https://github.com/sutchan/JD-Auction-Search">GitHub</a>
+        </nav>
+        MIT License · 原生 JS · 零后端<br>
+        © 2026 Sut · 非京东官方产品
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var toggle = document.getElementById('page-theme-toggle');
+      if (!toggle) return;
+      function apply(t) {
+        root.setAttribute('data-theme', t);
+        var dark = t === 'dark';
+        toggle.setAttribute('aria-pressed', String(dark));
+        toggle.setAttribute('aria-label', dark ? '切换到浅色模式' : '切换到深色模式');
+      }
+      apply(root.getAttribute('data-theme') || 'light');
+      toggle.addEventListener('click', function () {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('jd-landing-theme', next); } catch (e) {}
+        apply(next);
+      });
+    })();
+  </script>
+</body>
+</html>

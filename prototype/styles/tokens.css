@@ -201,6 +201,21 @@ img { max-width: 100%; }
   border: 0;
 }
 
+/* 键盘用户跳过导航直达正文 */
+.skip-link {
+  position: absolute;
+  left: 16px; top: -64px;
+  z-index: 300;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  transition: top .18s ease;
+}
+.skip-link:focus { top: 12px; }
+
 mark {
   background: var(--primary-subtle);
   color: var(--primary);

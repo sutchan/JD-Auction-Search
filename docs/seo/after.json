@@ -156,7 +156,7 @@
       "id": "landing:jsonld",
       "weight": 4,
       "pass": true,
-      "detail": "JSON-LD 类型 SoftwareApplication/FAQPage"
+      "detail": "JSON-LD 类型 SoftwareApplication/WebSite/FAQPage"
     },
     {
       "id": "geo:llms",
@@ -205,6 +205,84 @@
       "weight": 2,
       "pass": true,
       "detail": "CHANGELOG 顶部 1.6.28 / VERSION 1.6.28"
+    },
+    {
+      "id": "page:index",
+      "weight": 10,
+      "pass": true,
+      "detail": "元信息/结构/内链全部通过"
+    },
+    {
+      "id": "page:install",
+      "weight": 10,
+      "pass": true,
+      "detail": "元信息/结构/内链全部通过"
+    },
+    {
+      "id": "page:how-it-works",
+      "weight": 10,
+      "pass": true,
+      "detail": "元信息/结构/内链全部通过"
+    },
+    {
+      "id": "page:faq",
+      "weight": 10,
+      "pass": true,
+      "detail": "元信息/结构/内链全部通过"
+    },
+    {
+      "id": "page:prototype",
+      "weight": 10,
+      "pass": true,
+      "detail": "元信息/结构/内链全部通过"
+    },
+    {
+      "id": "site:unique-title",
+      "weight": 3,
+      "pass": true,
+      "detail": "唯一标题 5/5"
+    },
+    {
+      "id": "site:unique-description",
+      "weight": 3,
+      "pass": true,
+      "detail": "唯一描述 5/5"
+    },
+    {
+      "id": "site:sitemap-html-only",
+      "weight": 3,
+      "pass": true,
+      "detail": "sitemap 5 条，仅 HTML 页面且与清单一致"
+    },
+    {
+      "id": "site:robots-internal",
+      "weight": 2,
+      "pass": true,
+      "detail": "robots 屏蔽内部任务与临时目录"
+    },
+    {
+      "id": "site:llms-pages",
+      "weight": 2,
+      "pass": true,
+      "detail": "llms.txt 覆盖全部页面"
+    },
+    {
+      "id": "site:404-noindex",
+      "weight": 3,
+      "pass": true,
+      "detail": "404 页面 noindex 且不入 sitemap"
+    },
+    {
+      "id": "site:webp-budget",
+      "weight": 3,
+      "pass": true,
+      "detail": "WebP 合计 145 KB（4 张，单张 <200 KB）"
+    },
+    {
+      "id": "site:picture-fallback",
+      "weight": 2,
+      "pass": true,
+      "detail": "首页 4 处 <picture> WebP 优先 + PNG 回退"
     }
   ]
 }

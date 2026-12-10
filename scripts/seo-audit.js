@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { auditPages } = require('./seo-page-audit');
 
 const ROOT = process.cwd();
 const read = (p) => (fs.existsSync(path.join(ROOT, p)) ? fs.readFileSync(path.join(ROOT, p), 'utf8') : '');
@@ -111,6 +112,9 @@ add('social:image', 3, social && social.w === 1280 && social.h === 640 && social
 // 8. 变更日志版本一致
 const topVersion = (read('CHANGELOG.md').match(/^## v([0-9.]+)/m) || [])[1];
 add('changelog:version', 2, topVersion === version, `CHANGELOG 顶部 ${topVersion || '缺失'} / VERSION ${version}`);
+
+// 9. 全站页面：逐页元信息、结构与抓取一致性（实现见 scripts/seo-page-audit.js）
+checks.push(...auditPages(ROOT));
 
 const total = checks.reduce((s, c) => s + c.weight, 0);
 const passed = checks.filter((c) => c.pass).reduce((s, c) => s + c.weight, 0);

@@ -2,32 +2,32 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://sutchan.github.io/JD-Auction-Search/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://sutchan.github.io/JD-Auction-Search/llms.txt</loc>
-    <lastmod>2026-12-07</lastmod>
+    <loc>https://sutchan.github.io/JD-Auction-Search/install/</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://sutchan.github.io/JD-Auction-Search/README_EN.md</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>https://sutchan.github.io/JD-Auction-Search/how-it-works/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://sutchan.github.io/JD-Auction-Search/CHANGELOG.md</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.5</priority>
+    <loc>https://sutchan.github.io/JD-Auction-Search/faq/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://sutchan.github.io/JD-Auction-Search/docs/spec.md</loc>
-    <lastmod>2026-12-07</lastmod>
+    <loc>https://sutchan.github.io/JD-Auction-Search/prototype/</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
+    <priority>0.5</priority>
   </url>
 </urlset>

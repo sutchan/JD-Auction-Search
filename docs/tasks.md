@@ -48,6 +48,18 @@ _（当前无进行中任务）_
 - [x] T-RELEASE-02 社交预览图已上传并生效：仓库页 `og:image` 指向 repository-images，实测 91,773 bytes / image/jpeg
 - [x] T-RELEASE-04 推送后 CI #39 与 Release #3 全绿；v1.6.28 Release 已发布，附 `.user.js` 与 `v1.6.28.zip` 双资产
 
+### 全站页面 SEO / GEO（2026-12-10）
+
+- [x] T-SEO-12 抽取共享样式 `assets/site.css`（273 行）：首页 190 行内联 CSS 外链化，补 skip-link / 页头 / 面包屑 / TOC / prose / 表格 / callout / 404 组件
+- [x] T-SEO-13 新增 `/install/`（HowTo）、`/how-it-works/`（TechArticle）、`/faq/`（14 条 FAQPage）与 `noindex` 的 `/404.html`，均含 BreadcrumbList
+- [x] T-SEO-14 首页改造：WebSite JSON-LD、theme-color、`rel=sitemap`、skip-link + `<main>`、h4→h3（14 处）、导航与文档卡片改内链、15 个装饰 SVG 补 `aria-hidden`
+- [x] T-SEO-15 原型页改造：中文 H1、canonical/OG/Twitter/JSON-LD/CollectionPage、skip-link + `<main>`、文档链接改 GitHub blob、新增回首页/安装/FAQ
+- [x] T-SEO-16 图片性能：4 张 PNG（约 3.9 MB）生成同内容 WebP（145 KB，−96%），页面改 `<picture>` 优先 WebP + PNG 回退，补 `width`/`height`/`fetchpriority`/`lazy`
+- [x] T-SEO-17 索引配置：sitemap 收敛为 5 条 HTML 页面（移除 .md/llms.txt），robots 屏蔽内部任务与验收文档，llms.txt 新增页面地图
+- [x] T-SEO-18 审计脚本扩展：34 → 47 断言 / 权重 187，逐页校验元信息、canonical、标题层级、JSON-LD、skip-link/main、外链 CSS、图片尺寸、内链可达与 sitemap 一致性
+- [x] T-SEO-19 方案文档 `docs/seo/page-plan.md`（页面矩阵 / 关键词分工 / 抓取索引 / GEO / 性能 / 可访问性 / 验证 / 优先级），并更新 docs/seo/README.md、docs/README.md、README、README_EN 链接表
+- [x] T-SEO-20 `.gitignore` 补 `/tmp/`，与「临时文件统一进 tmp/」约定一致
+
 > 以下为从 openspec/tasks.md 原样迁移的历史完成记录，仅作归档，不再维护状态。
 
 ### v1.6.28（审查整改）

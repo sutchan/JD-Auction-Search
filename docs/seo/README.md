@@ -49,7 +49,7 @@
 
 ## 四、可验证方式
 
-1. **静态审计**：`npm run seo:check`，逐项输出 34 个断言与得分；`node scripts/seo-audit.js --json` 可与 `docs/seo/baseline.json` 做机器 diff。
+1. **静态审计**：`npm run seo:check`，逐项输出 47 个断言（权重 187）与得分；`node scripts/seo-audit.js --json` 可与 `docs/seo/baseline.json` 做机器 diff。
 2. **文件级 diff**：`git diff README.md README_EN.md index.html .github/` 可直接查看新增结构；`git status` 列出新增的 `llms.txt` / `robots.txt` / `sitemap.xml` / `CITATION.cff` / `docs/seo/`。
 3. **线上元信息**：抓取 `https://github.com/sutchan/JD-Auction-Search` 的 `<meta name="description">` 与 `og:image`；实测描述 167 字符（含仓库名后缀，正文 139 字符）、UTF-8 中文正常、`og:image` 为自定义 repository-images；`https://api.github.com/repos/sutchan/JD-Auction-Search` 的 `description` / `topics` / `homepage` 与 `docs/seo/repo-meta.json` 一致。
 4. **落地页**：Pages 构建后访问 `/`、`/llms.txt`、`/robots.txt`、`/sitemap.xml`，检查 HTTP 200 与 JSON-LD 可解析。
@@ -73,7 +73,26 @@
 4. 京东夺宝岛搜索插件会不会收集隐私或需要登录？
 5. 京东夺宝岛搜索为什么只显示 60 条？
 
-## 六、限制与待办
+## 六、全站页面扩展（2026-12-10）
+
+第一至五节记录的是「仓库页 + 单个落地页」的优化。本轮把站点从 1 个 HTML 页扩到 5 个公开页 + 1 个 404，完整方案见 [`page-plan.md`](./page-plan.md)。
+
+| 项目 | 扩展前 | 扩展后 |
+|---|---|---|
+| 公开页面 | `/`、`/prototype/` 两个 HTML | `/`、`/install/`、`/how-it-works/`、`/faq/`、`/prototype/`，另加 `noindex` 的 `/404.html` |
+| sitemap | 5 条，混入 `llms.txt` / `README_EN.md` / `CHANGELOG.md` / `docs/spec.md` | 5 条，全部为 HTML 页面，与页面清单逐一对应，`lastmod` 2026-12-10 |
+| 首页 CSS | 190 行内联 `<style>` | 外链 `assets/site.css`（273 行，HTML 515 → 359 行） |
+| 图片传输 | 4 张 PNG 合计约 3.9 MB | 同内容 WebP 合计 145 KB（−96%），`<picture>` 保留 PNG 回退 |
+| 标题层级 | h2→h4 跳级 14 处 | 全部改为 h3，逐页无跳级 |
+| 地标与键盘 | 无 `<main>`、无 skip link | 每页 skip-link + `<main id="main">`，装饰 SVG 全部 `aria-hidden` |
+| 结构化数据 | SoftwareApplication + FAQPage | 另加 WebSite / HowTo / TechArticle / CollectionPage / 5 组 BreadcrumbList |
+| robots | 全站允许，未区分内部文档 | 屏蔽 `/docs/tasks.md`、`/docs/check_list.md`、`/docs/prototype-review.md`、`/docs/seo/`、`/tmp/` |
+| llms.txt | 无页面清单 | 新增「页面地图」，逐页一行摘要 + URL |
+| 静态审计 | 34 个断言 / 权重 116 | 47 个断言 / 权重 187，逐页校验元信息、结构、内链与 sitemap 一致性；score 100/100 |
+
+子页面刻意不写版本号，只写「最后更新：2026-12-10」，避免 `VERSION` 变更后三处版本正则之外出现新的漂移点。
+
+## 七、限制与待办
 
 - **社交预览图**：已于 2026-12-07 通过 Settings → General → Social preview 上传，仓库页 `og:image` 已切换为 `repository-images.githubusercontent.com` 自定义图（91,773 bytes / image/jpeg）。
 - **Wiki 同步**：已于 2026-12-07 发布 8 篇并与源文件逐字一致；后续修改需 clone `.wiki.git` 后推送，或重新执行发布脚本。

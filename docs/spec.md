@@ -41,14 +41,19 @@ JD-Auction-Search/
 ├── CHANGELOG.md             # 版本变更日志
 ├── README.md / README_EN.md # 使用文档
 ├── index.html               # GitHub Pages 落地页（OG/Twitter/canonical/JSON-LD）
+├── install/                 # 安装指南（HowTo + BreadcrumbList）
+├── how-it-works/            # 工作原理（TechArticle + BreadcrumbList）
+├── faq/                     # 常见问题（FAQPage 14 条）
+├── 404.html                 # 错误页（noindex,follow，不入 sitemap）
+├── assets/site.css          # 站点共享样式（落地页与文档页共用）
 ├── llms.txt / robots.txt    # GEO：AI 可读摘要与爬虫声明
-├── sitemap.xml              # Pages 站点地图
+├── sitemap.xml              # Pages 站点地图（仅 5 个 HTML 页面）
 ├── .nojekyll                # 关闭 GitHub Pages 的 Jekyll 处理
 ├── CITATION.cff             # 可引用的项目元数据
 ├── releases/                # 构建产物（jd-auction-search.user.js / jd-auction-search-v*.zip）
 ├── prototype/               # 设计原型（index.html 设计系统）
 ├── docs/                    # 文档集：spec.md（规范）/ check_list.md（验收）/ tasks.md（唯一任务来源）
-│   ├── seo/                 # SEO/GEO 基线、仓库元信息与 Wiki 源文件
+│   ├── seo/                 # SEO/GEO 基线、全站页面方案（page-plan.md）、仓库元信息与 Wiki 源文件
 │   ├── releases/            # 每个版本的结构化 Release 说明
 │   └── ...                  # 展示素材、版本管理规范等
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
@@ -69,6 +74,7 @@ JD-Auction-Search/
 │   ├── check-userscript.js  #   构建产物校验（以页面上下文执行 .user.js 并断言）
 │   ├── check-prototype.js   #   原型与设计系统一致性校验
 │   ├── seo-audit.js         #   SEO/GEO 静态审计（README/meta/社区文件/落地页/GEO 资源）
+│   ├── seo-page-audit.js    #   全站逐页审计（元信息/标题层级/JSON-LD/内链/sitemap 一致性）
 │   ├── release-notes.js     #   Release 说明结构校验与草稿生成
 │   └── bump-version.js      #   版本 CLI：--check 校验 / 无参从 VERSION 同步 / 传参写入并同步
 ├── src/
@@ -248,7 +254,7 @@ JD-Auction-Search/
 
 **原型（`prototype/index.html` + `js/app.js`）以 `proto-` 为前缀**，与代码一一对应：`proto-toolbar`、`proto-search-input`、`proto-search-clear`、`proto-search-submit`、`proto-history-panel`、`proto-history-list`、`proto-history-clear`、`proto-history-empty`、`proto-count-wrap` / `proto-count`、`proto-status` / `proto-status-text` / `proto-status-action`、`proto-product-grid`、`proto-mode-group`、`proto-phone-input` / `proto-phone-submit` / `proto-phone-count` / `proto-phone-list`、`proto-theme-toggle`、`proto-toast-stack` 等；商品卡不复用重复 id，单卡以 `data-proto-card-id` 标记，卡内重复节点用 `data-proto-role`。页内锚点（`#top` / `#demo` / `#tokens` / `#components` / `#patterns` / `#mobile`）保持语义名不变，避免破坏外链深链接。
 
-**落地页（根 `index.html`）以 `page-` 为前缀**：`page-nav`、`page-theme-toggle`；章节锚点（`#features` / `#screenshots` / `#architecture` / `#install` / `#docs` / `#faq`）同为对外深链接，保持不变。
+**落地页（根 `index.html`）以 `page-` 为前缀**：`page-nav`、`page-theme-toggle`；章节锚点（`#features` / `#screenshots` / `#architecture` / `#install` / `#docs` / `#faq`）同为对外深链接，保持不变。子页面（`install/`、`how-it-works/`、`faq/`、`404.html`）沿用同一前缀与 `skip-link` + `<main id="main">` 结构，样式统一来自 `assets/site.css`。
 
 ---
 

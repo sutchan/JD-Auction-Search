@@ -9,8 +9,23 @@
 | [`check_list.md`](./check_list.md) | 发布前验收清单（不维护任务状态） |
 | [`tasks.md`](./tasks.md) | 唯一任务来源（未完成 / 剩余任务与历史归档） |
 | [`prototype-review.md`](./prototype-review.md) | 原型评审（信息架构 / 核心流程 / 交互一致性 / 视觉可用性 / 代码组织）与改进优先级（不维护任务状态） |
-| [`seo/`](./seo/) | SEO/GEO：优化前基线、仓库 About/Topics 单一事实源、Wiki 源文件 |
+| [`seo/`](./seo/) | SEO/GEO：优化前基线、全站页面方案、仓库 About/Topics 单一事实源、Wiki 源文件 |
 | [`releases/`](./releases/) | 每个版本的结构化 Release 说明（发布工作流直接读取） |
+
+## 站点页面（GitHub Pages）
+
+公开站点共 5 个页面 + 1 个 404，逐页元信息与关键词分工见 [`seo/page-plan.md`](./seo/page-plan.md)。
+
+| 路径 | 文件 | 用途 |
+|------|------|------|
+| `/` | `index.html` | 落地页：能力、截图、安装入口、基础问答 |
+| `/install/` | `install/index.html` | 安装指南：油猴脚本与 MV3 扩展 |
+| `/how-it-works/` | `how-it-works/index.html` | 工作原理：聚合、续搜、预算与兜底 |
+| `/faq/` | `faq/index.html` | 14 条故障排查问答 |
+| `/prototype/` | `prototype/index.html` | 设计系统与交互原型 |
+| `/404.html` | `404.html` | 错误页（`noindex`，不入 sitemap） |
+
+共享样式在 `assets/site.css`；页面截图除原始 PNG 外另提供 WebP（`docs/banner.webp`、`docs/screenshots/*.webp`），页面通过 `<picture>` 优先加载 WebP。
 
 ## screenshots/
 

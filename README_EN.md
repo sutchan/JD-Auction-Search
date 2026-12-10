@@ -240,6 +240,10 @@ Yes. The project is MIT-licensed: you may use, modify, merge, publish, distribut
 | Entry | Purpose |
 |---|---|
 | [Project home](https://sutchan.github.io/JD-Auction-Search/) | Overview, screenshots, FAQ, and install entry |
+| [Install guide](https://sutchan.github.io/JD-Auction-Search/install/) | Step-by-step userscript and extension setup |
+| [How it works](https://sutchan.github.io/JD-Auction-Search/how-it-works/) | Replay, aggregation, resume search, and budgets |
+| [FAQ](https://sutchan.github.io/JD-Auction-Search/faq/) | 14 troubleshooting questions |
+| [Prototype](https://sutchan.github.io/JD-Auction-Search/prototype/) | Design tokens, components, and search prototype |
 | [Wiki](https://github.com/sutchan/JD-Auction-Search/wiki) | Installation, architecture, FAQ, and contributing |
 | [Releases](https://github.com/sutchan/JD-Auction-Search/releases) | Download `.user.js` and extension zip |
 | [CHANGELOG.md](./CHANGELOG.md) | Release history |

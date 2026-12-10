@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>京东夺宝岛跨页聚合原理：接口重放、后台续搜与 DOM 兜底</title>
+  <meta name="description" content="拆解 JD-Auction-Search 的技术实现：主世界接口观测、请求模板评分、分页重放、排序轴深搜、1.5 秒后台续搜、请求预算刹车与 DOM 降级，附数据流和限制表。">
+  <meta name="keywords" content="京东夺宝岛接口重放, 跨页聚合原理, 拍卖列表分页, 排序轴深搜, MV3 桥接, DOM 兜底, 请求预算">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://sutchan.github.io/JD-Auction-Search/how-it-works/">
+  <link rel="icon" type="image/png" href="../icons/icon128.png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="JD-Auction-Search">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="京东夺宝岛跨页聚合原理：接口重放、后台续搜与 DOM 兜底">
+  <meta property="og:description" content="从接口观测、模板评分、分页重放到后台续搜与预算刹车，拆解跨页聚合的完整链路。">
+  <meta property="og:url" content="https://sutchan.github.io/JD-Auction-Search/how-it-works/">
+  <meta property="og:image" content="https://sutchan.github.io/JD-Auction-Search/docs/social-preview-1280x640.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="京东夺宝岛跨页聚合原理">
+  <meta name="twitter:description" content="接口观测、模板评分、分页重放、排序轴深搜、后台续搜与预算刹车。">
+  <meta name="twitter:image" content="https://sutchan.github.io/JD-Auction-Search/docs/social-preview-1280x640.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "京东夺宝岛跨页聚合原理：接口重放、后台续搜与 DOM 兜底",
+    "description": "拆解 JD-Auction-Search 的接口观测、请求模板评分、分页重放、排序轴深搜、后台续搜、请求预算与 DOM 降级实现。",
+    "inLanguage": "zh-CN",
+    "url": "https://sutchan.github.io/JD-Auction-Search/how-it-works/",
+    "datePublished": "2026-12-10",
+    "dateModified": "2026-12-10",
+    "author": {"@type": "Person", "name": "Sut", "url": "https://github.com/sutchan"},
+    "about": {"@type": "SoftwareApplication", "name": "JD-Auction-Search", "applicationCategory": "BrowserApplication"},
+    "isPartOf": {"@type": "WebSite", "name": "京东夺宝岛搜索增强", "url": "https://sutchan.github.io/JD-Auction-Search/"}
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "首页", "item": "https://sutchan.github.io/JD-Auction-Search/"},
+      {"@type": "ListItem", "position": 2, "name": "工作原理", "item": "https://sutchan.github.io/JD-Auction-Search/how-it-works/"}
+    ]
+  }
+  </script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('jd-landing-theme');
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var valid = saved === 'dark' || saved === 'light' ? saved : null;
+        document.documentElement.setAttribute('data-theme', valid || (dark ? 'dark' : 'light'));
+      } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <nav class="nav" id="page-nav" aria-label="主导航">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html" aria-label="JD-Auction-Search 首页">
+        <img class="brand-logo" src="../icons/icon128.png" alt="" width="30" height="30">
+        <span class="brand-name">京东夺宝岛搜索增强</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../install/">安装</a></li>
+        <li><a href="../how-it-works/" aria-current="page">原理</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="../prototype/">原型</a></li>
+      </ul>
+      <button class="theme-toggle" id="page-theme-toggle" type="button" aria-pressed="false" aria-label="切换深色模式">
+        <svg class="icon-moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="面包屑">
+        <a href="../index.html">首页</a>
+        <span class="crumbs-sep" aria-hidden="true">/</span>
+        <span aria-current="page">工作原理</span>
+      </nav>
+      <h1>跨页聚合是怎么实现的</h1>
+      <p class="lead">这份说明面向想理解实现细节的用户与开发者：从接口观测、模板评分到分页重放、排序轴深搜、后台续搜和预算刹车，完整链路都能在源码里逐层对应。</p>
+      <div class="page-meta">
+        <span>最后更新：2026-12-10</span>
+        <span>阅读约 8 分钟</span>
+        <span>对应实现：src/api、src/content</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="container doc-layout">
+      <aside class="toc" aria-label="本页目录">
+        <p>本页目录</p>
+        <ol>
+          <li><a href="#flow">数据流总览</a></li>
+          <li><a href="#observe">观测接口</a></li>
+          <li><a href="#template">模板评分</a></li>
+          <li><a href="#replay">分页重放</a></li>
+          <li><a href="#budget">预算与刹车</a></li>
+          <li><a href="#dual">双形态差异</a></li>
+          <li><a href="#fallback">DOM 降级</a></li>
+          <li><a href="#security">安全边界</a></li>
+          <li><a href="#limits">已知限制</a></li>
+          <li><a href="#source">源码索引</a></li>
+        </ol>
+      </aside>
+
+      <article class="prose">
+        <div class="answer">
+          <p><strong>一句话答案：</strong>插件在页面主世界捕获列表接口的请求模板，按模板串行重放分页请求，把每页商品并集去重后交给关键词过滤；接口不可用时退回解析页面 DOM，保证搜索不中断。</p>
+        </div>
+
+        <h2 id="flow">数据流总览</h2>
+        <p>整个链路分为“观测 → 选模板 → 重放 → 过滤 → 渲染”五段。任何一段失败都会降级，而不是让搜索整体失效。</p>
+        <pre><code>页面加载
+  └─ content.js（document-start）
+       ├─ 油猴：包裹页面 fetch / XMLHttpRequest
+       └─ 扩展：bridge.js 在主世界旁路观测，postMessage 回传
+            │
+用户输入关键词
+  └─ 用已聚合商品立即渲染 → 后台分页重放 → 每页增量合并
+       ├─ 排序轴深搜（默认轴 + 最多 3 个排序值）
+       ├─ 单片 20 页 → 全局 120 页 → 跨轮 200 页
+       ├─ 每轮 300 次请求、220 ms 串行间隔
+       └─ 接口不可用 → DOM 提取兜底</code></pre>
+        <p>结果面板只负责展示，不修改京东原生列表；清空搜索时原生列表自然恢复，这也是“不破坏页面”的关键设计。</p>
+
+        <h2 id="observe">第一步：在页面主世界观测接口</h2>
+        <p>京东夺宝岛列表由页面自身请求接口后渲染。要拿到与真实请求一致的参数，必须看到页面原始的 <code>fetch</code> 与 <code>XMLHttpRequest</code>：</p>
+        <ul>
+          <li><strong>油猴脚本</strong>以 <code>@grant none</code> 运行在页面主世界，直接包裹页面的 <code>fetch</code> / <code>XHR</code>，捕获到的 URL、请求头、请求体与页面完全一致；</li>
+          <li><strong>MV3 扩展</strong>的 content script 在隔离世界，改写的是自己的副本，页面请求不经过它。因此扩展额外注入 <code>src/platform/bridge.js</code>（<code>world: "MAIN"</code>、<code>document_start</code>），只旁路读取响应体，再通过 <code>postMessage</code> 回传。</li>
+        </ul>
+        <p>桥接消息带有一次性令牌与来源校验，content 侧收到后还会二次判断 URL 是否属于京东拍卖域、响应是否像列表，避免同页脚本伪造数据。</p>
+
+        <h2 id="template">第二步：给响应模板打分并锁定</h2>
+        <p>一个页面可能同时发出多个请求（推荐位、广告、列表）。插件不会盲选第一个响应，而是对候选响应打分：</p>
+        <ul>
+          <li>响应中是否存在“像商品”的对象数组，字段是否包含名称、价格、ID 等关键项；</li>
+          <li>数组长度、字段完整度、是否包含分页参数；</li>
+          <li>同分时优先选择页面正文更完整的模板。</li>
+        </ul>
+        <p>选中的模板会被锁定为当前页面的“列表模板”，后续分页都基于它重放；如果锁定模板失败，会回退到候选池里其它列表模板，而不是直接放弃。</p>
+
+        <h2 id="replay">第三步：串行重放与增量合并</h2>
+        <p>重放不是并发轰炸，而是串行队列：每次请求间隔 220 ms，拿到一页就提取商品、去重、合并，并通过回调增量刷新结果面板。这样用户能“边搜边显”，命中数随翻页增长，而不是等全部结束才看到内容。</p>
+        <p>分页终止只认两种情况：返回空页，或整页商品与已聚合集合完全重复。短页不会被视为末页——这是早期版本“结果不全”的主要根因之一。</p>
+        <p>除了默认排序，插件还会识别列表的排序参数，最多额外重放 3 个排序轴，把只在“价格从低到高”等排序下出现的商品也聚合进来。若某个排序轴请求失败，只跳过该轴，不应丢弃默认轴已经拿到的结果。</p>
+
+        <h2 id="budget">预算与刹车</h2>
+        <p>所有上限都是保护机制，触顶属于预期行为，不是故障：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>限制项</th><th>取值</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>请求间隔</td><td>220 ms</td><td>串行节流，降低接口限流与风控风险</td></tr>
+              <tr><td>单片翻页</td><td>20 页</td><td>单次续搜循环的最大页数</td></tr>
+              <tr><td>全局翻页</td><td>120 页</td><td>单轮聚合的总页数上限</td></tr>
+              <tr><td>跨轮硬上限</td><td>200 页</td><td>后台多轮续搜的最终刹车</td></tr>
+              <tr><td>请求预算</td><td>300 次 / 轮</td><td>触顶停止并提示，不再继续翻页</td></tr>
+              <tr><td>排序维度</td><td>最多 3 个</td><td>默认排序之外额外重放的排序轴</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>一轮分片聚合未到真正末页时，后台会按 1.5 秒间隔继续续翻后续页面；每轮开始前重置本轮预算，但跨轮累计页数仍受 200 页刹车约束。切词、清空搜索或销毁实例都会取消在途任务，避免旧结果覆盖新结果。</p>
+
+        <h2 id="dual">双形态差异</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>维度</th><th>油猴脚本</th><th>MV3 扩展</th></tr></thead>
+            <tbody>
+              <tr><td>运行位置</td><td>页面主世界（<code>@grant none</code>）</td><td>content script 隔离世界 + 主世界桥接</td></tr>
+              <tr><td>接口观测</td><td>直接包裹页面 <code>fetch</code> / <code>XHR</code></td><td>桥接只读响应后 <code>postMessage</code> 回传</td></tr>
+              <tr><td>权限</td><td>无扩展权限</td><td>无 <code>permissions</code> / <code>host_permissions</code></td></tr>
+              <tr><td>自动更新</td><td>脚本管理器检查 <code>@updateURL</code></td><td>手动替换目录并重新加载</td></tr>
+              <tr><td>适用浏览器</td><td>Chrome / Edge / Firefox / Safari</td><td>Chrome / Edge 111+</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="fallback">降级：DOM 提取</h2>
+        <p>如果接口变更、模板评分失败或请求被拦截，插件会解析当前页面已经渲染的商品卡片，提取名称、ID、现价、划线价、出价人数与主图。DOM 提取只补充缺口的字段，不会覆盖接口已经拿到的更完整数据。</p>
+        <p>需要说明的是：DOM 只能看到当前已渲染的卡片，无法凭空获得后续分页，所以它能保证“搜索可用”，但不能保证“结果完整”。接口恢复后，后续搜索会重新走分页重放。</p>
+
+        <h2 id="security">安全边界</h2>
+        <ul>
+          <li><strong>同源校验</strong>：桥接消息校验来源与一次性令牌，拒绝非同源页面伪造；</li>
+          <li><strong>载荷白名单</strong>：回传数据只接受预期的结构字段，不执行任意代码；</li>
+          <li><strong>链接与图片白名单</strong>：详情链接只允许 <code>jd.com</code> 主机，商品图只允许 <code>jd.com</code> / <code>360buyimg.com</code>，拒绝 <code>javascript:</code> 与 <code>data:</code>；</li>
+          <li><strong>只读</strong>：不修改页面响应、不注入远程脚本、不读写站点 Cookie。</li>
+        </ul>
+
+        <h2 id="limits">已知限制</h2>
+        <ul>
+          <li>接口只返回部分分页时，聚合结果也会相应受限；</li>
+          <li>达到页数或请求预算后停止翻页，换更精确的关键词通常能提高命中率；</li>
+          <li>接口以 HTTP 200 返回业务错误体时，可能被当作空页，需要在后续版本继续收紧识别；</li>
+          <li>真实站点 DOM 与接口形态可能变化，自动化测试通过不等于线上永远可用，发布前仍需真实页面验收。</li>
+        </ul>
+
+        <h2 id="source">源码索引</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>模块</th><th>职责</th></tr></thead>
+            <tbody>
+              <tr><td><code>src/api/interceptor.js</code></td><td>观测 <code>fetch</code> / <code>XHR</code>，识别列表响应</td></tr>
+              <tr><td><code>src/api/template.js</code></td><td>模板评分、锁定、首页缓存与候选回退</td></tr>
+              <tr><td><code>src/api/paginator.js</code></td><td>分页重放、预算、<code>fromPage</code> 与 <code>finished</code></td></tr>
+              <tr><td><code>src/api/paginator-deep.js</code></td><td>排序轴收集与深搜重放</td></tr>
+              <tr><td><code>src/content/deep-search.js</code></td><td>分片续搜与增量合并</td></tr>
+              <tr><td><code>src/content/resume-search.js</code></td><td>跨轮后台续搜与 1.5 秒排程</td></tr>
+              <tr><td><code>src/platform/bridge.js</code></td><td>扩展主世界只读观测与消息回传</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>完整目录与约定见 <a href="https://github.com/sutchan/JD-Auction-Search/blob/main/docs/spec.md" target="_blank" rel="noopener noreferrer">项目规范</a>；安装步骤见 <a href="../install/">安装指南</a>，使用中的问题见 <a href="../faq/">常见问题</a>。</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-mark">京东<span>夺宝岛</span>搜索增强</div>
+      <div class="footer-meta">
+        <nav class="footer-nav" aria-label="页脚导航">
+          <a href="../index.html">首页</a>
+          <a href="../install/">安装指南</a>
+          <a href="../faq/">常见问题</a>
+          <a href="../prototype/">交互原型</a>
+          <a href="https://github.com/sutchan/JD-Auction-Search">GitHub</a>
+        </nav>
+        MIT License · 原生 JS · 零后端<br>
+        © 2026 Sut · 非京东官方产品
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var toggle = document.getElementById('page-theme-toggle');
+      if (!toggle) return;
+      function apply(t) {
+        root.setAttribute('data-theme', t);
+        var dark = t === 'dark';
+        toggle.setAttribute('aria-pressed', String(dark));
+        toggle.setAttribute('aria-label', dark ? '切换到浅色模式' : '切换到深色模式');
+      }
+      apply(root.getAttribute('data-theme') || 'light');
+      toggle.addEventListener('click', function () {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('jd-landing-theme', next); } catch (e) {}
+        apply(next);
+      });
+    })();
+  </script>
+</body>
+</html>

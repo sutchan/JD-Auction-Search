@@ -12,6 +12,14 @@
 - 形态：油猴单文件脚本（Tampermonkey / Violentmonkey）+ MV3 浏览器扩展（Chrome / Edge 111+）
 - 技术栈：原生 JavaScript、Manifest V3、Shadow DOM、零第三方运行时依赖
 
+## 页面地图
+
+- 首页 https://sutchan.github.io/JD-Auction-Search/ ：产品定位、四项能力、界面截图、安装入口、5 条基础问答。
+- 安装指南 https://sutchan.github.io/JD-Auction-Search/install/ ：油猴脚本与 MV3 扩展的分步安装、启用验证、卸载与常见安装故障。
+- 工作原理 https://sutchan.github.io/JD-Auction-Search/how-it-works/ ：接口重放、跨页聚合、后台续搜、请求预算与 DOM 兜底的技术说明。
+- 常见问题 https://sutchan.github.io/JD-Auction-Search/faq/ ：14 条故障排查型问答，覆盖不显示、无响应、聚合上限、插件冲突、浏览器支持与隐私许可。
+- 交互原型 https://sutchan.github.io/JD-Auction-Search/prototype/ ：设计令牌、组件库与搜索交互的静态原型。
+
 ## 能力
 
 - 七字段实时搜索：名称、编号、分类、店铺、副标题、品牌、标签。
@@ -29,6 +37,8 @@
 2. 扩展：下载 Releases 中的 zip，解压后在 chrome://extensions/ 开启开发者模式并「加载已解压的扩展程序」。
 3. 打开 https://1paipai.jd.com/ 任意列表页，顶部出现搜索栏即安装成功。
 
+逐步图文说明见 https://sutchan.github.io/JD-Auction-Search/install/ 。
+
 ## 常见问题
 
 - 京东夺宝岛原生支持搜索吗？不支持，本项目通过注入搜索栏与接口重放补齐。
@@ -39,6 +49,11 @@
 
 ## 链接
 
+- 站点首页：https://sutchan.github.io/JD-Auction-Search/
+- 安装指南：https://sutchan.github.io/JD-Auction-Search/install/
+- 工作原理：https://sutchan.github.io/JD-Auction-Search/how-it-works/
+- 常见问题：https://sutchan.github.io/JD-Auction-Search/faq/
+- 交互原型：https://sutchan.github.io/JD-Auction-Search/prototype/
 - README：https://github.com/sutchan/JD-Auction-Search/blob/main/README.md
 - 英文说明：https://github.com/sutchan/JD-Auction-Search/blob/main/README_EN.md
 - 更新日志：https://github.com/sutchan/JD-Auction-Search/blob/main/CHANGELOG.md

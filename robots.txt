@@ -1,9 +1,19 @@
 User-agent: *
 Allow: /
+Disallow: /docs/tasks.md
+Disallow: /docs/check_list.md
+Disallow: /docs/prototype-review.md
+Disallow: /docs/seo/
+Disallow: /tmp/
 
 # 生成式引擎与检索型爬虫：允许抓取公开项目页，便于准确引用
 User-agent: GPTBot
 Allow: /
+Disallow: /docs/tasks.md
+Disallow: /docs/check_list.md
+Disallow: /docs/prototype-review.md
+Disallow: /docs/seo/
+Disallow: /tmp/
 
 User-agent: OAI-SearchBot
 Allow: /

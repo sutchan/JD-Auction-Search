@@ -42,6 +42,9 @@ smoke.out.txt
 # 临时版本诊断残留（非源码，不入库）
 /miss.txt
 
+# 临时文件统一目录（探查、构建日志、门禁输出）
+/tmp/
+
 # 发布包：默认不入库，避免每次构建膨胀 git 历史；仅保留最新版受控
 releases/*.zip
 !releases/jd-auction-search-v1.6.20.zip

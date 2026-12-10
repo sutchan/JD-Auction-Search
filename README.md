@@ -270,6 +270,10 @@ graph LR
 | 文档 / 入口 | 用途 |
 |---|---|
 | [项目主页](https://sutchan.github.io/JD-Auction-Search/) | 功能概览、截图、FAQ 与安装入口 |
+| [安装指南](https://sutchan.github.io/JD-Auction-Search/install/) | 油猴脚本与扩展的分步安装、验证与卸载 |
+| [工作原理](https://sutchan.github.io/JD-Auction-Search/how-it-works/) | 接口重放、跨页聚合、续搜与请求预算 |
+| [常见问题](https://sutchan.github.io/JD-Auction-Search/faq/) | 14 条故障排查问答 |
+| [交互原型](https://sutchan.github.io/JD-Auction-Search/prototype/) | 设计令牌、组件库与搜索交互原型 |
 | [主页源码](./index.html) | 落地页 HTML（含结构化数据与 SEO 元信息） |
 | [Wiki](https://github.com/sutchan/JD-Auction-Search/wiki) | 安装、搜索原理、常见问题与贡献入口 |
 | [Releases](https://github.com/sutchan/JD-Auction-Search/releases) | 下载 `.user.js` 与扩展 zip |
