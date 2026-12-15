@@ -70,7 +70,8 @@ const TEXT_SLOTS = [
   ['docs/spec.md', /\*\*版本\*\*: (\d+\.\d+\.\d+)/g],
   ['docs/check_list.md', /jd-auction-search-v(\d+\.\d+\.\d+)\.zip/g],
   ['docs/check_list.md', /一致（(\d+\.\d+\.\d+)）/g],
-  ['docs/check_list.md', /至 v(\d+\.\d+\.\d+)（含 openspec/g]
+  ['docs/check_list.md', /至 v(\d+\.\d+\.\d+)（含 openspec/g],
+  ['src/telemetry/index.js', /T\.VERSION = '(\d+\.\d+\.\d+)'/g]
 ];
 
 // 文件头派生物：仅匹配 `.js vX.Y.Z`，避免误伤路径中的 v 片段

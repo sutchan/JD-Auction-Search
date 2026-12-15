@@ -1,5 +1,19 @@
 # Changelog
 
+## 未发布（基于 v1.6.28，生产成熟度 M0 进行中）
+
+### 新增（M0 可观测性底座）
+- 匿名遥测骨架 `src/telemetry/{index,schema,buffer,transport}.js`（挂在唯一全局下 `window.__JDS__.JDSTelemetry`，已登记进 `manifest.json` 脚本顺序）：
+  - `index.js`：开关（`localStorage['jds_telemetry']`，**默认关闭**）+ 运行时版本 `T.VERSION`（版本派生物）+ 统一 `emit()` 入口，异常一律吞掉不影响搜索链路
+  - `schema.js`：事件白名单（`session_start` / `inject` / `aggregate` / `perf` / `error`）+ 值域收敛（只收布尔、取整数字、`^[A-Za-z0-9_.+-]{1,24}$` 短标识，URL/关键词/商品名天然进不来）+ FNV-1a 哈希处理原始错误信息
+  - `buffer.js`：环形缓冲上限 100 条（超限保新弃旧），坏 JSON 自愈，发送失败可回队首补发
+  - `transport.js`：5s 合并 / 单批 ≤ 20 条 / 1s-2s-4s 退避重试（±20% 抖动）；**`ENDPOINT` 为空即零出站**，使用载入时的原生 `fetch` 快照避免与请求拦截器互相干扰
+
+### 工程
+- 新增 `scripts/smoke/suites/telemetry.js`（27 项断言）：默认关闭、白名单裁剪、URL 丢弃、体积上限、队列封顶与自愈、端点为空零请求、批量上限、失败重投与开关清空
+- `scripts/version.js` 增加 `src/telemetry/index.js` 的 `T.VERSION` 文本派生物，`npm run version:check` 覆盖运行时版本字面量
+- `docs/spec.md` 新增 §5.4「匿名遥测与隐私契约」（后续「任务记录唯一来源」顺延为 §5.5），目录树补 `src/telemetry/`；断言口径 232→259
+
 ## 未发布（基于 v1.6.28，静态审查整改）
 
 ### 修复（高优先级）

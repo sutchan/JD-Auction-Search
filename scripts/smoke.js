@@ -13,6 +13,7 @@ const runUiSuite = require('./smoke/suites/ui');
 const runReviewSuite = require('./smoke/suites/reviews');
 const runHintSuite = require('./smoke/suites/hint');
 const runHardeningSuite = require('./smoke/suites/hardening');
+const runTelemetrySuite = require('./smoke/suites/telemetry');
 
 console.log('🔍 开始校验...\n');
 
@@ -29,6 +30,7 @@ runStaticChecks();
   await runReviewSuite();
   await runHintSuite();
   await runHardeningSuite();
+  await runTelemetrySuite();
 
   // ---------- 汇总 ----------
   console.log('\n========================================');

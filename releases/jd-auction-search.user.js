@@ -24,7 +24,7 @@
 // 单一命名空间，避免在页面上下文散落多个全局变量
 var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
-// ---- 1/44 src/platform/adapter.js ----
+// ---- 1/48 src/platform/adapter.js ----
 // JD-Auction-Search/src/platform/adapter.js v1.6.28
 // 平台适配层：运行环境识别、存储、样式注入、扩展桥接
 // 油猴（@grant none）直接运行在页面上下文，可改写页面 fetch/XHR；
@@ -135,7 +135,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 2/44 src/utils/index.js ----
+// ---- 2/48 src/utils/index.js ----
 // JD-Auction-Search/src/utils/index.js v1.6.28
 // 工具模块命名空间引导：聚合下方子模块（i18n/extract/format/transform/ui-shared）
 
@@ -147,7 +147,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSUtils = global.JDSUtils || {};
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 3/44 src/utils/i18n.js ----
+// ---- 3/48 src/utils/i18n.js ----
 // JD-Auction-Search/src/utils/i18n.js v1.6.28
 // 国际化：内置 zh-CN/en 字典（单一来源，按浏览器语言选择）
 
@@ -271,7 +271,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 4/44 src/utils/extract.js ----
+// ---- 4/48 src/utils/extract.js ----
 // JD-Auction-Search/src/utils/extract.js v1.6.28
 // 商品基础字段提取：从多态 API 对象中兼容取 id / name / 主图 / 详情链接
 // 价格与出价人数相关提取见 ./price.js
@@ -435,7 +435,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 5/44 src/utils/price.js ----
+// ---- 5/48 src/utils/price.js ----
 // JD-Auction-Search/src/utils/price.js v1.6.28
 // 价格解析与提取：现价/原价/出价人数的多态字段兼容、分单位归一与文本解析
 // 商品基础字段（id/name/image/url）提取见 ./extract.js
@@ -608,7 +608,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 6/44 src/utils/format.js ----
+// ---- 6/48 src/utils/format.js ----
 // JD-Auction-Search/src/utils/format.js v1.6.28
 // 文本格式化工具：HTML 转义与价格格式化
 
@@ -647,7 +647,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 7/44 src/utils/transform.js ----
+// ---- 7/48 src/utils/transform.js ----
 // JD-Auction-Search/src/utils/transform.js v1.6.28
 // 响应转换：从多态 API 响应中提取商品数组并去重
 
@@ -830,7 +830,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 8/44 src/utils/ui-shared.js ----
+// ---- 8/48 src/utils/ui-shared.js ----
 // JD-Auction-Search/src/utils/ui-shared.js v1.6.28
 // UI 共享能力：Toast 反馈、样式注入、Shadow DOM 查询
 
@@ -981,7 +981,333 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 9/44 src/api/index.js ----
+// ---- 9/48 src/telemetry/index.js ----
+// JD-Auction-Search/src/telemetry/index.js v1.6.28
+// 匿名遥测命名空间：挂在唯一全局 window.__JDS__ 下的 JDSTelemetry（不额外暴露第二个全局）
+// 开关、运行时版本与 emit 入口；事件白名单见 ./schema.js，环形缓冲见 ./buffer.js，出站见 ./transport.js
+
+(function (global) {
+  'use strict';
+
+  const T = global.JDSTelemetry = global.JDSTelemetry || {};
+
+  // 运行时版本：唯一源为根 VERSION；本字面量是文本派生物，由 scripts/version.js 同步与校验
+  T.VERSION = '1.6.28';
+  // 上报端点：留空即「零出站」。本阶段（T-PROD-001~004）只接通链路，端点随 T-PROD-019 配置
+  T.ENDPOINT = '';
+  // 开关存 localStorage，默认关闭：先有设置面板（011）与隐私政策（301），再默认开启
+  T.STORAGE_KEY = 'jds_telemetry';
+  T.QUEUE_KEY = 'jds_telemetry_q';
+  T.BATCH_SIZE = 20;
+  T.FLUSH_MS = 5000;
+  T.MAX_BYTES = 512;
+
+  /**
+   * 是否允许采集：默认关闭，仅在用户显式开启后为真。
+   * 存储不可用（隐私模式/配额满）时按关闭处理，宁可少采不误采。
+   * @returns {boolean}
+   */
+  T.isEnabled = function isEnabled() {
+    try {
+      const storage = global.JDSPlatform && global.JDSPlatform.storage;
+      return !!storage && storage.get(T.STORAGE_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
+  };
+
+  /**
+   * 切换采集开关；关闭时立即清空待发队列，避免残留事件随后续会话发出。
+   * @param {boolean} on
+   */
+  T.setEnabled = function setEnabled(on) {
+    try {
+      const storage = global.JDSPlatform && global.JDSPlatform.storage;
+      if (storage) storage.set(T.STORAGE_KEY, on ? '1' : '0');
+    } catch (e) { /* 存储不可用：保持关闭，不抛错影响搜索主流程 */ }
+    if (!on) {
+      if (typeof T.clear === 'function') T.clear();
+      if (typeof T.cancelFlush === 'function') T.cancelFlush();
+    }
+  };
+
+  /**
+   * 采集一个事件：白名单过滤 → 体积裁剪 → 入队 → 排程发送。
+   * 任何异常都在此吞掉——埋点绝不能影响搜索主链路。
+   * @param {string} type - 事件名（必须已在 schema 登记）
+   * @param {Object} [fields] - 原始字段，未登记字段会被丢弃
+   * @returns {Object|null} 实际入队的事件；未开启或非法时为 null
+   */
+  T.emit = function emit(type, fields) {
+    try {
+      if (!T.isEnabled()) return null;
+      if (typeof T.sanitize !== 'function' || typeof T.push !== 'function') return null;
+      const ev = T.sanitize(type, fields);
+      if (!ev) return null;
+      ev.v = T.VERSION;
+      ev.k = (global.JDSPlatform && global.JDSPlatform.kind) || 'userscript';
+      // 兜底裁剪：白名单字段本身很短，正常不会触顶；仍超限则先丢可选元信息
+      if (JSON.stringify(ev).length > T.MAX_BYTES) delete ev.k;
+      if (JSON.stringify(ev).length > T.MAX_BYTES) return null;
+      T.push(ev);
+      if (typeof T.scheduleFlush === 'function') T.scheduleFlush();
+      return ev;
+    } catch (e) {
+      return null;
+    }
+  };
+})(window.__JDS__ || (window.__JDS__ = {}));
+
+// ---- 10/48 src/telemetry/schema.js ----
+// JD-Auction-Search/src/telemetry/schema.js v1.6.28
+// 事件 schema：白名单登记 + 值域收敛 + 自由文本哈希，确保任何字段都不携带可识别信息
+
+(function (global) {
+  'use strict';
+
+  const T = global.JDSTelemetry = global.JDSTelemetry || {};
+
+  // 允许上报的事件及其字段：只收「枚举 / 计数 / 布尔 / 短标识」。
+  // 未登记的事件名直接丢弃——禁止随手新增带自由文本的事件。
+  T.EVENTS = {
+    // 会话开始：kind=extension|userscript，browser 为粗粒度枚举，lang 为语言码
+    session_start: ['kind', 'browser', 'lang'],
+    // 注入结果：ok 是否成功挂载，page=列表页类型，reason=失败原因码
+    inject: ['ok', 'page', 'reason'],
+    // 聚合指标：pages 页面数、outcome=ok|empty|partial|abort、axis 排序轴
+    aggregate: ['pages', 'outcome', 'axis'],
+    // 性能点位：firstPaint 毫秒桶、bucket 分位标记
+    perf: ['firstPaint', 'bucket'],
+    // 异常：code 错误码、phase 阶段、hash 原始信息哈希（不可逆）
+    error: ['code', 'phase', 'hash']
+  };
+
+  // 值域规则：只接受纯标识符（无空格、斜杠、冒号），因此 URL/关键词/商品名一律进不来
+  const ID_RE = /^[A-Za-z0-9_.+-]{1,24}$/;
+  const MAX_NUMBER = 1000000;
+
+  /**
+   * 收敛单个值：非法类型或越界一律返回 undefined（调用方据此丢弃该字段）。
+   * @param {*} value
+   * @returns {string|number|boolean|undefined}
+   */
+  function safeValue(value) {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') {
+      if (!isFinite(value)) return undefined;
+      const n = Math.round(value);
+      return Math.abs(n) <= MAX_NUMBER ? n : undefined;
+    }
+    if (typeof value === 'string') return ID_RE.test(value) ? value : undefined;
+    return undefined;
+  }
+
+  /**
+   * 按白名单清洗一个事件；事件名未登记时返回 null。
+   * @param {string} type
+   * @param {Object} [fields]
+   * @returns {Object|null}
+   */
+  T.sanitize = function sanitize(type, fields) {
+    // 必须走自有属性判断：否则 'constructor'/'toString' 等原型链属性会被当成合法事件
+    if (typeof type !== 'string' || !Object.prototype.hasOwnProperty.call(T.EVENTS, type)) return null;
+    const keys = T.EVENTS[type];
+    const src = fields || {};
+    const out = { t: type };
+    for (let i = 0; i < keys.length; i++) {
+      const v = safeValue(src[keys[i]]);
+      if (v !== undefined) out[keys[i]] = v;
+    }
+    return out;
+  };
+
+  /**
+   * FNV-1a 32 位哈希（base36）：用于把错误信息压成不可逆短标识。
+   * 截断 200 字符以限制输入规模，避免超长消息拖慢主流程。
+   * @param {*} text
+   * @returns {string}
+   */
+  T.hash = function hash(text) {
+    const s = String(text == null ? '' : text).slice(0, 200);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h.toString(36);
+  };
+})(window.__JDS__ || (window.__JDS__ = {}));
+
+// ---- 11/48 src/telemetry/buffer.js ----
+// JD-Auction-Search/src/telemetry/buffer.js v1.6.28
+// 环形缓冲：localStorage 持久化最近 100 条事件，断网/关页后可续传；损坏数据自愈
+
+(function (global) {
+  'use strict';
+
+  const T = global.JDSTelemetry = global.JDSTelemetry || {};
+
+  T.MAX_QUEUE = 100;
+
+  /** 取存储对象；不可用时返回 null（此后全部操作降级为内存态） */
+  function storage() {
+    const s = global.JDSPlatform && global.JDSPlatform.storage;
+    return s && typeof s.get === 'function' ? s : null;
+  }
+
+  /**
+   * 读取队列：任何解析异常都视为空队列并就地重置，避免坏数据永久阻塞上报。
+   * @returns {Array<Object>}
+   */
+  function read() {
+    const s = storage();
+    if (!s) return [];
+    try {
+      const raw = s.get(T.QUEUE_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      try { s.remove(T.QUEUE_KEY); } catch (e2) { /* 忽略 */ }
+      return [];
+    }
+  }
+
+  /** 写回队列；超配额时静默丢弃（丢埋点不报错） */
+  function write(arr) {
+    const s = storage();
+    if (!s) return;
+    try { s.set(T.QUEUE_KEY, JSON.stringify(arr)); } catch (e) { /* 配额满：放弃本次写入 */ }
+  }
+
+  /** 当前队列长度（含坏数据自愈后的真实值） */
+  T.bufferSize = function bufferSize() {
+    return read().length;
+  };
+
+  /**
+   * 入队：超过 MAX_QUEUE 时丢弃最旧事件（保新弃旧，保证近期行为可观测）。
+   * @param {Object} ev
+   */
+  T.push = function push(ev) {
+    if (!ev) return;
+    const arr = read();
+    arr.push(ev);
+    if (arr.length > T.MAX_QUEUE) arr.splice(0, arr.length - T.MAX_QUEUE);
+    write(arr);
+  };
+
+  /**
+   * 取出最多 n 条并从队列移除（用于发送批次）。
+   * @param {number} n
+   * @returns {Array<Object>}
+   */
+  T.take = function take(n) {
+    const arr = read();
+    const batch = arr.splice(0, Math.max(0, n | 0));
+    if (batch.length) write(arr);
+    return batch;
+  };
+
+  /**
+   * 发送失败时把批次放回队首，保证恢复后按原序补发；超上限则丢最旧。
+   * @param {Array<Object>} batch
+   */
+  T.requeue = function requeue(batch) {
+    if (!batch || !batch.length) return;
+    const arr = batch.concat(read());
+    if (arr.length > T.MAX_QUEUE) arr.length = T.MAX_QUEUE;
+    write(arr);
+  };
+
+  /** 清空队列（用户关闭开关或调试重置时调用） */
+  T.clear = function clear() {
+    const s = storage();
+    if (s) { try { s.remove(T.QUEUE_KEY); } catch (e) { /* 忽略 */ } }
+  };
+})(window.__JDS__ || (window.__JDS__ = {}));
+
+// ---- 12/48 src/telemetry/transport.js ----
+// JD-Auction-Search/src/telemetry/transport.js v1.6.28
+// 出站通道：5s 合并、单批 20 条、失败指数退避重试；端点为空的构建始终零出站
+
+(function (global) {
+  'use strict';
+
+  const T = global.JDSTelemetry = global.JDSTelemetry || {};
+
+  // 载入时抓取原生 fetch 快照：避免被本项目注册的 fetch 拦截器二次包裹，
+  // 也避免上报请求混入页面请求链路。jsdom 等无 fetch 环境保持 null（即不发）。
+  T._fetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
+  T.MAX_RETRY = 3;
+  T._retry = 0;
+  T._timer = null;
+
+  /** 一次 HTTP 投递；成功返回 true。任何异常按失败处理，不向上抛。 */
+  async function post(events) {
+    const f = T._fetch;
+    if (typeof f !== 'function') return false;
+    try {
+      const res = await f(T.ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(events),
+        credentials: 'omit',
+        keepalive: true
+      });
+      return !!(res && (res.ok === true || res.status === 204));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /** 取消已排程的发送（开关关闭、页面卸载时调用） */
+  T.cancelFlush = function cancelFlush() {
+    if (T._timer) {
+      clearTimeout(T._timer);
+      T._timer = null;
+    }
+  };
+
+  /** 排程一次合并发送：已有排程时不重复计时 */
+  T.scheduleFlush = function scheduleFlush() {
+    if (!T.ENDPOINT || T._timer) return;
+    T._timer = setTimeout(function onTimer() {
+      T._timer = null;
+      T.sendNow();
+    }, T.FLUSH_MS);
+  };
+
+  /**
+   * 立即发送一批：成功则继续排程排空，失败则放回队首并按 1s/2s/4s 退避重试。
+   * @returns {Promise<number>} 本次成功发送条数（0 表示未发送或失败）
+   */
+  T.sendNow = async function sendNow() {
+    if (!T.ENDPOINT || typeof T.take !== 'function') return 0;
+    const batch = T.take(T.BATCH_SIZE);
+    if (!batch.length) return 0;
+    if (await post(batch)) {
+      T._retry = 0;
+      if (T.bufferSize() > 0) T.scheduleFlush();
+      return batch.length;
+    }
+    T.requeue(batch);
+    T._retry++;
+    if (T._retry < T.MAX_RETRY) {
+      // 抖动 ±20%，避免多标签页同一时刻重试造成尖峰
+      const delay = 1000 * Math.pow(2, T._retry - 1) * (0.8 + Math.random() * 0.4);
+      T._timer = setTimeout(function onRetry() {
+        T._timer = null;
+        T.sendNow();
+      }, delay);
+    } else {
+      T._retry = 0; // 放弃本轮重试，事件留在队列等下次会话补发
+    }
+    return 0;
+  };
+})(window.__JDS__ || (window.__JDS__ = {}));
+
+// ---- 13/48 src/api/index.js ----
 // JD-Auction-Search/src/api/index.js v1.6.28
 // API 模块命名空间引导：聚合 interceptor（拦截器）与 paginator（分页重放）
 
@@ -1026,7 +1352,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 10/44 src/api/template.js ----
+// ---- 14/48 src/api/template.js ----
 // JD-Auction-Search/src/api/template.js v1.6.28
 // 列表请求模板管理：URL 打分选优、模板捕获/锁定、首页数据缓存与拍卖 URL 判定
 // 网络拦截见 ./interceptor.js，分页重放见 ./paginator.js
@@ -1181,7 +1507,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 11/44 src/api/fetch-capture.js ----
+// ---- 15/48 src/api/fetch-capture.js ----
 // JD-Auction-Search/src/api/fetch-capture.js v1.6.28
 // fetch 请求模板采集：兼容字符串 URL 与 Request 对象，异步补齐 body 后再用于分页重放
 // 拦截器调用点见 ./interceptor.js；扩展主世界对应实现见 ../platform/bridge.js
@@ -1253,7 +1579,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 12/44 src/api/interceptor.js ----
+// ---- 16/48 src/api/interceptor.js ----
 // JD-Auction-Search/src/api/interceptor.js v1.6.28
 // API 拦截器：包裹 fetch / XHR 捕获页面真实列表请求与响应
 // 模板打分与首页缓存见 ./template.js，分页重放见 ./paginator.js
@@ -1450,7 +1776,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 13/44 src/api/paginator-rules.js ----
+// ---- 17/48 src/api/paginator-rules.js ----
 // JD-Auction-Search/src/api/paginator-rules.js v1.6.28
 // 分页重放规则：URL 绝对化、分页参数识别、单页请求构建
 // 主编排见 ./paginator.js（loadAllProducts / _replayTemplate）
@@ -1623,7 +1949,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 14/44 src/api/paginator.js ----
+// ---- 18/48 src/api/paginator.js ----
 // JD-Auction-Search/src/api/paginator.js v1.6.28
 // 分页重放编排：基于候选请求模板逐页重放，聚合全部分页商品（多页面搜索的数据基础）
 // 辅助函数（URL 绝对化/分页参数识别/单页请求构建）见 ./paginator-rules.js
@@ -1824,7 +2150,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   // 延时工具 _sleep 见 ./paginator-rules.js
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 15/44 src/api/paginator-deep.js ----
+// ---- 19/48 src/api/paginator-deep.js ----
 // JD-Auction-Search/src/api/paginator-deep.js v1.6.28
 // 深度分页重放：排序维度识别/应用与「单维度翻页 + 排序维度深搜」编排
 // 基础分页重放见 ./paginator.js（loadAllProducts / _replayTemplate）
@@ -1948,7 +2274,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 16/44 src/ui/index.js ----
+// ---- 20/48 src/ui/index.js ----
 // JD-Auction-Search/src/ui/index.js v1.6.28
 // UI 模块命名空间引导：聚合 styles（内联样式）/ toolbar（工具栏）/ results（结果面板）
 
@@ -1966,7 +2292,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSUI._positionBound = false;
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 17/44 src/ui/tokens.js ----
+// ---- 21/48 src/ui/tokens.js ----
 // JD-Auction-Search/src/ui/tokens.js v1.6.28
 // 设计令牌：shadcn 语义令牌（zinc 中性灰阶 + 京东红强调）
 // 与 prototype/index.html 设计系统（浅色令牌）保持一致；支持按 scope 注入：
@@ -2044,7 +2370,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 18/44 src/ui/components.js ----
+// ---- 22/48 src/ui/components.js ----
 // JD-Auction-Search/src/ui/components.js v1.6.28
 // 组件样式：仅包含 Shadow DOM 工具栏所需的 SearchBar 与响应式
 // 商品卡片 / 骨架屏 / 空状态 / 网格等组件样式已迁至 results/host.js 的 RESULTS_COMPONENT_CSS（注入浅 DOM 结果面板）
@@ -2167,7 +2493,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 19/44 src/ui/styles.js ----
+// ---- 23/48 src/ui/styles.js ----
 // JD-Auction-Search/src/ui/styles.js v1.6.28
 // 内联样式聚合：组合 设计令牌(_getTokensCss) + 工具栏(动态) + 组件样式(_getComponentsCss)
 // 全部注入 Shadow DOM（:host）确保样式隔离
@@ -2229,7 +2555,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 20/44 src/ui/toolbar/history.js ----
+// ---- 24/48 src/ui/toolbar/history.js ----
 // JD-Auction-Search/src/ui/toolbar/history.js v1.6.28
 // 搜索历史：localStorage 持久化（两环境通用）、增删改查与下拉列表渲染/显隐
 // 工具栏外壳与事件绑定见 ../toolbar.js
@@ -2380,7 +2706,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 21/44 src/ui/toolbar/history-item.js ----
+// ---- 25/48 src/ui/toolbar/history-item.js ----
 // JD-Auction-Search/src/ui/toolbar/history-item.js v1.6.28
 // 搜索历史单条项构建：文本 + 删除按钮 + 交互事件
 // 历史列表渲染/显隐与持久化见 ./history.js
@@ -2440,7 +2766,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 22/44 src/ui/toolbar/events.js ----
+// ---- 26/48 src/ui/toolbar/events.js ----
 // JD-Auction-Search/src/ui/toolbar/events.js v1.6.28
 // 工具栏事件绑定：输入防抖、回车提交、历史键盘导航、清除与失焦收起
 // 工具栏外壳见 ../toolbar.js，历史逻辑见 ./history.js
@@ -2595,7 +2921,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 23/44 src/ui/toolbar.js ----
+// ---- 27/48 src/ui/toolbar.js ----
 // JD-Auction-Search/src/ui/toolbar.js v1.6.28
 // 工具栏外壳：Shadow DOM 注入、嵌入页头（auction_head_right 左侧）与挂载重试
 // 事件绑定见 toolbar/events.js，搜索历史见 toolbar/history.js
@@ -2763,7 +3089,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 24/44 src/ui/results/styles.js ----
+// ---- 28/48 src/ui/results/styles.js ----
 // JD-Auction-Search/src/ui/results/styles.js v1.6.28
 // 结果面板样式：覆盖层外壳 CSS 与浅 DOM 组件 CSS（骨架屏/空状态/商品卡/网格）
 // 面板宿主与定位逻辑见 ./host.js
@@ -2962,7 +3288,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 25/44 src/ui/results/host.js ----
+// ---- 29/48 src/ui/results/host.js ----
 // JD-Auction-Search/src/ui/results/host.js v1.6.28
 // 结果面板宿主：覆盖层外壳、面板定位、显隐前置与网格容器
 // 面板样式见 ./styles.js，商品渲染见 ../products.js，骨架屏见 ../skeleton.js
@@ -3158,7 +3484,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 26/44 src/ui/results.js ----
+// ---- 30/48 src/ui/results.js ----
 // JD-Auction-Search/src/ui/results.js v1.6.28
 // 结果面板公开 API：展示/隐藏、骨架屏、空状态、销毁
 // 面板宿主逻辑见 results/host.js
@@ -3296,7 +3622,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 27/44 src/ui/countdown.js ----
+// ---- 31/48 src/ui/countdown.js ----
 // JD-Auction-Search/src/ui/countdown.js v1.6.28
 // 客户端拍卖倒计时：解析京东时间文案（距结束 HH:MM:SS / N天HH:MM:SS），
 // 以单例 setInterval 每秒驱动所有结果面板内已注册的倒计时元素递减，实现「跳动」。
@@ -3437,7 +3763,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 28/44 src/ui/price-render.js ----
+// ---- 32/48 src/ui/price-render.js ----
 // JD-Auction-Search/src/ui/price-render.js v1.6.28
 // 商品卡价格区渲染：主价格行（起拍标签/货币符号/整数.小数）与划线原价行
 // 卡片整体构建见 ./products.js
@@ -3637,7 +3963,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 29/44 src/ui/product-tags.js ----
+// ---- 33/48 src/ui/product-tags.js ----
 // JD-Auction-Search/src/ui/product-tags.js v1.6.28
 // 商品标签（备件库自营 / 99成新 等）：多态字段归一 + 标题派生 + 标签行渲染
 // 卡片整体构建见 ./products.js
@@ -3704,7 +4030,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 30/44 src/ui/product-grid.js ----
+// ---- 34/48 src/ui/product-grid.js ----
 // JD-Auction-Search/src/ui/product-grid.js v1.6.28
 // 结果网格分页：首屏 60 条 + 加载更多 + 增量追加（后台续搜只追加新卡片，不重建已有 DOM）
 // 卡片构建见 ./products.js，网格容器见 ./results/host.js
@@ -3770,7 +4096,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 31/44 src/ui/products.js ----
+// ---- 35/48 src/ui/products.js ----
 // JD-Auction-Search/src/ui/products.js v1.6.28
 // 商品渲染：统一使用扩展自带的内联样式卡片（图片+标题+价格），彻底摆脱对京东原生 DOM/CSS 的依赖，
 // 保证跨页搜索结果在任意京东页面都稳定可见。
@@ -3927,7 +4253,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 32/44 src/ui/skeleton.js ----
+// ---- 36/48 src/ui/skeleton.js ----
 // JD-Auction-Search/src/ui/skeleton.js v1.6.28
 // 骨架屏：结果面板 fallback 网格容器创建与 shimmer 占位渲染
 // 商品渲染见 products.js，面板生命周期见 results.js
@@ -3978,7 +4304,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 33/44 src/dom/index.js ----
+// ---- 37/48 src/dom/index.js ----
 // JD-Auction-Search/src/dom/index.js v1.6.28
 // DOM 模块命名空间引导：聚合 observer（观察器）/ extract（提取）/ filter（过滤）
 
@@ -3991,7 +4317,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSDom.observer = null;
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 34/44 src/dom/selectors.js ----
+// ---- 38/48 src/dom/selectors.js ----
 // JD-Auction-Search/src/dom/selectors.js v1.6.28
 // 京东页面 DOM 选择器集中配置：所有依赖京东结构的class匹配都在此维护，
 // 改版时只需在此一处调整，避免散落在 toolbar/filter/observer/extract 多处。
@@ -4092,7 +4418,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 35/44 src/dom/observer.js ----
+// ---- 39/48 src/dom/observer.js ----
 // JD-Auction-Search/src/dom/observer.js v1.6.28
 // DOM 观察器：监听页面商品列表变化（搜索态下由面板接管，跳过原生更新）
 
@@ -4180,7 +4506,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 36/44 src/dom/extract.js ----
+// ---- 40/48 src/dom/extract.js ----
 // JD-Auction-Search/src/dom/extract.js v1.6.28
 // DOM 提取：从真实商品卡片提取完整字段（id/name/price/image/url）
 // 价格文本回查见 ./price-text.js，原生列表显隐见 ./native-list.js
@@ -4381,7 +4707,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 37/44 src/dom/price-text.js ----
+// ---- 41/48 src/dom/price-text.js ----
 // JD-Auction-Search/src/dom/price-text.js v1.6.28
 // 原生卡片价格文本回查：按商品名从页面 .p-price 取实际显示价（带缓存）
 // 商品字段提取见 ./extract.js
@@ -4470,7 +4796,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 38/44 src/dom/native-list.js ----
+// ---- 42/48 src/dom/native-list.js ----
 // JD-Auction-Search/src/dom/native-list.js v1.6.28
 // 原生列表显隐：搜索态隐藏京东原生商品列表，退出搜索态恢复
 // 商品提取见 ./extract.js
@@ -4512,7 +4838,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 39/44 src/dom/filter.js ----
+// ---- 43/48 src/dom/filter.js ----
 // JD-Auction-Search/src/dom/filter.js v1.6.28
 // 原生列表过滤：根据关键词更新页面商品显隐（浏览态）；产品容器精确定位
 
@@ -4614,7 +4940,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 40/44 src/content/enhancer.js ----
+// ---- 44/48 src/content/enhancer.js ----
 // JD-Auction-Search/src/content/enhancer.js v1.6.28
 // 主增强器：状态、初始化、生命周期与页面类型判断
 
@@ -4803,7 +5129,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   global.JDSContent.AuctionSearchEnhancer = AuctionSearchEnhancer;
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 41/44 src/content/search.js ----
+// ---- 45/48 src/content/search.js ----
 // JD-Auction-Search/src/content/search.js v1.6.28
 // 搜索编排：API 响应处理、过滤与跨页自动加载
 
@@ -4996,7 +5322,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   // 深度后台搜索（合并/自动加载/边搜边显）见 ./deep-search.js
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 42/44 src/content/deep-search.js ----
+// ---- 46/48 src/content/deep-search.js ----
 // JD-Auction-Search/src/content/deep-search.js v1.6.28
 // 深度后台搜索：合并新商品、自动加载（分页重放 + 排序维度深搜 + 边搜边显）
 // 搜索编排（过滤/渲染/状态切换）见 ./search.js
@@ -5192,7 +5518,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 43/44 src/content/resume-search.js ----
+// ---- 47/48 src/content/resume-search.js ----
 // JD-Auction-Search/src/content/resume-search.js v1.6.28
 // 后台持续续搜：一轮聚合未达真正末页时，按间隔在后台继续翻后续页面商品（边搜边显）
 // 首轮分片续搜见 ./deep-search.js，搜索编排（过滤/渲染/状态切换）见 ./search.js
@@ -5338,7 +5664,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
   };
 })(window.__JDS__ || (window.__JDS__ = {}));
 
-// ---- 44/44 src/content.js ----
+// ---- 48/48 src/content.js ----
 // JD-Auction-Search/src/content.js v1.6.28
 // 主模块入口：尽早挂钩接口拦截，DOM 就绪后再初始化 UI
 
