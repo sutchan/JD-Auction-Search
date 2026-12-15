@@ -36,6 +36,12 @@
     enhancer.init();
   }
 
+  // 全局异常钩子：仅上报稳定码 + 首行哈希（遥测默认关闭时零成本），
+  // 绑定在 document-start，可捕获首屏脚本与首搜阶段的未处理异常
+  if (global.JDSContent && global.JDSContent.Instrument) {
+    global.JDSContent.Instrument.bindGlobalErrors();
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bootstrap, { once: true });
   } else {

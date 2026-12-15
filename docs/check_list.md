@@ -24,7 +24,7 @@
 
 - [x] `npm run build:all` 成功输出 `releases/jd-auction-search.user.js` 与 `releases/jd-auction-search-v1.6.28.zip`
 - [x] `npm run check:userscript` 19 项断言通过（元数据头 / 无 chrome.* 调用 / 单命名空间 / 平台识别 / 拦截挂钩 / fetch 已包裹 / 工具栏挂载 / 文案 / DOM 兜底）
-- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，269 断言）全部通过
+- [x] 测试（`npm test` 即 `node scripts/smoke.js` jsdom 全链路冒烟，272 断言）全部通过
 - [x] 结果卡片风格与原生一致：白底无框 / 1:1 主图 / 价格行右侧出价人数 / 标签行 / 两行标题 / 灰色时间 / 红底「立即出价」（回归断言覆盖）
 - [x] 结果完整性：末页前短页不终止、无分页参数时可注入 `page` 翻页、首页模板不短路可分页候选（回归断言覆盖）
 - [x] 重试耗尽且无数据时展示「接口失败」空态，而非一直骨架屏
@@ -38,14 +38,14 @@
 - [x] 名称统一为「京东夺宝岛」（无「京东夺宝」旧称残留）
 - [x] 样式隔离：工具栏 Shadow DOM、结果面板浅 DOM，无全局污染
 - [x] 安全：HTML 转义、无内联事件；桥接消息二次校验 URL 与响应结构
-- [x] 遥测默认关闭且零出站：`__JDS__.JDSTelemetry.ENDPOINT` 为空时不发任何请求（`sendNow()` 返回 0），未开启时 `emit()` 不入队；白名单裁剪 URL/关键词，单事件 ≤ 512B，队列封顶 100 条（37 项断言覆盖）
+- [x] 遥测默认关闭且零出站：`__JDS__.JDSTelemetry.ENDPOINT` 为空时不发任何请求（`sendNow()` 返回 0），未开启时 `emit()` 不入队；白名单裁剪 URL/关键词，单事件 ≤ 512B，队列封顶 100 条（40 项断言覆盖）
 - [x] 依赖可复现：`package-lock.json` 入库，CI 使用 `npm ci`
 - [x] CI（`.github/workflows/ci.yml`）覆盖 lint / test / build / check / 产物上传
 
 ## 文档验收
 
 - [x] README 含三步上手、核心功能、使用说明、安装（油猴优先 + 扩展）、工作原理、常见问题、贡献
-- [x] README_EN 与 README 口径一致（双产物、预算上限、269 断言）
+- [x] README_EN 与 README 口径一致（双产物、预算上限、272 断言）
 - [x] README 顶部 badges 与效果预览截图展示正常（CI 徽章指向 workflows/ci.yml）
 - [x] CHANGELOG 记录至 v1.6.28（含 openspec 合并到 docs 与 v1.6.21 任务单源）
 - [x] `docs/spec.md`、`docs/check_list.md` 与 `docs/tasks.md` 任务唯一来源口径一致

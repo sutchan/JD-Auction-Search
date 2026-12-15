@@ -6,7 +6,7 @@
 
   const T = global.JDSTelemetry = global.JDSTelemetry || {};
 
-  // 前缀含义：INJ 注入 / TPL 模板 / RPL 重放 / PAR 解析 / BRG 桥接
+  // 前缀含义：INJ 注入 / TPL 模板 / RPL 重放 / PAR 解析 / BRG 桥接 / RUN 运行期
   // 约定：编号只增不改；废弃码保留并标注 legacy，避免历史日志失去可读性
   T.CODES = {
     INJ_MOUNT_MISSING: 'INJ001', // 注入：页面缺工具栏挂载点
@@ -32,10 +32,13 @@
     BRG_TOKEN_MISSING: 'BRG001', // 桥接：回传缺令牌
     BRG_TOKEN_MISMATCH: 'BRG002', // 桥接：令牌不匹配
     BRG_ORIGIN_MISMATCH: 'BRG003', // 桥接：来源非同源
-    BRG_PAYLOAD_INVALID: 'BRG004' // 桥接：载荷结构非法
+    BRG_PAYLOAD_INVALID: 'BRG004', // 桥接：载荷结构非法
+
+    RUN_UNCAUGHT: 'RUN001', // 运行期：未捕获异常
+    RUN_REJECTION: 'RUN002' // 运行期：未处理的 Promise 拒绝
   };
 
-  const CODE_RE = /^(INJ|TPL|RPL|PAR|BRG)\d{3}$/;
+  const CODE_RE = /^(INJ|TPL|RPL|PAR|BRG|RUN)\d{3}$/;
 
   /**
    * 是否为已登记的合法错误码（值须在表内，防止随手拼字符串）。

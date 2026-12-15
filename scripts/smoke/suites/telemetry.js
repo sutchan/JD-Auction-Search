@@ -108,4 +108,15 @@ module.exports = async function runTelemetrySuite() {
   ok('事件均带运行时版本与形态: ' + q2.every((e) => e.v === H.VERSION && e.k === 'userscript'));
   T2.setEnabled(false);
   ok('关闭开关后接线不再入队: ' + (T2.bufferSize() === 0 && ins2.initOk('list') === undefined && T2.bufferSize() === 0));
+
+  // --- 4.14.9 运行期异常：只记码 + 首行哈希，不漏原文 ---
+  T2.setEnabled(true);
+  T2.clear();
+  const boom = new Error('Access denied: https://item.jd.com/100012043978.html?token=abc');
+  ins2.error('RUN001', 'global', boom);
+  const q5 = JSON.parse(env2.window.localStorage.getItem(T2.QUEUE_KEY) || '[]');
+  const errEv = q5[0] || {};
+  ok('异常事件码通过白名单: ' + (errEv.t === 'error' && errEv.code === 'RUN001'));
+  ok('异常只记首行哈希不记原文: ' + (!!errEv.hash && JSON.stringify(errEv).indexOf('jd.com') === -1));
+  ok('全局异常钩子绑定幂等: ' + (ins2.bindGlobalErrors() === true && ins2.bindGlobalErrors() === false));
 };

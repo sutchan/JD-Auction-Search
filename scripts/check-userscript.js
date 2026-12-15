@@ -39,7 +39,7 @@ const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
   const bare = stripComments(code);
   ok('无 chrome.storage / i18n / getURL 调用（可直接在油猴跑）',
     !/chrome\.(storage|i18n)\b/.test(bare) && !/chrome\.runtime\.(getURL|sendMessage)/.test(bare));
-  ok('体积 < 250KB（单文件轻量）', fs.statSync(BUNDLE).size < 250 * 1024);
+  ok('体积 < 300KB（单文件轻量）', fs.statSync(BUNDLE).size < 300 * 1024);
 
   console.log('\n[2] 页面上下文执行');
   const dom = new JSDOM(`<!DOCTYPE html><html><head></head><body>

@@ -1147,7 +1147,7 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
   const T = global.JDSTelemetry = global.JDSTelemetry || {};
 
-  // 前缀含义：INJ 注入 / TPL 模板 / RPL 重放 / PAR 解析 / BRG 桥接
+  // 前缀含义：INJ 注入 / TPL 模板 / RPL 重放 / PAR 解析 / BRG 桥接 / RUN 运行期
   // 约定：编号只增不改；废弃码保留并标注 legacy，避免历史日志失去可读性
   T.CODES = {
     INJ_MOUNT_MISSING: 'INJ001', // 注入：页面缺工具栏挂载点
@@ -1173,10 +1173,13 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     BRG_TOKEN_MISSING: 'BRG001', // 桥接：回传缺令牌
     BRG_TOKEN_MISMATCH: 'BRG002', // 桥接：令牌不匹配
     BRG_ORIGIN_MISMATCH: 'BRG003', // 桥接：来源非同源
-    BRG_PAYLOAD_INVALID: 'BRG004' // 桥接：载荷结构非法
+    BRG_PAYLOAD_INVALID: 'BRG004', // 桥接：载荷结构非法
+
+    RUN_UNCAUGHT: 'RUN001', // 运行期：未捕获异常
+    RUN_REJECTION: 'RUN002' // 运行期：未处理的 Promise 拒绝
   };
 
-  const CODE_RE = /^(INJ|TPL|RPL|PAR|BRG)\d{3}$/;
+  const CODE_RE = /^(INJ|TPL|RPL|PAR|BRG|RUN)\d{3}$/;
 
   /**
    * 是否为已登记的合法错误码（值须在表内，防止随手拼字符串）。
@@ -5041,6 +5044,38 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
     if (T) T.emit('inject', { ok: false, page: page || 'other', reason: code });
   };
 
+  /**
+   * 运行期异常：只上报稳定码 + 首行哈希，绝不外发原始 message 或堆栈
+   * @param {string} code - telemetry/codes.js 中的 RUN* 码
+   * @param {string} phase - 发生阶段（短标识）
+   * @param {*} err - Error 或任意抛出值
+   */
+  Instrument.error = function error(code, phase, err) {
+    const T = telemetry();
+    if (!T || typeof T.hash !== 'function') return;
+    const msg = err && err.message ? err.message : String(err == null ? '' : err);
+    const firstLine = msg.split('\n')[0];
+    T.emit('error', { code: code, phase: phase, hash: T.hash(firstLine) });
+  };
+
+  /**
+   * 绑定全局异常钩子（幂等）；仅目标页绑定，避免在其它页面产生噪音
+   * @returns {boolean} 是否已绑定
+   */
+  Instrument.bindGlobalErrors = function bindGlobalErrors() {
+    if (Instrument._bound) return false;
+    if (typeof window.addEventListener !== 'function') return false;
+    Instrument._bound = true;
+    window.addEventListener('error', function onError(e) {
+      const target = e && (e.error || e.message);
+      Instrument.error('RUN001', 'global', target);
+    });
+    window.addEventListener('unhandledrejection', function onRejection(e) {
+      Instrument.error('RUN002', 'promise', e && e.reason);
+    });
+    return true;
+  };
+
   /** 会话开始：形态 / 语言，粗粒度环境信息，不含任何页面内容 */
   Instrument.session = function session() {
     const T = telemetry();
@@ -5827,6 +5862,12 @@ var __JDS__ = window.__JDS__ = window.__JDS__ || {};
 
   function bootstrap() {
     enhancer.init();
+  }
+
+  // 全局异常钩子：仅上报稳定码 + 首行哈希（遥测默认关闭时零成本），
+  // 绑定在 document-start，可捕获首屏脚本与首搜阶段的未处理异常
+  if (global.JDSContent && global.JDSContent.Instrument) {
+    global.JDSContent.Instrument.bindGlobalErrors();
   }
 
   if (document.readyState === 'loading') {

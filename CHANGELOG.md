@@ -6,15 +6,17 @@
 - 匿名遥测骨架 `src/telemetry/{index,schema,codes,buffer,transport}.js`（挂在唯一全局下 `window.__JDS__.JDSTelemetry`，已登记进 `manifest.json` 脚本顺序）：
   - `index.js`：开关（`localStorage['jds_telemetry']`，**默认关闭**）+ 运行时版本 `T.VERSION`（版本派生物）+ 统一 `emit()` 入口，异常一律吞掉不影响搜索链路
   - `schema.js`：事件白名单（`session_start` / `inject` / `aggregate` / `perf` / `error`）+ 值域收敛（只收布尔、取整数字、`^[A-Za-z0-9_.+-]{1,24}$` 短标识，URL/关键词/商品名天然进不来）+ FNV-1a 哈希处理原始错误信息；白名单查表走 `hasOwnProperty`，封堵 `constructor`/`toString` 等原型链属性被当成合法事件
-  - `codes.js`：稳定错误码表 20 条（`INJ`/`TPL`/`RPL`/`PAR`/`BRG` 五类 + 三位序号，只增不改），`isCode()` 只认表内值、`codeName()` 供诊断反查
+  - `codes.js`：稳定错误码表 22 条（`INJ`/`TPL`/`RPL`/`PAR`/`BRG`/`RUN` 六类 + 三位序号，只增不改），`isCode()` 只认表内值、`codeName()` 供诊断反查
   - `buffer.js`：环形缓冲上限 100 条（超限保新弃旧），坏 JSON 自愈，发送失败可回队首补发
   - `transport.js`：5s 合并 / 单批 ≤ 20 条 / 1s-2s-4s 退避重试（±20% 抖动）；**`ENDPOINT` 为空即零出站**，使用载入时的原生 `fetch` 快照避免与请求拦截器互相干扰
-- 埋点接线 `src/content/instrument.js`：内容层统一经 `JDSContent.Instrument`（`initOk` / `initFail` / `session`）上报，遥测缺失或开关关闭时静默；`enhancer.init()` 三个出口接入——非目标页早退 `INJ005`、依赖模块缺失 `INJ004`、挂载成功 `ok:true` + `list`/`detail`
+- 埋点接线 `src/content/instrument.js`：内容层统一经 `JDSContent.Instrument`（`initOk` / `initFail` / `session` / `error`）上报，遥测缺失或开关关闭时静默；`enhancer.init()` 三个出口接入——非目标页早退 `INJ005`、依赖模块缺失 `INJ004`、挂载成功 `ok:true` + `list`/`detail`
+- 全局异常捕获：`Instrument.bindGlobalErrors()` 在 document-start 绑定 `error` / `unhandledrejection`（幂等），只上报 `RUN001`/`RUN002` + 首行 FNV-1a 哈希，原始 message 与堆栈不出本机
 
 ### 工程
-- 新增 `scripts/smoke/suites/telemetry.js`（37 项断言）：默认关闭、白名单裁剪、URL 丢弃、原型链事件名拒绝、错误码唯一性与反查、体积上限、队列封顶与自愈、端点为空零请求、批量上限、失败重投与开关清空
+- 新增 `scripts/smoke/suites/telemetry.js`（40 项断言）：默认关闭、白名单裁剪、URL 丢弃、原型链事件名拒绝、错误码唯一性与反查、体积上限、队列封顶与自愈、端点为空零请求、批量上限、失败重投与开关清空
 - `scripts/version.js` 增加 `src/telemetry/index.js` 的 `T.VERSION` 文本派生物，`npm run version:check` 覆盖运行时版本字面量
-- `docs/spec.md` 新增 §5.4「匿名遥测与隐私契约」（后续「任务记录唯一来源」顺延为 §5.5），目录树补 `src/telemetry/`；断言口径 232→269
+- 油猴产物体积预算 250 KB → 300 KB（当前 ≈ 250 KB）：为 M0–M2 新模块预留空间，阈值同步写入 `docs/spec.md`「产物体积预算」，避免只存在于脚本里的魔数
+- `docs/spec.md` 新增 §5.4「匿名遥测与隐私契约」（后续「任务记录唯一来源」顺延为 §5.5），目录树补 `src/telemetry/`；断言口径 232→272
 
 ## 未发布（基于 v1.6.28，静态审查整改）
 

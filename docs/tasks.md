@@ -11,7 +11,7 @@ _（当前无进行中任务）_
 
 > **生产就绪规划（2026-12-15）**：成熟度自评 **2.55 / 5（L2.5）**，目标 **L4.2**。拆解口径为**最小功能模块**——每项单文件 / 单脚本可交付、可独立验证、≤1.5 人日；完成即回填 `[x]` 并移入归档。
 > 里程碑顺序不可颠倒：**M0 看得见**（遥测 / 诊断 / 远端开关）→ **M1 测得准**（E2E / 覆盖率 / 性能 / 供应链）→ **M2 用得好**（筛选 / 排序 / 对比 / 导出 / 盯价）→ **M3 发得出**（合规 / 双通道 / 商店 / 回滚）。M0 + M1 未完成前不对外推广。
-> 规模：**106 项 / 约 66 人日 / 单人 10 周**（两人并行可压至 6–7 周）。**当前进度：5 / 106 项（2.5 人日），M0 遥测骨架 + 错误码表已落地，下一项 `T-PROD-006` 注入埋点。**
+> 规模：**106 项 / 约 66 人日 / 单人 10 周**（两人并行可压至 6–7 周）。**当前进度：7 / 106 项（3.5 人日），M0 遥测骨架 + 错误码 + 注入埋点 + 全局异常钩子已落地，下一项 `T-PROD-007` 聚合埋点。**
 
 ### M0 看得见（第 1–2 周 · P0 · 20 项 / ≈11.5 人日）
 
@@ -24,7 +24,7 @@ _（当前无进行中任务）_
 - [x] T-PROD-006 埋点·注入 — `enhancer.init` 成功/失败（含页面类型）｜0.5d
 - [ ] T-PROD-007 埋点·聚合 — 页数桶（1/5/20/50+）× 结果（成功 / 降级 / 预算触顶）｜0.5d
 - [ ] T-PROD-008 埋点·性能 — 首屏耗时桶 + 搜索会话结束（`search.js`）｜0.5d
-- [ ] T-PROD-009 全局错误捕获 — `error` / `unhandledrejection`，仅存错误码 + 堆栈首行哈希｜0.5d
+- [x] T-PROD-009 全局错误捕获 — `error` / `unhandledrejection`，仅存错误码 + 堆栈首行哈希｜0.5d
 
 **设置与诊断**
 - [ ] T-PROD-010 设置面板 `src/ui/settings/panel.js` — 齿轮入口 + 弹层骨架（Shadow DOM，`jds-settings-*`）｜1d
@@ -40,7 +40,7 @@ _（当前无进行中任务）_
 - [ ] T-PROD-018 配置生效点 — 选择器覆盖合并进 `dom/selectors.js`、预算/间隔注入 `api/index.js`｜1d
 - [ ] T-PROD-019 发布 `config.json` 到 Pages + `docs/ops/remote-config.md` 运维说明｜0.5d
 - [ ] T-PROD-020 回归套件 `scripts/smoke/suites/telemetry.js` — ≥12 断言（schema / 缓冲 / 开关 / 配置降级 / 早退）｜1d
-  - 进度（2026-12-15）：schema / 缓冲 / 开关 / 传输已覆盖 37 项断言；配置降级与早退随 T-PROD-014~017 补齐
+  - 进度（2026-12-15）：schema / 缓冲 / 开关 / 传输已覆盖 40 项断言；配置降级与早退随 T-PROD-014~017 补齐
 
 ### M1 测得准（第 3–5 周 · P0/P1 · 31 项 / ≈19.5 人日）
 
@@ -193,7 +193,8 @@ _（当前无进行中任务）_
 - [x] T-PROD-004 命名空间引导 `src/telemetry/index.js` — `window.__JDS__` 挂载 + `enabled` 总开关（关则 0 请求）｜0.5d
 - [x] T-PROD-005 错误码表 `src/telemetry/codes.js` — 注入 / 模板 / 重放 / 解析 / 桥接五类，稳定编号｜0.5d
 - [x] T-PROD-006 埋点·注入 — `enhancer.init` 成功/失败（含页面类型）｜0.5d
-- 交付口径：四模块挂 `window.__JDS__.JDSTelemetry`（不新增第二全局）；`ENDPOINT` 出厂为空即零出站；开关默认关闭，待 T-PROD-011/301 就绪后改默认开；`T.VERSION` 已登记为 `scripts/version.js` 文本派生物；`manifest.json` 脚本顺序登记于 `utils` 之后；37 项断言见 `scripts/smoke/suites/telemetry.js`（断言总数 232→269）；`docs/spec.md` 补 §5.4「匿名遥测与隐私契约」；埋点经 `content/instrument.js` 统一收口，`enhancer.init()` 三个出口已接入（INJ004/INJ005/成功）
+- [x] T-PROD-009 全局错误捕获 — `error` / `unhandledrejection`，仅存错误码 + 堆栈首行哈希｜0.5d
+- 交付口径：四模块挂 `window.__JDS__.JDSTelemetry`（不新增第二全局）；`ENDPOINT` 出厂为空即零出站；开关默认关闭，待 T-PROD-011/301 就绪后改默认开；`T.VERSION` 已登记为 `scripts/version.js` 文本派生物；`manifest.json` 脚本顺序登记于 `utils` 之后；40 项断言见 `scripts/smoke/suites/telemetry.js`（断言总数 232→272）；`docs/spec.md` 补 §5.4「匿名遥测与隐私契约」；埋点经 `content/instrument.js` 统一收口，`enhancer.init()` 三个出口已接入（INJ004/INJ005/成功）
 
 ### SEO / GEO 优化（2026-12-07，v1.6.28）
 
@@ -261,7 +262,7 @@ _（当前无进行中任务）_
 - [x] T-PROTO-06 检索扩展为名称/编号/分类/品牌/店铺/标签六字段，并标注「命中 · 品牌」
 - [x] T-PROTO-07 历史下拉键盘全流程 + 删除按钮常显
 - [x] T-PROTO-08 全局 `:focus-visible`、`aria-live` 收敛到计数、`scroll-padding-top` 修锚点遮挡
-- [x] T-PROTO-09 拆分为 `index.html` + 3 CSS + 4 JS，静态内联样式归零，新增 `npm run proto:check`（37 项断言）并接入 `verify` / CI / Release
+- [x] T-PROTO-09 拆分为 `index.html` + 3 CSS + 4 JS，静态内联样式归零，新增 `npm run proto:check`（40 项断言）并接入 `verify` / CI / Release
 - [x] 验证：`npm run lint` 0 error、`npm test` 211/0、`npm run proto:check` 通过；headless 截图复核明暗双主题、720/900/1440 三档宽度
 
 ### v1.6.26

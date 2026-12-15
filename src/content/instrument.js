@@ -33,6 +33,38 @@
     if (T) T.emit('inject', { ok: false, page: page || 'other', reason: code });
   };
 
+  /**
+   * 运行期异常：只上报稳定码 + 首行哈希，绝不外发原始 message 或堆栈
+   * @param {string} code - telemetry/codes.js 中的 RUN* 码
+   * @param {string} phase - 发生阶段（短标识）
+   * @param {*} err - Error 或任意抛出值
+   */
+  Instrument.error = function error(code, phase, err) {
+    const T = telemetry();
+    if (!T || typeof T.hash !== 'function') return;
+    const msg = err && err.message ? err.message : String(err == null ? '' : err);
+    const firstLine = msg.split('\n')[0];
+    T.emit('error', { code: code, phase: phase, hash: T.hash(firstLine) });
+  };
+
+  /**
+   * 绑定全局异常钩子（幂等）；仅目标页绑定，避免在其它页面产生噪音
+   * @returns {boolean} 是否已绑定
+   */
+  Instrument.bindGlobalErrors = function bindGlobalErrors() {
+    if (Instrument._bound) return false;
+    if (typeof window.addEventListener !== 'function') return false;
+    Instrument._bound = true;
+    window.addEventListener('error', function onError(e) {
+      const target = e && (e.error || e.message);
+      Instrument.error('RUN001', 'global', target);
+    });
+    window.addEventListener('unhandledrejection', function onRejection(e) {
+      Instrument.error('RUN002', 'promise', e && e.reason);
+    });
+    return true;
+  };
+
   /** 会话开始：形态 / 语言，粗粒度环境信息，不含任何页面内容 */
   Instrument.session = function session() {
     const T = telemetry();
