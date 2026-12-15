@@ -9,24 +9,176 @@ _（当前无进行中任务）_
 
 ## 待办（Backlog）
 
-### 发布与运营（来源：openspec/check_list.md「发布前」）
+> **生产就绪规划（2026-12-15）**：成熟度自评 **2.55 / 5（L2.5）**，目标 **L4.2**。拆解口径为**最小功能模块**——每项单文件 / 单脚本可交付、可独立验证、≤1.5 人日；完成即回填 `[x]` 并移入归档。
+> 里程碑顺序不可颠倒：**M0 看得见**（遥测 / 诊断 / 远端开关）→ **M1 测得准**（E2E / 覆盖率 / 性能 / 供应链）→ **M2 用得好**（筛选 / 排序 / 对比 / 导出 / 盯价）→ **M3 发得出**（合规 / 双通道 / 商店 / 回滚）。M0 + M1 未完成前不对外推广。
+> 规模：**106 项 / 约 66 人日 / 单人 10 周**（两人并行可压至 6–7 周）。
 
-- [ ] T-RELEASE-03 真实运行截图替换 AI 演示图（docs/screenshots：search.png / empty.png / history.png）
-- [ ] T-RELEASE-05 Chrome 商店 / Firefox 附加组件上架或内部分发（Firefox 优先分发脚本）
+### M0 看得见（第 1–2 周 · P0 · 20 项 / ≈11.5 人日）
 
-### 功能增强（来源：openspec/tasks.md「待规划」）
+**遥测（默认匿名计数，可一键关闭）**
+- [ ] T-PROD-001 事件 schema `src/telemetry/schema.js` — 事件名与字段白名单、脱敏（禁 URL / 关键词 / 商品名 / 账号）、单事件 ≤512B｜0.5d
+- [ ] T-PROD-002 环形缓冲 `src/telemetry/buffer.js` — localStorage 独立命名空间、100 条、满则丢最旧｜0.5d
+- [ ] T-PROD-003 批量发送 `src/telemetry/transport.js` — 5s / 20 条合并、失败退避 3 次、`keepalive`｜0.5d
+- [ ] T-PROD-004 命名空间引导 `src/telemetry/index.js` — `window.__JDS__` 挂载 + `enabled` 总开关（关则 0 请求）｜0.5d
+- [ ] T-PROD-005 错误码表 `src/telemetry/codes.js` — 注入 / 模板 / 重放 / 解析 / 桥接五类，稳定编号｜0.5d
+- [ ] T-PROD-006 埋点·注入 — `enhancer.init` 成功/失败（含页面类型）｜0.5d
+- [ ] T-PROD-007 埋点·聚合 — 页数桶（1/5/20/50+）× 结果（成功 / 降级 / 预算触顶）｜0.5d
+- [ ] T-PROD-008 埋点·性能 — 首屏耗时桶 + 搜索会话结束（`search.js`）｜0.5d
+- [ ] T-PROD-009 全局错误捕获 — `error` / `unhandledrejection`，仅存错误码 + 堆栈首行哈希｜0.5d
 
-- [ ] T-FEAT-01 Firefox 官方商店发布流水线（--firefox 构建已支持，待上架）
-- [ ] T-FEAT-02 搜索结果按价格 / 热度排序选项
-- [ ] T-FEAT-03 关键词高亮与命中字段提示
+**设置与诊断**
+- [ ] T-PROD-010 设置面板 `src/ui/settings/panel.js` — 齿轮入口 + 弹层骨架（Shadow DOM，`jds-settings-*`）｜1d
+- [ ] T-PROD-011 「匿名使用统计」开关 — 持久化 + 关闭即清空缓冲｜0.5d
+- [ ] T-PROD-012 诊断导出 `src/ui/diagnostics.js` — 版本 / 页面类型 / 模板状态 / 预算余量 / 最近 5 错误，≤8KB｜0.5d
+- [ ] T-PROD-013 诊断入口 — 失败态与设置面板双入口可触发｜0.25d
 
-### 工程质量（来源：2026-12-06 代码审查）
+**远端配置（kill switch）**
+- [ ] T-PROD-014 配置拉取 `src/config/remote.js` — 6h 缓存、失败 3 次静默跳过（fail-open，不影响搜索）｜1d
+- [ ] T-PROD-015 配置 schema `src/config/schema.js` — `enabled / minSupportedVersion / budget / selectors / disabledHosts` 逐字段校验｜0.5d
+- [ ] T-PROD-016 `enabled:false` 短路 — `enhancer.init` 早退：0 请求、0 UI｜0.5d
+- [ ] T-PROD-017 `minSupportedVersion` 强提示 — toast + 更新链接，只提示不停用｜0.25d
+- [ ] T-PROD-018 配置生效点 — 选择器覆盖合并进 `dom/selectors.js`、预算/间隔注入 `api/index.js`｜1d
+- [ ] T-PROD-019 发布 `config.json` 到 Pages + `docs/ops/remote-config.md` 运维说明｜0.5d
+- [ ] T-PROD-020 回归套件 `scripts/smoke/suites/telemetry.js` — ≥12 断言（schema / 缓冲 / 开关 / 配置降级 / 早退）｜1d
 
-- [ ] T-QUAL-01 依赖升级：eslint 8（已 EOL）→ 9/10、archiver 6→8、jsdom 30→31；接入 Dependabot 与 `npm audit` 门禁
-- [ ] T-QUAL-02 接入覆盖率统计（c8）并设下限；补真实浏览器/扩展 E2E（桥接、XHR、销毁取消路径）
-- [ ] T-QUAL-03 发布包入库策略：停止逐版本入库 zip（现 7 个历史 zip 与 v1.6.27 白名单），仅保留 `.user.js`，zip 走 Release 附件
-- [ ] T-QUAL-04 拆分贴顶文件（host/extract/deep-search 等 199 行）与跨 world 重复的 `bodyToText`/`headersToObject`
+### M1 测得准（第 3–5 周 · P0/P1 · 31 项 / ≈19.5 人日）
+
+**E2E 基建**
+- [ ] T-PROD-101 `playwright.config.js` — Chromium 111（最低）+ latest + Edge 三项目、trace on-first-retry｜0.5d
+- [ ] T-PROD-102 `tests/e2e/fixtures.js` — mock 京东列表接口 + 1000 条商品工厂（分页/排序轴/业务错误）｜1d
+- [ ] T-PROD-103 `tests/e2e/harness.js` — 扩展加载（`--load-extension`）与油猴注入两种启动方式｜1d
+- [ ] T-PROD-104 CI 独立 job `e2e` — 浏览器缓存、15min 超时、失败上传 trace｜0.5d
+- [ ] T-PROD-105 `tests/e2e/README.md` — 本地跑法与稳定选择器约定（`jds-*`）｜0.25d
+
+**E2E 关键路径 12 条**
+- [ ] T-PROD-106 路径 1–2：首屏注入可见无抖动 + 首屏结果 ≤300ms｜0.5d
+- [ ] T-PROD-107 路径 3：聚合中计数递增 + 吸顶状态条常驻｜0.5d
+- [ ] T-PROD-108 路径 4：清空后原生列表恢复、无空白｜0.5d
+- [ ] T-PROD-109 路径 5：历史下拉键盘（↑↓ / Enter / Esc / 删除）｜0.5d
+- [ ] T-PROD-110 路径 6：预算触顶显示「已停止」而非「加载中」｜0.5d
+- [ ] T-PROD-111 路径 7：接口空返回 → DOM 兜底出结果｜0.5d
+- [ ] T-PROD-112 路径 8：空态含清除 + 推荐词｜0.25d
+- [ ] T-PROD-113 路径 9：详情页全局搜索（不抓当前页 DOM）｜0.5d
+- [ ] T-PROD-114 路径 10：扩展桥接捕获 → content 二次校验采用（含伪造消息拒绝）｜1d
+- [ ] T-PROD-115 路径 11：销毁 / 切页后 0 请求、0 残留节点、0 定时器｜0.5d
+- [ ] T-PROD-116 路径 12：键盘可达（Tab 完成搜索 → 翻页 → 清空）｜0.5d
+
+**覆盖率与性能**
+- [ ] T-PROD-117 c8 接入 — `npm run coverage`（lcov + text），源映射正确｜0.5d
+- [ ] T-PROD-118 覆盖率门槛 — lines/statements ≥70%、`api/*` 与 `content/*` ≥80%，未达标退出 1｜0.5d
+- [ ] T-PROD-119 `scripts/perf-budget.js` — 注入 P95 <80ms、首屏 P95 <300ms、吞吐 ≥8 页/s、30min 堆增长 <15%（CDP 采样）｜1.5d
+- [ ] T-PROD-120 性能预算入 CI — 超限失败并输出对比表｜0.5d
+
+**长稳与契约**
+- [ ] T-PROD-121 `scripts/soak.js` — 30min × 200 轮搜索/清空，计时器与监听净增为 0｜1d
+- [ ] T-PROD-122 契约套件 `suites/contract.js` — 20 条响应样本（扁平/嵌套/offset/业务错误/空列表）｜1d
+- [ ] T-PROD-123 属性测试 `suites/fuzz.js` — 1000 次随机结构变形不抛错、不误解商品数组｜0.5d
+- [ ] T-PROD-124 真机长稳一轮 — Chrome 实跑 30min，记录堆曲线与句柄数｜0.5d
+
+**供应链与依赖**
+- [ ] T-PROD-125 eslint 8→9 — `eslint.config.mjs` 迁移，规则与现状等价（0 error 0 warning）｜1d
+- [ ] T-PROD-126 archiver 6→8、jsdom 30→31 — 升级后全量断言回归｜1d
+- [ ] T-PROD-127 `.github/dependabot.yml` — weekly、按生态分组、单次 PR ≤5｜0.25d
+- [ ] T-PROD-128 `npm audit --omit=dev --audit-level=high` 关进 `verify`｜0.25d
+- [ ] T-PROD-129 SBOM（CycloneDX）生成并附 Release 资产｜0.5d
+
+**跨浏览器矩阵**
+- [ ] T-PROD-130 Firefox + Violentmonkey 跑同批 E2E（Shadow DOM / 键盘差异）｜1d
+- [ ] T-PROD-131 Edge 通道（`channel: msedge`）接入矩阵｜0.5d
+
+### M2 用得好（第 6–8 周 · P1/P2 · 33 项 / ≈23 人日）
+
+**筛选（决策链第一段）**
+- [ ] T-PROD-201 `state.filters` 模型 — 价格区间 / 剩余时间 / 标签，会话内持久化｜0.5d
+- [ ] T-PROD-202 过滤管道 — 纯函数接入 `_applyFilter`，可单测、不改聚合｜0.5d
+- [ ] T-PROD-203 筛选条 UI `src/ui/results/filters.js` — chip + 区间输入（`jds-filter-*`）｜1.5d
+- [ ] T-PROD-204 筛选条响应式 — 640/860/1100 三档折叠为抽屉｜0.5d
+- [ ] T-PROD-205 筛选计数与一键清除筛选｜0.25d
+
+**排序**
+- [ ] T-PROD-206 `src/ui/results/sort.js` — 价格 / 结束时间 / 出价人数，渲染层排序（并入 T-FEAT-02）｜1d
+- [ ] T-PROD-207 排序与「聚合中增长」共存 — 保持用户已展开页码，不重置视图｜0.5d
+
+**高亮与命中字段**
+- [ ] T-PROD-208 `src/ui/highlight.js` — 关键词高亮（先转义再 `<mark>`）｜0.5d
+- [ ] T-PROD-209 命中字段标签 — 复用 `product-tags`（并入 T-FEAT-03）｜0.5d
+
+**收藏与对比**
+- [ ] T-PROD-210 `src/store/favorites.js` — localStorage、上限 50、含 schema 版本迁移｜0.5d
+- [ ] T-PROD-211 卡片收藏按钮 — `aria-pressed` + 乐观更新｜0.5d
+- [ ] T-PROD-212 对比面板 `src/ui/results/compare.js` — ≤4 件并排，字段表（现价/封顶/出价/结束/成色）｜1.5d
+- [ ] T-PROD-213 对比面板 a11y — table 语义、Esc 关闭、焦点回收｜0.5d
+
+**导出**
+- [ ] T-PROD-214 `src/utils/csv.js` — BOM + 引号转义 + 公式注入防护（`= + - @` 前缀）｜0.5d
+- [ ] T-PROD-215 导出入口 — 仅导出当前筛选结果，文件名含关键词与时间戳｜0.5d
+
+**盯价**
+- [ ] T-PROD-216 `src/store/watches.js` — 阈值 / 截止时间 / 去重，上限 50｜0.5d
+- [ ] T-PROD-217 `src/platform/notify.js` — 通知权限申请，被拒降级为页内提示｜0.5d
+- [ ] T-PROD-218 `src/content/watch-tick.js` — 每分钟巡检：价格触线、临期 30min 提醒｜1d
+- [ ] T-PROD-219 面板 tab 化 — 结果 / 收藏 / 盯价 / 对比 四态切换｜1d
+
+**详情页与空态**
+- [ ] T-PROD-220 详情页同店 / 同类推荐 — 复用聚合数据，0 新请求｜1d
+- [ ] T-PROD-221 空态引导 — 推荐词 + 放宽条件建议（提价/去标签/缩短关键词）｜0.5d
+
+**风控与错误 UX**
+- [ ] T-PROD-222 403/429 指数退避 — 1s→2s→4s + 抖动（`paginator-rules.js`）｜0.5d
+- [ ] T-PROD-223 连续 3 次降级 — 「仅当前页 + DOM」并给出明确提示｜0.5d
+- [ ] T-PROD-224 `src/ui/error-ux.js` — 错误码 → 文案 + 动作（重试/换词/诊断/稍后）｜1d
+- [ ] T-PROD-225 失败态动作按钮 — 接入空态与吸顶状态条｜0.5d
+
+**i18n 与可访问性**
+- [ ] T-PROD-226 `zh_TW` 字典 — 与 `zh_CN` 同构全量键｜1d
+- [ ] T-PROD-227 i18n 缺键 CI 校验 + 硬编码中文扫描（排除注释与测试）｜0.5d
+- [ ] T-PROD-228 axe-core 接入 E2E — serious / critical 必须为 0｜1d
+- [ ] T-PROD-229 键盘全流程 — 筛选 / 排序 / 对比 / 导出｜0.5d
+- [ ] T-PROD-230 `prefers-reduced-motion` + 高对比模式适配｜0.5d
+
+**断言**
+- [ ] T-PROD-231 `suites/filters.js` + `suites/sort.js` — ≥24 断言｜1d
+- [ ] T-PROD-232 `suites/compare.js` + `suites/export.js` + `suites/watch.js` — ≥20 断言｜1.5d
+- [ ] T-PROD-233 `suites/a11y.js` — aria 完整、id 唯一、焦点顺序静态校验｜0.5d
+
+### M3 发得出（第 9–10 周 · P0/P1 · 19 项 / ≈12 人日）
+
+**合规与隐私**
+- [ ] T-PROD-301 `PRIVACY.md` — 采集项 / 用途 / 保存期 / 关闭方式（中英）｜0.5d
+- [ ] T-PROD-302 `docs/ops/permissions.md` — 权限理由表（`notifications` 单独说明）｜0.25d
+- [ ] T-PROD-303 `docs/ops/data-flow.md` — 数据流图（本地存储 / 出站 / 生命周期）｜0.5d
+- [ ] T-PROD-304 `SECURITY.md` 补数据边界与威胁模型 5 条（伪造桥接 / 恶意响应 / 图源追踪 / 端点投毒 / 供应链）｜0.5d
+
+**运维文档与 ADR**
+- [ ] T-PROD-305 `docs/runbook.md` — 五场景：注入全失 / 聚合失败 / 风控 403 / 单页异常 / 版本回退｜1d
+- [ ] T-PROD-306 ADR-001 单飞模型、ADR-002 桥接只读、ADR-003 200 行约束（是否放宽 300 行）｜1d
+- [ ] T-PROD-307 ADR-004 版本唯一源、ADR-005 DOM 兜底与降级边界｜0.5d
+
+**分发通道与回滚**
+- [ ] T-PROD-308 `releases/stable/` 指针 + 构建 `--channel=stable|beta`｜1d
+- [ ] T-PROD-309 油猴 `@updateURL` 改指 stable 通道（beta 独立入口）｜0.5d
+- [ ] T-PROD-310 `scripts/rollback-stable.js` — 一条命令回切上一版并校验 SHA256｜0.5d
+- [ ] T-PROD-311 回滚演练一次并记录耗时（目标 ≤10 分钟，写进 runbook）｜0.25d
+- [ ] T-PROD-312 `docs/ops/version-policy.md` — 支持最近 2 个 minor、弃用流程｜0.5d
+
+**商店与运营**
+- [ ] T-PROD-313 真实运行截图 5 张（含筛选 / 对比）替换 AI 演示图（并入 T-RELEASE-03）｜1d
+- [ ] T-PROD-314 Chrome Web Store 材料 — 单一用途 / 权限说明 / 隐私声明 / 截图（并入 T-RELEASE-05）｜1d
+- [ ] T-PROD-315 AMO 材料与首次提交 — Firefox 优先分发（并入 T-FEAT-01）｜1d
+- [ ] T-PROD-316 staged rollout 计划 — 20%→50%→100%，每档 24h 指标门限｜0.25d
+- [ ] T-PROD-317 `docs/ops/incident.md` — SEV1–4 定义与响应时限｜0.5d
+
+**收尾**
+- [ ] T-PROD-318 `docs/check_list.md` 补「回滚演练」「商店材料」两项验收｜0.25d
+- [ ] T-PROD-319 spec §4/§5 回填 M0–M2 新契约（遥测 / 配置 / 筛选 / 盯价）+ CHANGELOG 未发布段｜1d
+
+### 工程债（跨里程碑，来源 2026-12-06 审查）
+
+- [ ] T-QUAL-03 发布包入库策略：停止逐版本入库 zip，仅保留 `.user.js`，zip 走 Release 附件
+- [ ] T-QUAL-04 拆分贴顶文件（host/extract/deep-search 等 199 行）与跨 world 重复的 `bodyToText`/`headersToObject`（可与 M1 并行）
 - [ ] T-QUAL-05 收紧 `.gitignore` 的 `*.txt` / `*report.md` 规则，避免误伤文档与数据文件
+
+> 旧编号并入关系：T-RELEASE-03→313、T-RELEASE-05→314、T-FEAT-01→315、T-FEAT-02→206、T-FEAT-03→208/209、T-QUAL-01→125~129、T-QUAL-02→104/117/118/130。原条目已移除，避免重复维护。
 
 ---
 
