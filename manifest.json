@@ -71,6 +71,7 @@
         "src/dom/price-text.js",
         "src/dom/native-list.js",
         "src/dom/filter.js",
+        "src/content/instrument.js",
         "src/content/enhancer.js",
         "src/content/search.js",
         "src/content/deep-search.js",

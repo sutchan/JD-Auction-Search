@@ -7,6 +7,8 @@ module.exports = async function runTelemetrySuite() {
   const { window, NS } = createEnv();
   const { ok } = H;
   const T = NS.JDSTelemetry;
+  // 抑制内容层的自动 init（它会按页面生命周期另发 inject 事件），保证本套件事件计数确定
+  NS.JDSContent.AuctionSearchEnhancer._inited = true;
 
   console.log('\n[4.14] 遥测骨架');
 
@@ -87,4 +89,23 @@ module.exports = async function runTelemetrySuite() {
   ok('关闭后不再采集: ' + (T.emit('inject', { ok: true }) === null));
   T.ENDPOINT = '';
   T._fetch = null;
+
+  // --- 4.14.8 内容层埋点接线：非目标页早退上报 / 注入成功带页面类型 / 会话开始 ---
+  const env2 = createEnv({ url: 'https://1paipai.jd.com/search?keyword=1' });
+  const T2 = env2.NS.JDSTelemetry;
+  const enh2 = env2.NS.JDSContent.AuctionSearchEnhancer;
+  const ins2 = env2.NS.JDSContent.Instrument;
+  T2.setEnabled(true);
+  T2.clear();
+  // 非目标页：init 早退并把 INJ005 上报（自动 init 可能重复触发，故按「存在」判定）
+  enh2.init();
+  ins2.initOk('detail');
+  ins2.session();
+  const q2 = JSON.parse(env2.window.localStorage.getItem(T2.QUEUE_KEY) || '[]');
+  ok('非目标页早退并上报 INJ005: ' + q2.some((e) => e.t === 'inject' && e.ok === false && e.reason === 'INJ005'));
+  ok('注入成功事件带页面类型: ' + q2.some((e) => e.t === 'inject' && e.ok === true && e.page === 'detail'));
+  ok('会话开始事件字段合法: ' + q2.some((e) => e.t === 'session_start' && e.browser === 'chromium' && e.lang === 'zh-CN'));
+  ok('事件均带运行时版本与形态: ' + q2.every((e) => e.v === H.VERSION && e.k === 'userscript'));
+  T2.setEnabled(false);
+  ok('关闭开关后接线不再入队: ' + (T2.bufferSize() === 0 && ins2.initOk('list') === undefined && T2.bufferSize() === 0));
 };

@@ -12,6 +12,8 @@
     INJ_MOUNT_MISSING: 'INJ001', // 注入：页面缺工具栏挂载点
     INJ_HEAD_MISSING: 'INJ002', // 注入：页头容器缺失
     INJ_STYLE_FAIL: 'INJ003', // 注入：样式注入失败
+    INJ_MODULE_MISSING: 'INJ004', // 注入：依赖模块未加载（脚本顺序错误）
+    INJ_PAGE_SKIP: 'INJ005', // 注入：非目标页，主动跳过
 
     TPL_NO_CANDIDATE: 'TPL001', // 模板：无可用请求模板
     TPL_REPLAY_FAIL: 'TPL002', // 模板：默认轴重放失败

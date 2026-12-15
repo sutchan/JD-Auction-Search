@@ -21,7 +21,7 @@ _（当前无进行中任务）_
 - [x] T-PROD-003 批量发送 `src/telemetry/transport.js` — 5s / 20 条合并、失败退避 3 次、`keepalive`｜0.5d
 - [x] T-PROD-004 命名空间引导 `src/telemetry/index.js` — `window.__JDS__` 挂载 + `enabled` 总开关（关则 0 请求）｜0.5d
 - [x] T-PROD-005 错误码表 `src/telemetry/codes.js` — 注入 / 模板 / 重放 / 解析 / 桥接五类，稳定编号｜0.5d
-- [ ] T-PROD-006 埋点·注入 — `enhancer.init` 成功/失败（含页面类型）｜0.5d
+- [x] T-PROD-006 埋点·注入 — `enhancer.init` 成功/失败（含页面类型）｜0.5d
 - [ ] T-PROD-007 埋点·聚合 — 页数桶（1/5/20/50+）× 结果（成功 / 降级 / 预算触顶）｜0.5d
 - [ ] T-PROD-008 埋点·性能 — 首屏耗时桶 + 搜索会话结束（`search.js`）｜0.5d
 - [ ] T-PROD-009 全局错误捕获 — `error` / `unhandledrejection`，仅存错误码 + 堆栈首行哈希｜0.5d
@@ -40,7 +40,7 @@ _（当前无进行中任务）_
 - [ ] T-PROD-018 配置生效点 — 选择器覆盖合并进 `dom/selectors.js`、预算/间隔注入 `api/index.js`｜1d
 - [ ] T-PROD-019 发布 `config.json` 到 Pages + `docs/ops/remote-config.md` 运维说明｜0.5d
 - [ ] T-PROD-020 回归套件 `scripts/smoke/suites/telemetry.js` — ≥12 断言（schema / 缓冲 / 开关 / 配置降级 / 早退）｜1d
-  - 进度（2026-12-15）：schema / 缓冲 / 开关 / 传输已覆盖 32 项断言；配置降级与早退随 T-PROD-014~017 补齐
+  - 进度（2026-12-15）：schema / 缓冲 / 开关 / 传输已覆盖 37 项断言；配置降级与早退随 T-PROD-014~017 补齐
 
 ### M1 测得准（第 3–5 周 · P0/P1 · 31 项 / ≈19.5 人日）
 
@@ -192,7 +192,8 @@ _（当前无进行中任务）_
 - [x] T-PROD-003 批量发送 `src/telemetry/transport.js` — 5s / 20 条合并、失败退避 3 次、`keepalive`｜0.5d
 - [x] T-PROD-004 命名空间引导 `src/telemetry/index.js` — `window.__JDS__` 挂载 + `enabled` 总开关（关则 0 请求）｜0.5d
 - [x] T-PROD-005 错误码表 `src/telemetry/codes.js` — 注入 / 模板 / 重放 / 解析 / 桥接五类，稳定编号｜0.5d
-- 交付口径：四模块挂 `window.__JDS__.JDSTelemetry`（不新增第二全局）；`ENDPOINT` 出厂为空即零出站；开关默认关闭，待 T-PROD-011/301 就绪后改默认开；`T.VERSION` 已登记为 `scripts/version.js` 文本派生物；`manifest.json` 脚本顺序登记于 `utils` 之后；32 项断言见 `scripts/smoke/suites/telemetry.js`（断言总数 232→264）；`docs/spec.md` 补 §5.4「匿名遥测与隐私契约」
+- [x] T-PROD-006 埋点·注入 — `enhancer.init` 成功/失败（含页面类型）｜0.5d
+- 交付口径：四模块挂 `window.__JDS__.JDSTelemetry`（不新增第二全局）；`ENDPOINT` 出厂为空即零出站；开关默认关闭，待 T-PROD-011/301 就绪后改默认开；`T.VERSION` 已登记为 `scripts/version.js` 文本派生物；`manifest.json` 脚本顺序登记于 `utils` 之后；37 项断言见 `scripts/smoke/suites/telemetry.js`（断言总数 232→269）；`docs/spec.md` 补 §5.4「匿名遥测与隐私契约」；埋点经 `content/instrument.js` 统一收口，`enhancer.init()` 三个出口已接入（INJ004/INJ005/成功）
 
 ### SEO / GEO 优化（2026-12-07，v1.6.28）
 

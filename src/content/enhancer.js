@@ -6,6 +6,14 @@
 
   global.JDSContent = global.JDSContent || {};
 
+  /**
+   * 埋点接线（content/instrument.js）；未加载时返回 null，调用方据此跳过
+   * @returns {Object|null}
+   */
+  function instrument() {
+    return global.JDSContent && global.JDSContent.Instrument ? global.JDSContent.Instrument : null;
+  }
+
   const AuctionSearchEnhancer = {
     state: {
       products: [],
@@ -48,13 +56,13 @@
      */
     init() {
       // 页面类型守卫：普通京东搜索页不注入 UI / 拦截器
-      if (!this._isSupportedPage()) return;
-      // 幂等守卫：SPA 局部刷新或重复调用时避免重复挂载 UI / 重复包裹 fetch，
-      // 否则拦截逻辑会嵌套执行两次（重复捕获、双份 _handleApiResponse）
-      if (this._inited) {
+      if (!this._isSupportedPage()) {
+        const insSkip = instrument();
+        if (insSkip) insSkip.initFail('other', 'INJ005');
         return;
       }
-
+      // 幂等守卫：SPA 局部刷新或重复调用时避免重复挂载 UI / 重复包裹 fetch（否则拦截会嵌套两次）
+      if (this._inited) return;
       // 依赖方法（由 content/search.js、content/deep-search.js 在加载时注入）运行时判空：
       // 若脚本因加载顺序错误/加载失败而缺失，直接挂载 UI/拦截器会在用户交互时崩溃。
       // 缺失时告警并安全退出，不注入，避免白屏/静默失效。
@@ -64,9 +72,12 @@
         if (typeof console !== 'undefined' && console.error) {
           console.error('[JD-Auction-Search] 模块注入缺失，跳过初始化（检查 manifest 脚本加载顺序）');
         }
+        const insFail = instrument(); if (insFail) insFail.initFail('list', 'INJ004');
         return;
       }
       this._inited = true;
+      const insOk = instrument();
+      if (insOk) insOk.initOk(this._isDetailPage() ? 'detail' : 'list');
 
       // 重置加载标志（destroy 后将 _inited 置 false，重新 init 时需复位，
       // 否则旧 _allLoaded=true 会阻止重新聚合分页数据）；已有 products 保留复用。
