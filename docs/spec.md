@@ -59,7 +59,7 @@ JD-Auction-Search/
 ├── icons/                   # 扩展图标（16/48/128 PNG，manifest 引用）
 ├── _locales/                # 扩展商店展示用语言包（zh_CN / en；运行时文案内置在 utils/i18n.js）
 ├── scripts/
-│   ├── smoke.js             #   测试入口（259 断言；用例分片见 smoke/）
+│   ├── smoke.js             #   测试入口（264 断言；用例分片见 smoke/）
 │   ├── smoke/
 │   │   ├── harness.js       #     断言计数、路径/版本/源文件清单
 │   │   ├── static-checks.js #     版本一致性 / manifest 完整性 / node --check
@@ -123,6 +123,7 @@ JD-Auction-Search/
 │   ├── telemetry/           # 匿名遥测（window.__JDS__.JDSTelemetry，不额外暴露全局）
 │   │   ├── index.js         #   开关（默认关闭）/ 运行时版本 / emit 统一入口
 │   │   ├── schema.js        #   事件白名单 + 值域收敛（ID，禁 URL/关键词）+ FNV-1a 哈希
+│   │   ├── codes.js         #   稳定错误码表（INJ/TPL/RPL/PAR/BRG 五类，编号只增不改）
 │   │   ├── buffer.js        #   环形缓冲 100 条（localStorage 持久化，坏数据自愈）
 │   │   └── transport.js     #   5s 合并 / 单批 20 条 / 1s-2s-4s 退避；端点为空即零出站
 │   └── utils/               # 工具层
@@ -217,7 +218,7 @@ JD-Auction-Search/
 - **构建预检**：`build.js` 在打包前强制 manifest 与 package 版本一致；扩展打包前校验 dist 内 manifest 声明的脚本/图标/默认语言包齐全，并清理暂存目录（失败也清理）
 - **安全**：HTML 转义（`utils/format.js`）、无内联事件、无外部网络请求；桥接消息带一次性令牌并二次校验 URL、来源与响应结构；商品图主机限制为 `*.jd.com` / `*.360buyimg.com`
 - **版本单一来源**：根目录 `VERSION`（纯文本 `x.y.z`，无 `v` 前缀）是唯一可编辑版本源；其余全部位置均为派生物，禁止手工修改。派生物清单集中在 `scripts/version.js`，由 `npm run version:sync` 自动写入、`npm run version:check` 只读校验；`npm test` 与 `npm run verify`、CI/Release 均强制校验。改版本只做三步：改 `VERSION` → `npm run version:sync` → `npm run verify`。也可用 `node scripts/bump-version.js <ver>` 一步写入 `VERSION` 并同步。规则：仅接受 `x.y.z`，禁止降级，同版本空跑不写入。
-- **质量门禁**：`npm run verify` = `version:check` → lint（0 error 0 warning）→ `proto:check` → `seo:check`（SEO/GEO 100 分）→ `release:check` → `npm test`（259 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
+- **质量门禁**：`npm run verify` = `version:check` → lint（0 error 0 warning）→ `proto:check` → `seo:check`（SEO/GEO 100 分）→ `release:check` → `npm test`（264 断言）→ `build:all` → `check:userscript`（把产物当真脚本执行并断言 19 项）
 - **CI / 发布**：`ci.yml` 使用只读 `contents` 权限、15 分钟超时与 `checkout/setup-node/upload-artifact@v6`；`release.yml` 由 `v*` 标签触发，先校验标签与唯一源 `VERSION` 一致并跑完整门禁，再创建 GitHub Release；发布说明只接受 `docs/releases/v<ver>.md`，资产只上传当前版本 `.user.js` 与 `jd-auction-search-v<ver>.zip`，不带历史 zip
 - **构建可复现**：扩展 zip 打包时固定条目时间戳，同一源码连续构建 SHA256 一致（便于 Release 资产校验）
 - **文件规模**：任何单个源码文件不得超过 200 行（`npm test` 会静态检查）；构建与测试脚本同样通过 `scripts/build/`、`scripts/smoke/` 拆分控制规模
@@ -288,6 +289,8 @@ JD-Auction-Search/
 **零出站**：`JDSTelemetry.ENDPOINT` 为空字符串的构建（当前全部构建）不发起任何网络请求，`sendNow()` 立即返回 `0`；队列仅在本机 `localStorage['jds_telemetry_q']` 内滚动。
 
 **白名单与脱敏**（`schema.js`）：事件名必须已在 `EVENTS` 登记，未登记事件整体丢弃；字段按事件白名单逐个取值，值只接受布尔、有限数字（取整、`|n| ≤ 1e6`）与匹配 `^[A-Za-z0-9_.+-]{1,24}$` 的短标识——因此 URL、搜索关键词、商品名、账号等自由文本无法进入。异常信息一律经 `T.hash()`（FNV-1a 32 位、base36、截断 200 字符）压成不可逆短标识。单事件序列化后 ≤ 512 字节，超限先丢 `k`（运行形态）再整体丢弃。
+
+**错误码**（`codes.js`）：异常只上报稳定码，不上报原始 message。码制为「五类前缀 + 三位序号」——`INJ` 注入 / `TPL` 模板 / `RPL` 重放 / `PAR` 解析 / `BRG` 桥接，例如 `RPL002` 表示重放超时。编号**只增不改**，废弃码保留（避免历史日志失去可读性），禁止复用；`T.isCode()` 只认表内值，`T.codeName()` 供诊断面板反查语义名。
 
 **缓冲与出站**（`buffer.js` / `transport.js`）：环形队列上限 100 条，超限丢最旧；读取到坏 JSON 时清空该键自愈。发送为 5s 合并、单批 ≤ 20 条，失败批次放回队首并按 1s/2s/4s（±20% 抖动）重试，连续 3 次失败后停止本轮重试、事件留在队列等下次会话补发。投递使用载入时抓取的原生 `fetch` 快照（`credentials: 'omit'`、`keepalive: true`），避免被本项目注册的请求拦截器二次包裹。
 

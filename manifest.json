@@ -37,6 +37,7 @@
         "src/utils/ui-shared.js",
         "src/telemetry/index.js",
         "src/telemetry/schema.js",
+        "src/telemetry/codes.js",
         "src/telemetry/buffer.js",
         "src/telemetry/transport.js",
         "src/api/index.js",

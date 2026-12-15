@@ -38,6 +38,16 @@ module.exports = async function runTelemetrySuite() {
   ok('事件体积不超 512B: ' + (JSON.stringify(T.emit('perf', { firstPaint: 800, bucket: 'p75' })).length <= 512));
   ok('哈希稳定且区分度足够: ' + (T.hash('boom') === T.hash('boom') && T.hash('boom') !== T.hash('bang')));
 
+  // --- 4.14.3b 错误码表：五类前缀、编号唯一、未登记码拒绝 ---
+  const codeValues = Object.keys(T.CODES).map((k) => T.CODES[k]);
+  const codeSet = new Set(codeValues);
+  ok('错误码表 ' + codeValues.length + ' 条且编号唯一: ' + (codeSet.size === codeValues.length));
+  ok('错误码五类前缀齐备: ' + ['INJ', 'TPL', 'RPL', 'PAR', 'BRG']
+    .every((p) => codeValues.some((c) => c.indexOf(p) === 0)));
+  ok('未登记码被拒绝: ' + (T.isCode('INJ001') === true && T.isCode('XXX999') === false));
+  ok('码值可反查语义名: ' + (T.codeName('BRG002') === 'BRG_TOKEN_MISMATCH'));
+  ok('错误事件码字段可通过白名单: ' + (T.emit('error', { code: T.CODES.RPL_TIMEOUT }) !== null));
+
   // --- 4.14.4 环形缓冲：上限 100，坏数据自愈 ---
   T.clear();
   for (let i = 0; i < 105; i++) T.push({ t: 'perf', firstPaint: i });
